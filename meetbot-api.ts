@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
 import { createBot, getStatus, getBot, leave } from './google-meets-bot/src/baas.ts'
@@ -9,7 +10,13 @@ import { createBot, getStatus, getBot, leave } from './google-meets-bot/src/baas
 //   GET  /api/meet-bot/:id                 → { status, error? }
 //   POST /api/meet-bot/:id/leave           → { ok: true }
 
-const ENV = 'google-meets-bot/.env'
+const ENV = fileURLToPath(new URL('./google-meets-bot/.env', import.meta.url))
+
+// Read the key file whenever the key is missing, so a running dev server picks up
+// a .env that was added after it started.
+function loadKey() {
+  if (!process.env.MEETINGBAAS_API_KEY && existsSync(ENV)) process.loadEnvFile(ENV)
+}
 const MEET = /^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}/i
 
 async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
@@ -27,6 +34,7 @@ function send(res: ServerResponse, code: number, body: unknown) {
 async function handle(req: IncomingMessage, res: ServerResponse) {
   const path = (req.url ?? '/').split('?')[0].replace(/\/+$/, '')
   try {
+    loadKey()
     if (req.method === 'POST' && path === '') {
       const { url } = await readJson(req)
       if (typeof url !== 'string' || !MEET.test(url.trim())) return send(res, 400, { error: 'Paste a Google Meet link like https://meet.google.com/abc-defg-hij' })
@@ -52,7 +60,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
 }
 
 export function meetBotApi(): Plugin {
-  if (existsSync(ENV)) process.loadEnvFile(ENV)
+  loadKey()
   return {
     name: 'meet-bot-api',
     configureServer: (server) => void server.middlewares.use('/api/meet-bot', handle),
