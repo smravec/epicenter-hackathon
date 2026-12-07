@@ -1,0 +1,32 @@
+Payments launch — weekly sync
+December 1, 2026
+
+Mark Ellis  00:00:04
+Morning everyone. Let's start with the status of the card payments release.
+
+Anna Petrova  00:00:11
+Hi Mark. So, I think the release is very important for us this quarter. We have a lot of users who are waiting for card payments, and the problem is the KYC check is still slow.
+
+Priya Shah  00:00:32
+How slow are we talking?
+
+Anna Petrova  00:00:36
+How to say... around four minutes per user. It is not good. We need to check why the provider answers so long.
+
+Mark Ellis  00:00:52
+Could be the retries on our side. I'll ask the backend team.
+
+Anna Petrova  00:00:58
+Okay. Can you explain me how the retries work now? I want to discuss about it with the provider on Thursday.
+
+Mark Ellis  00:01:20
+Sure, I'll send you a short write-up after the call.
+
+Anna Petrova  00:01:27
+Thanks. Also, I think we must do a decision about the fallback provider in the end of the week. If KYC stays this slow, it is a very big problem for the launch.
+
+Priya Shah  00:01:45
+Agreed. Compliance needs two days to review a new provider contract.
+
+Anna Petrova  00:01:52
+Okay, then let's make the meeting with legal on Wednesday. I will go back to you with the agenda.
