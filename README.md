@@ -19,7 +19,7 @@ Demo flow: load Call 1 and 2 â†’ the phrases found land on the **Study list** â†
 | Calls | Uploaded transcripts; click a row to read it with weak spots (orange) and newly used phrases (green) marked. The **Speakers** dropdown picks whose speech to analyze in each call: the speaker from Settings by default, or anyone else in that call. Only that person's turns feed the study list. Opening a call shows **Improvements**: each sentence worth improving once (as said, with every fix applied, and in the mother tongue), and the phrases to learn from that call in English and the mother tongue with their study status; **Edit** changes a phrase's English wording and its mother-tongue form, **Remove** takes it out of study. **Transcript** shows the whole call |
 | Study list | Every phrase found in your calls or added by hand, in one list: the next session (due phrases, then up to 2 new ones), due after this session, coming up, and new phrases waiting their turn by priority (top 5, then "show all"). **Details** shows the evidence and scores; **Remove** takes a phrase out (restorable) |
 | Learnt | Active vocabulary: finished drills, or used in a new call |
-| Settings | Speaker to track (picked from the speakers found in the uploaded transcripts), Active/Paused, language to learn and mother tongue, study days, session time, repetition interval (minutes or hours + value), answers to learn, phrases per session |
+| Settings | Default speaker to track (typed name; the speakers found in your calls are listed under it, and each call can override it on Calls), Active/Paused, language to learn and mother tongue, study days, session time, repetition interval (minutes or hours + value), answers to learn, phrases per session |
 
 ## Practice pop-up
 

@@ -594,3 +594,6 @@ button.mic.on .ring.r2 { animation-delay: 0.8s; }
   .opps li { gap: 10px; }
   .opps li button { width: 100%; }
 }
+
+/* Settings: speaker to track */
+.speaker-input { max-width: 320px; }
