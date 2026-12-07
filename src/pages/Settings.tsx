@@ -1,0 +1,177 @@
+import { useStore, useNow } from '../store'
+import { PageHeader } from '../components'
+import { DAY_NAMES, DEFAULT_SETTINGS, UNIT_LABEL, formatGap, nextSession } from '../lib/schedule'
+import { expectedGaps } from '../lib/model'
+import { NATIVE_LANGUAGES, TARGET_LANGUAGES } from '../lib/sentences'
+import type { IntervalUnit, NativeLanguage, Settings as S } from '../types'
+
+// Monday-first order for the day picker; values stay JS getDay() numbers.
+const WEEK = [1, 2, 3, 4, 5, 6, 0]
+
+const clamp = (v: number, lo: number, hi: number) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo)
+
+export default function Settings() {
+  const { state, dispatch } = useStore()
+  const now = useNow(30_000)
+  const s = state.settings
+  const set = (settings: Partial<S>) => dispatch({ type: 'updateSettings', settings })
+  const next = nextSession(now, s)
+  const ladder = expectedGaps(s)
+
+  return (
+    <>
+      <PageHeader title="Settings" sub="Your languages and study schedule. Changes save automatically.">
+        <button className="ghost" onClick={() => set(DEFAULT_SETTINGS)}>
+          Restore defaults
+        </button>
+      </PageHeader>
+
+      <section className="panel settings">
+        <div className="field">
+          <div className="label">
+            <strong>Status</strong>
+            <span className="muted small">While paused, the practice pop-up doesn't open on schedule. You can still practise by hand.</span>
+          </div>
+          <div className="segmented" role="radiogroup" aria-label="Study status">
+            {([false, true] as const).map((paused) => (
+              <button key={String(paused)} role="radio" aria-checked={s.paused === paused} className={s.paused === paused ? 'on' : ''} onClick={() => set({ paused })}>
+                {paused ? 'Paused' : 'Active'}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="field">
+          <div className="label">
+            <strong>Languages</strong>
+            <span className="muted small">Practice sentences appear in your mother tongue; you answer aloud in the language you're learning.</span>
+          </div>
+          <div className="inline">
+            <label className="stacked">
+              <span className="muted small">Language to learn</span>
+              <select className="auto" value={s.target} onChange={(e) => set({ target: e.target.value as S['target'] })}>
+                {Object.entries(TARGET_LANGUAGES).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="stacked">
+              <span className="muted small">Mother tongue</span>
+              <select className="auto" value={s.native} onChange={(e) => set({ native: e.target.value as NativeLanguage })}>
+                {Object.entries(NATIVE_LANGUAGES).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div className="field">
+          <div className="label">
+            <strong>Study days</strong>
+            <span className="muted small">Repetitions due on a day off move to the next study day.</span>
+          </div>
+          <div className="days" role="group" aria-label="Study days">
+            {WEEK.map((d) => {
+              const on = s.days.includes(d)
+              return (
+                <button
+                  key={d}
+                  className={on ? 'day on' : 'day'}
+                  aria-pressed={on}
+                  onClick={() => set({ days: on ? s.days.filter((x) => x !== d) : [...s.days, d].sort((a, b) => a - b) })}
+                >
+                  {DAY_NAMES[d]}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="field">
+          <label className="label" htmlFor="time">
+            <strong>Session time</strong>
+            <span className="muted small">When your study session starts on study days.</span>
+          </label>
+          <input id="time" type="time" className="short" value={s.time} onChange={(e) => e.target.value && set({ time: e.target.value })} />
+        </div>
+
+        <div className="field">
+          <div className="label">
+            <strong>Repetition interval</strong>
+            <span className="muted small">How long a new phrase stays fresh (its first half-life). The memory model stretches it after right answers and shrinks it after misses.</span>
+          </div>
+          <div className="inline">
+            <label className="stacked">
+              <span className="muted small">Units</span>
+              <select className="auto" value={s.unit} onChange={(e) => set({ unit: e.target.value as IntervalUnit })}>
+                {(Object.keys(UNIT_LABEL) as IntervalUnit[]).map((u) => (
+                  <option key={u} value={u}>
+                    {UNIT_LABEL[u][1]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="stacked">
+              <span className="muted small">Value</span>
+              <input type="number" className="tiny" min={1} max={999} value={s.firstInterval} onChange={(e) => set({ firstInterval: clamp(e.target.valueAsNumber, 1, 999) })} />
+            </label>
+          </div>
+        </div>
+
+        <div className="field">
+          <label className="label" htmlFor="steps">
+            <strong>Correct answers to learn</strong>
+            <span className="muted small">A phrase is learnt once every word's half-life is as long as this many clean right answers would make it.</span>
+          </label>
+          <input id="steps" type="number" className="tiny" min={2} max={12} value={s.steps} onChange={(e) => set({ steps: clamp(Math.round(e.target.valueAsNumber), 2, 12) })} />
+        </div>
+
+        <div className="field">
+          <label className="label" htmlFor="per">
+            <strong>Phrases per repetition</strong>
+            <span className="muted small">How many due phrases one session takes; the rest wait for the next one.</span>
+          </label>
+          <input
+            id="per"
+            type="number"
+            className="tiny"
+            min={1}
+            max={50}
+            value={s.perSession}
+            onChange={(e) => set({ perSession: clamp(Math.round(e.target.valueAsNumber), 1, 50) })}
+          />
+        </div>
+      </section>
+
+      <section className="panel preview">
+        <h3>Your schedule</h3>
+        <p>
+          {s.paused ? (
+            <>
+              <strong>Paused.</strong> No pop-ups until you switch back to Active.
+            </>
+          ) : next ? (
+            <>
+              Next session <strong>{next.toLocaleString(undefined, { weekday: 'long', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</strong>,{' '}
+              up to <strong>{s.perSession}</strong> phrase{s.perSession === 1 ? '' : 's'}.
+            </>
+          ) : (
+            'No study days selected: repetitions follow the intervals alone.'
+          )}
+        </p>
+        <ol className="steps">
+          <li>new</li>
+          {ladder.map((g, i) => (
+            <li key={i}>{formatGap(g)}</li>
+          ))}
+          <li className="done">learnt</li>
+        </ol>
+      </section>
+    </>
+  )
+}

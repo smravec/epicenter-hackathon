@@ -5,12 +5,15 @@ import Review from './pages/Review'
 import Backlog from './pages/Backlog'
 import Studying from './pages/Studying'
 import Learnt from './pages/Learnt'
+import Settings from './pages/Settings'
+import { PracticeProvider, usePractice } from './practice'
 
 function Sidebar() {
   const { state, dispatch, speakers } = useStore()
+  const { open } = usePractice()
   const now = useNow()
   const count = (s: string) => state.phrases.filter((p) => p.status === s).length
-  const due = state.phrases.filter((p) => p.status === 'active' && (p.nextDue ?? 0) <= now).length
+  const due = Math.min(state.settings.perSession, state.phrases.filter((p) => p.status === 'active' && (p.nextDue ?? 0) <= now).length)
 
   const nav: [string, string, number | string, boolean?][] = [
     ['/calls', 'Calls', state.transcripts.length],
@@ -29,6 +32,9 @@ function Sidebar() {
           <div className="muted small">phrases from your calls</div>
         </div>
       </div>
+      <button className="practice-btn" onClick={open} disabled={!state.phrases.some((p) => p.status === 'active')}>
+        Practice now{due > 0 && <span className="count hot">{due}</span>}
+      </button>
       <nav>
         {nav.map(([to, label, n, hot]) => (
           <NavLink key={to} to={to}>
@@ -36,6 +42,12 @@ function Sidebar() {
             <span className={hot ? 'count hot' : 'count'}>{n}</span>
           </NavLink>
         ))}
+      </nav>
+      <nav className="secondary">
+        <NavLink to="/settings">
+          <span>Settings</span>
+          <span className="count">{state.settings.paused ? 'paused' : state.settings.time}</span>
+        </NavLink>
       </nav>
       <div className="learner">
         <label className="muted small" htmlFor="learner">
@@ -64,6 +76,7 @@ export default function App() {
   return (
     <StoreProvider>
       <HashRouter>
+        <PracticeProvider>
         <div className="layout">
           <Sidebar />
           <main>
@@ -73,10 +86,12 @@ export default function App() {
               <Route path="/backlog" element={<Backlog />} />
               <Route path="/studying" element={<Studying />} />
               <Route path="/learnt" element={<Learnt />} />
+              <Route path="/settings" element={<Settings />} />
               <Route path="*" element={<Navigate to="/calls" replace />} />
             </Routes>
           </main>
         </div>
+        </PracticeProvider>
       </HashRouter>
     </StoreProvider>
   )

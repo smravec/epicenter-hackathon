@@ -1,13 +1,12 @@
 import { createContext, useContext, useEffect, useReducer, useState, type ReactNode } from 'react'
-import type { Phrase, State, Transcript } from './types'
+import type { Phrase, Settings, State, Transcript } from './types'
 import { detectUsage, manualPriority, reanalyze } from './lib/analyze'
 import { speakersOf } from './lib/parse'
+import { DEFAULT_SETTINGS, fitToSchedule } from './lib/schedule'
+import { isLearnt, newModel, nextDue, record, setClock, type ExerciseType, type Graded } from './lib/model'
 
-// Spaced repetition shrunk to minutes for the demo: after each correct answer
-// the gap grows; GOAL correct answers in a row moves the phrase to Learnt.
-export const INTERVALS_MIN = [1, 3, 8, 20]
-export const GOAL = INTERVALS_MIN.length + 1
-const MIN = 60_000
+// Spaced repetition is driven by learning-model/ (Duolingo's half-life regression +
+// Birdbrain): each word has a half-life, right answers stretch it, misses shrink it.
 
 type Action =
   | { type: 'addTranscript'; transcript: Transcript }
@@ -15,12 +14,14 @@ type Action =
   | { type: 'setLearner'; learner: string }
   | { type: 'setStatus'; id: string; status: Phrase['status'] }
   | { type: 'addManual'; text: string; note: string }
-  | { type: 'review'; id: string; correct: boolean }
+  | { type: 'review'; id: string; graded: Graded; exercise: ExerciseType; firstTry: boolean; said?: string; sentence?: number }
+  | { type: 'practiceClosed' }
   | { type: 'deletePhrase'; id: string }
+  | { type: 'updateSettings'; settings: Partial<Settings> }
   | { type: 'reset' }
 
 const KEY = 'epicenter-tutor-v1'
-const empty: State = { learner: '', transcripts: [], phrases: [] }
+const empty: State = { settings: DEFAULT_SETTINGS, model: newModel(), learner: '', transcripts: [], phrases: [] }
 
 function reducer(s: State, a: Action): State {
   const now = Date.now()
@@ -29,7 +30,7 @@ function reducer(s: State, a: Action): State {
       const transcripts = [...s.transcripts, a.transcript]
       const learner = s.learner || guessLearner(transcripts)
       const phrases = detectUsage(s.phrases, a.transcript, learner, now)
-      return { learner, transcripts, phrases: reanalyze(phrases, transcripts, learner, now) }
+      return { ...s, learner, transcripts, phrases: reanalyze(phrases, transcripts, learner, now) }
     }
     case 'removeTranscript': {
       const transcripts = s.transcripts.filter((t) => t.id !== a.id)
@@ -45,6 +46,7 @@ function reducer(s: State, a: Action): State {
           const next: Phrase = { ...p, status: a.status }
           if (a.status === 'backlog' && !p.acceptedAt) next.acceptedAt = now
           if (a.status === 'active') Object.assign(next, { startedAt: p.startedAt ?? now, nextDue: p.nextDue ?? now })
+          if (a.status === 'learnt' && p.status !== 'learnt') Object.assign(next, { learntAt: now, learntVia: 'marked', nextDue: undefined })
           return next
         }),
       }
@@ -65,22 +67,35 @@ function reducer(s: State, a: Action): State {
       }
       return { ...s, phrases: [...s.phrases, p] }
     }
-    case 'review':
+    case 'review': {
+      const target = s.phrases.find((p) => p.id === a.id)
+      if (!target) return s
+      setClock(s.settings)
+      const model = structuredClone(s.model)
+      record(model, target.text, a.exercise, a.graded, now, a.firstTry)
+      const correct = a.graded.correct
       return {
         ...s,
+        model,
         phrases: s.phrases.map((p) => {
           if (p.id !== a.id) return p
-          const attempts = [...p.attempts, { at: now, correct: a.correct }]
-          if (!a.correct) return { ...p, attempts, stage: Math.max(0, p.stage - 1), nextDue: now + MIN }
-          const stage = p.stage + 1
-          if (stage >= GOAL) return { ...p, attempts, stage, status: 'learnt', learntAt: now, learntVia: 'drills', nextDue: undefined }
-          return { ...p, attempts, stage, nextDue: now + INTERVALS_MIN[stage - 1] * MIN }
+          const attempts = [...p.attempts, { at: now, correct, said: a.said }]
+          p = { ...p, attempts, lastSentence: a.sentence ?? p.lastSentence, stage: correct ? p.stage + 1 : 0 }
+          if (correct && isLearnt(model, p.text, s.settings)) return { ...p, status: 'learnt', learntAt: now, learntVia: 'drills', nextDue: undefined }
+          // Due again when the weakest word's predicted recall falls to 50%.
+          const due = nextDue(model, p.text)
+          return { ...p, nextDue: correct ? fitToSchedule(due, s.settings) : due }
         }),
       }
+    }
     case 'deletePhrase':
       return { ...s, phrases: s.phrases.filter((p) => p.id !== a.id) }
+    case 'updateSettings':
+      return { ...s, settings: { ...s.settings, ...a.settings } }
+    case 'practiceClosed':
+      return { ...s, practiceClosedAt: now }
     case 'reset':
-      return empty
+      return { ...empty, model: newModel(), settings: s.settings }
   }
 }
 
@@ -103,12 +118,17 @@ const Ctx = createContext<{ state: State; dispatch: (a: Action) => void; speaker
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, empty, () => {
     try {
-      return JSON.parse(localStorage.getItem(KEY) ?? '') as State
+      const saved = JSON.parse(localStorage.getItem(KEY) ?? '') as State
+      const settings = { ...DEFAULT_SETTINGS, ...saved.settings }
+      // Older saves could hold a 'day' unit; only minutes and hours exist now.
+      if (!['min', 'hour'].includes(settings.unit)) settings.unit = 'hour'
+      return { ...saved, model: saved.model ?? newModel(), settings }
     } catch {
       return empty
     }
   })
   useEffect(() => localStorage.setItem(KEY, JSON.stringify(state)), [state])
+  setClock(state.settings) // idempotent: keeps the model's time scale in step with Settings
   return <Ctx.Provider value={{ state, dispatch, speakers: speakersOf(state.transcripts) }}>{children}</Ctx.Provider>
 }
 

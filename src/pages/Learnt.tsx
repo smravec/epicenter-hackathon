@@ -18,7 +18,13 @@ export default function Learnt() {
               <li key={p.id}>
                 <div className="grow">
                   <strong>{p.text}</strong>{' '}
-                  {p.learntVia === 'call' ? <span className="pill good">used in a call</span> : <span className="pill">finished drills</span>}
+                  {p.learntVia === 'call' ? (
+                    <span className="pill good">used in a call</span>
+                  ) : p.learntVia === 'marked' ? (
+                    <span className="pill">marked as learnt</span>
+                  ) : (
+                    <span className="pill">finished drills</span>
+                  )}
                   <div className="muted small">
                     {p.learntAt && dateTime(p.learntAt)}
                     {p.attempts.length > 0 && ` · ${p.attempts.filter((a) => a.correct).length}/${p.attempts.length} drills correct`}
