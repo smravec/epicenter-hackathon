@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom'
 import { useNow, useStore } from '../store'
 import { usePractice } from '../practice'
 import { Empty, PageHeader, relTime } from '../components'
-import { formatGap, gaps, isStudyDay, nextSession } from '../lib/schedule'
+import { formatGap, isStudyDay, nextSession } from '../lib/schedule'
+import { gradeAnswer, memory } from '../lib/model'
 import type { Phrase } from '../types'
 
 export default function Studying() {
@@ -22,7 +23,7 @@ export default function Studying() {
     <>
       <PageHeader
         title="Studying"
-        sub={`Each correct answer pushes the next repetition further out (${gaps(s).map(formatGap).join(' → ')}). ${s.steps} correct in a row, or using the phrase in a real call, moves it to Learnt.`}
+        sub={`A Duolingo-style memory model (half-life regression) tracks every word: right answers stretch its half-life, misses shrink it, and a phrase comes back when its weakest word is 50% likely to be forgotten. A long enough half-life, or using the phrase in a real call, moves it to Learnt.`}
       >
         {items.length > 0 && <span className="pill accent">{due.length} due now</span>}
         {items.length > 0 && <button onClick={open}>Start session</button>}
@@ -77,6 +78,8 @@ function Group({ title, hint, items, now, empty }: { title: string; hint?: strin
 function StudyCard({ p, now }: { p: Phrase; now: number }) {
   const { state, dispatch } = useStore()
   const goal = state.settings.steps
+  const mem = memory(state.model, p.text, now)
+  const review = (said: string) => dispatch({ type: 'review', id: p.id, graded: gradeAnswer(p.text, said), exercise: 'recall', firstTry: true })
   const right = p.attempts.filter((a) => a.correct).length
   const isDue = (p.nextDue ?? 0) <= now
   return (
@@ -96,12 +99,13 @@ function StudyCard({ p, now }: { p: Phrase; now: number }) {
       <p className="muted small">
         {p.attempts.length ? `${right}/${p.attempts.length} correct` : 'No attempts yet'}
         {p.attempts.length > 0 && ` · last ${p.attempts.at(-1)!.correct ? '✓' : '✗'}`}
+        {mem && ` · weakest word “${mem.word}”: ${Math.round(mem.p * 100)}% recall, half-life ${formatGap(mem.halfLifeMs)}`}
       </p>
       {p.attempts.at(-1)?.said && <p className="said small">“{p.attempts.at(-1)!.said}”</p>}
       <div className="actions row">
         {/* Placeholder until the spoken drill (sentence → native language → speech-to-text check) is wired in. */}
-        <button onClick={() => dispatch({ type: 'review', id: p.id, correct: true })}>Said it right</button>
-        <button className="ghost" onClick={() => dispatch({ type: 'review', id: p.id, correct: false })}>
+        <button onClick={() => review(p.text)}>Said it right</button>
+        <button className="ghost" onClick={() => review('')}>
           Missed
         </button>
         <button className="link" onClick={() => dispatch({ type: 'setStatus', id: p.id, status: 'backlog' })}>

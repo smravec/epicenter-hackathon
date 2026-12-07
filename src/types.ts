@@ -1,3 +1,5 @@
+import type { ModelState } from './lib/model'
+
 export interface Line {
   speaker: string
   time: string
@@ -106,6 +108,7 @@ export interface State {
   analysis: AnalysisState
   settings: Settings
   practiceClosedAt?: number // when the practice pop-up was last closed; the schedule re-opens it only for newly due phrases
+  model: ModelState // Duolingo-style memory model (HLR per word + Birdbrain), see learning-model/
   learner: string
   transcripts: Transcript[]
   phrases: Phrase[]

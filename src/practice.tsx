@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { Link } from 'react-router-dom'
 import { useNow, useStore } from './store'
 import { NATIVE_LANGUAGES, TARGET_LANGUAGES, promptFor, type Prompt } from './lib/sentences'
-import { normalize } from './lib/analyze'
+import { exerciseFor, gradeAnswer, type ExerciseType, type Graded } from './lib/model'
 import type { Phrase, Settings } from './types'
 
 // ---------- opening the pop-up: by button or by schedule ----------
@@ -121,22 +121,15 @@ function useSpeech(lang: string, onFinal: (text: string) => void) {
   return { supported: !!SR, listening, interim, error, start, stop }
 }
 
-// ---------- checking the answer ----------
-
-const CONTRACTIONS: [RegExp, string][] = [
-  [/\bthat's\b/g, 'that is'], [/\bit's\b/g, 'it is'], [/\blet's\b/g, 'let us'], [/\bi'll\b/g, 'i will'],
-  [/\bwe'll\b/g, 'we will'], [/\bcan't\b/g, 'cannot'], [/\bisn't\b/g, 'is not'], [/\bdon't\b/g, 'do not'],
-  [/\bwe're\b/g, 'we are'], [/\bi'm\b/g, 'i am'], [/\bwon't\b/g, 'will not'],
-]
-const canon = (s: string) => CONTRACTIONS.reduce((t, [re, to]) => t.replace(re, to), normalize(s))
-const containsPhrase = (said: string, phrase: string) => canon(said).includes(canon(phrase))
-
 // ---------- the pop-up ----------
 
 type Outcome = 'correct' | 'missed' | 'removed' | 'learnt'
 
-function PracticeModal({ queue, onClose }: { queue: string[]; onClose: () => void }) {
+function PracticeModal({ queue: initial, onClose }: { queue: string[]; onClose: () => void }) {
   const { state, dispatch } = useStore()
+  // Duolingo-style: a missed phrase goes back to the end of the session until it is answered right.
+  const [queue, setQueue] = useState(initial)
+  const [answered, setAnswered] = useState<Set<string>>(() => new Set())
   const [i, setI] = useState(0)
   const [outcomes, setOutcomes] = useState<Outcome[]>([])
   const phrase = state.phrases.find((p) => p.id === queue[i])
@@ -192,11 +185,13 @@ function PracticeModal({ queue, onClose }: { queue: string[]; onClose: () => voi
           <Summary outcomes={outcomes} onClose={onClose} />
         ) : phrase ? (
           <Card
-            key={phrase.id}
+            key={`${phrase.id}-${i}`}
             phrase={phrase}
-            onAnswer={(correct, said, sentence) => {
-              dispatch({ type: 'review', id: phrase.id, correct, said, sentence })
-              advance(correct ? 'correct' : 'missed')
+            onAnswer={(graded, exercise, said, sentence) => {
+              dispatch({ type: 'review', id: phrase.id, graded, exercise, firstTry: !answered.has(phrase.id), said, sentence })
+              setAnswered((x) => new Set(x).add(phrase.id))
+              if (!graded.correct) setQueue((q) => [...q, phrase.id])
+              advance(graded.correct ? 'correct' : 'missed')
             }}
             onRemove={() => {
               dispatch({ type: 'setStatus', id: phrase.id, status: 'rejected' })
@@ -228,20 +223,24 @@ function Card({
   onLearnt,
 }: {
   phrase: Phrase
-  onAnswer: (correct: boolean, said: string, sentence?: number) => void
+  onAnswer: (graded: Graded, exercise: ExerciseType, said: string, sentence?: number) => void
   onRemove: () => void
   onLearnt: () => void
 }) {
-  const { settings } = useStore().state
+  const { settings, model } = useStore().state
   const [prompt] = useState<Prompt>(() => promptFor(phrase, settings.native))
+  // Birdbrain picks how much help to give: the phrase shown, shown with a gap, or hidden.
+  const [exercise] = useState(() => exerciseFor(model, phrase.text, Date.now()))
   const targetName = TARGET_LANGUAGES[settings.target]
   const [said, setSaid] = useState<string | null>(null)
   const [typing, setTyping] = useState(false)
   const [typed, setTyped] = useState('')
-  const [hint, setHint] = useState(false)
+  const [hint, setHint] = useState(false) // asked for the phrase: counts as the easiest exercise
   const speech = useSpeech(SPEECH_LANG[settings.target], (t) => setSaid(t))
 
-  const correct = said !== null && containsPhrase(said, phrase.text)
+  const graded = said === null ? null : gradeAnswer(phrase.text, said)
+  const correct = !!graded?.correct
+  const type: ExerciseType = hint ? 'repeat' : exercise.type
   const sentence = prompt.index >= 0 ? prompt.index : undefined
   const [nb, np, na] = prompt.native
 
@@ -256,12 +255,21 @@ function Card({
         </p>
         <p className="muted small">
           {NATIVE_LANGUAGES[settings.native]} → {targetName} · the underlined part is the phrase you're studying{' '}
-          {!hint ? (
+          {hint ? (
+            <strong className="hint">“{phrase.text}”</strong>
+          ) : exercise.shown ? (
+            <>
+              <strong className="hint">“{exercise.shown}”</strong>{' '}
+              {exercise.type === 'gap' && (
+                <button className="link inline-link" onClick={() => setHint(true)}>
+                  show all
+                </button>
+              )}
+            </>
+          ) : (
             <button className="link inline-link" onClick={() => setHint(true)}>
               show phrase
             </button>
-          ) : (
-            <strong className="hint">“{phrase.text}”</strong>
           )}
         </p>
 
@@ -296,7 +304,7 @@ function Card({
             )}
           </div>
         ) : (
-          <Result said={said} correct={correct} phrase={phrase.text} english={prompt.english} />
+          <Result said={said} graded={graded!} phrase={phrase.text} english={prompt.english} />
         )}
       </div>
 
@@ -316,12 +324,16 @@ function Card({
                 <button className="ghost" onClick={() => setSaid(null)}>
                   Try again
                 </button>
-                <button className="ghost" onClick={() => onAnswer(true, said, sentence)} title="Speech recognition misheard you">
+                <button
+                  className="ghost"
+                  onClick={() => onAnswer({ correct: true, marks: graded!.marks.map((m) => ({ ...m, mark: m.mark === 'missed' ? 'right' : m.mark })) }, type, said, sentence)}
+                  title="Speech recognition misheard you"
+                >
                   I said it right
                 </button>
               </>
             )}
-            <button autoFocus onClick={() => onAnswer(correct, said, sentence)}>
+            <button autoFocus onClick={() => onAnswer(graded!, type, said, sentence)}>
               Next
             </button>
           </div>
@@ -343,10 +355,16 @@ function Mark({ text, phrase, tone }: { text: string; phrase: string; tone: 'goo
   )
 }
 
-function Result({ said, correct, phrase, english }: { said: string; correct: boolean; phrase: string; english: Prompt['english'] }) {
+function Result({ said, graded, phrase, english }: { said: string; graded: Graded; phrase: string; english: Prompt['english'] }) {
+  const correct = graded.correct
+  const missed = graded.marks.filter((m) => m.mark === 'missed').map((m) => m.word)
+  const typos = graded.marks.filter((m) => m.mark === 'typo')
   return (
     <div className={correct ? 'result good' : 'result bad'}>
-      <p className="verdict">{correct ? '✓ Correct, you used the phrase' : `✗ Not quite: “${phrase}” was missing`}</p>
+      <p className="verdict">
+        {correct ? '✓ Correct, you used the phrase' : `✗ Not quite: “${phrase}” · missing ${missed.map((w) => `“${w}”`).join(', ')}`}
+      </p>
+      {typos.length > 0 && <p className="muted small">Almost: {typos.map((t) => `“${t.said}” → “${t.word}”`).join(', ')}</p>}
       <dl>
         <dt>You said</dt>
         <dd>
@@ -380,7 +398,7 @@ function Summary({ outcomes, onClose }: { outcomes: Outcome[]; onClose: () => vo
       <div className="modal-body center">
         <p className="big">Session done</p>
         <p className="muted">{parts.map(([c, l]) => `${c} ${l}`).join(' · ')}</p>
-        <p className="muted small">Missed phrases come back in a minute; correct ones wait longer each time.</p>
+        <p className="muted small">Missed phrases came back until you got them; the memory model brings weak words back sooner and stretches the gap for words you know.</p>
       </div>
       <footer className="modal-foot end">
         <button autoFocus onClick={onClose}>
