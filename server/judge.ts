@@ -21,13 +21,14 @@ const VerdictSchema = z.object({
   reason: z.string(), // one short sentence for the learner
 })
 
-const SYSTEM = `You check spoken answers in a language-learning drill. The learner sees a sentence in their mother tongue and must say it in English using a specific target phrase.
+const SYSTEM = `You check spoken answers in a language-learning drill. The learner sees a sentence in their mother tongue and says it in English; the drill is practising a target phrase.
 
-The exact-match checker already rejected the answer. Decide whether the learner nevertheless used the target phrase acceptably:
-- ACCEPT when the phrase is clearly there in a natural variant: a different object or pronoun ("go over this" / "go over it" / "go over the contract"), a different tense or person ("went over", "goes over"), a split phrasal verb ("go it over" only if natural), articles or contractions changed, or small speech-to-text slips.
-- REJECT when the learner avoided the phrase and said the idea with other words (e.g. "discuss" instead of "go over"), used the weak wording the phrase replaces, or the phrase is missing or ungrammatical.
-The rest of the sentence does not need to match the reference; only judge the target phrase.
-Write the reason as one short sentence addressed to the learner.`
+The exact-match checker already rejected the answer because the target phrase is not there word for word. Decide whether the answer should still count as correct:
+- ACCEPT a natural variant of the target phrase: another object or pronoun ("go over this" / "go over it"), another tense or person ("went over"), changed articles or contractions, small speech-to-text slips.
+- ACCEPT a different phrase only if it is an equally natural, idiomatic English way to say the underlined part of the mother-tongue sentence with the same meaning (e.g. "go through" for "go over" when the sentence means reviewing something). Native speakers would use it here without hesitation.
+- REJECT wording that is unidiomatic or a typical learner error ("discuss about", "explain me", "return to you" for "get back to you"), the weaker or vaguer wording the target phrase is meant to replace (e.g. "a big problem" for "a major blocker", "I think" for "My take is that"), a different meaning, or an answer where the idea is missing.
+Only judge how the learner expressed the target phrase's part of the sentence; the rest does not need to match the reference.
+Write the reason as one short sentence addressed to the learner. When you accept a different phrase, mention the target phrase as the one being practised.`
 
 export async function judge(body: unknown): Promise<ApiResult> {
   if (!isConfigured()) return { status: 503, json: { error: 'not_configured', message: 'Set ANTHROPIC_API_KEY on the server to enable the close-enough check.' } }
