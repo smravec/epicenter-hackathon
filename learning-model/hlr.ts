@@ -11,6 +11,9 @@ export const LN2 = Math.LN2
 export const MIN_HALF_LIFE = 15 / (24 * 60) // 15 minutes
 export const MAX_HALF_LIFE = 274 // 9 months
 
+/** Length of one model "day" in ms. Apps can shrink it (e.g. to a minute) to demo the schedule quickly. */
+export const TIME = { dayMs: 86_400_000 }
+
 /** Hyperparameters from the paper's code (learning rate, h-term weight, L2 weight, prior sigma). */
 export const HLR_PARAMS = { lrate: 0.001, hlwt: 0.01, l2wt: 0.1, sigma: 1 }
 
@@ -66,7 +69,7 @@ export function halfLife(s: HlrState, word: string, mem: WordMemory | undefined)
 /** Predicted probability of recalling the word right now. Unseen words have p = 0. */
 export function recall(s: HlrState, word: string, mem: WordMemory | undefined, now: number): number {
   if (!mem) return 0
-  const days = (now - mem.last) / 86_400_000
+  const days = (now - mem.last) / TIME.dayMs
   return pclip(2 ** (-days / halfLife(s, word, mem)))
 }
 

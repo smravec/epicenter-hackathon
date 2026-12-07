@@ -1,6 +1,7 @@
 import { useStore, useNow } from '../store'
 import { PageHeader } from '../components'
-import { DAY_NAMES, DEFAULT_SETTINGS, UNIT_LABEL, formatGap, gaps, nextSession } from '../lib/schedule'
+import { DAY_NAMES, DEFAULT_SETTINGS, UNIT_LABEL, formatGap, nextSession } from '../lib/schedule'
+import { expectedGaps } from '../lib/model'
 import { NATIVE_LANGUAGES, TARGET_LANGUAGES } from '../lib/sentences'
 import type { IntervalUnit, NativeLanguage, Settings as S } from '../types'
 
@@ -15,7 +16,7 @@ export default function Settings() {
   const s = state.settings
   const set = (settings: Partial<S>) => dispatch({ type: 'updateSettings', settings })
   const next = nextSession(now, s)
-  const ladder = gaps(s)
+  const ladder = expectedGaps(s)
 
   return (
     <>
@@ -102,7 +103,7 @@ export default function Settings() {
         <div className="field">
           <div className="label">
             <strong>Repetition interval</strong>
-            <span className="muted small">The gap before the first repeat. It grows ×{s.growth} after every correct answer; a miss brings the phrase back within a minute.</span>
+            <span className="muted small">How long a new phrase stays fresh (its first half-life). The memory model stretches it after right answers and shrinks it after misses.</span>
           </div>
           <div className="inline">
             <label className="stacked">
@@ -125,7 +126,7 @@ export default function Settings() {
         <div className="field">
           <label className="label" htmlFor="steps">
             <strong>Correct answers to learn</strong>
-            <span className="muted small">Correct answers in a row that move a phrase to Learnt.</span>
+            <span className="muted small">A phrase is learnt once every word's half-life is as long as this many clean right answers would make it.</span>
           </label>
           <input id="steps" type="number" className="tiny" min={2} max={12} value={s.steps} onChange={(e) => set({ steps: clamp(Math.round(e.target.valueAsNumber), 2, 12) })} />
         </div>

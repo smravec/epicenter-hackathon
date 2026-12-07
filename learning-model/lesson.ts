@@ -165,6 +165,37 @@ export function pickPhrases(model: ModelState, phrases: Phrase[], now: number): 
   return picked.length ? picked : known.slice(0, 3).map((x) => x.p)
 }
 
+/** When the phrase comes due: the moment its weakest word's recall drops to 50% (one half-life after it was last practised). */
+export function dueAt(model: ModelState, phrase: Phrase): number {
+  return Math.min(
+    ...[...new Set(words(phrase.text))].map((w) => {
+      const mem = model.words[w]
+      return mem ? mem.last + hlr.halfLife(model.hlr, w, mem) * hlr.TIME.dayMs : 0
+    }),
+  )
+}
+
+/**
+ * Records one answer for apps that run their own exercise UI instead of `Lesson`.
+ * Birdbrain learns from every answer; HLR only from the first try of a session
+ * (a retry right after a mistake must not make the word look stronger).
+ * Mutates `model`.
+ */
+export function recordAnswer(model: ModelState, phrase: Phrase, type: ExerciseType, graded: Graded, now: number, firstTry: boolean) {
+  bb.train(model.bb, type, graded.marks.map((m) => m.word), graded.correct)
+  if (firstTry) {
+    for (const { word, mark } of graded.marks) {
+      const mem = model.words[word]
+      const right = mark !== 'missed'
+      const days = mem ? (now - mem.last) / hlr.TIME.dayMs : 0
+      // Same word twice in one sitting (shared by two phrases): count it, but it says nothing about forgetting.
+      if (mem && days >= hlr.MIN_HALF_LIFE) hlr.train(model.hlr, word, mem, right ? 1 : 0, days)
+      model.words[word] = { seen: (mem?.seen ?? 0) + 1, right: (mem?.right ?? 0) + (right ? 1 : 0), last: now }
+    }
+  }
+  if (!model.introduced.includes(phrase.text)) model.introduced.push(phrase.text)
+}
+
 // ---------- the lesson ----------
 
 export interface Feedback {
@@ -227,7 +258,7 @@ export class Lesson {
   finish(now: number) {
     for (const [word, s] of this.session) {
       const mem = this.model.words[word]
-      if (mem) hlr.train(this.model.hlr, word, mem, s.right / s.seen, (now - mem.last) / 86_400_000)
+      if (mem) hlr.train(this.model.hlr, word, mem, s.right / s.seen, (now - mem.last) / hlr.TIME.dayMs)
       this.model.words[word] = { seen: (mem?.seen ?? 0) + s.seen, right: (mem?.right ?? 0) + s.right, last: now }
     }
     this.session.clear()

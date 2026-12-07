@@ -2,11 +2,11 @@ import { createContext, useContext, useEffect, useReducer, useState, type ReactN
 import type { Phrase, Settings, State, Transcript } from './types'
 import { detectUsage, manualPriority, reanalyze } from './lib/analyze'
 import { speakersOf } from './lib/parse'
-import { DEFAULT_SETTINGS, fitToSchedule, gaps } from './lib/schedule'
+import { DEFAULT_SETTINGS, fitToSchedule } from './lib/schedule'
+import { isLearnt, newModel, nextDue, record, setClock, type ExerciseType, type Graded } from './lib/model'
 
-// Spaced repetition: after each correct answer the gap grows by settings.growth;
-// settings.steps correct answers in a row move the phrase to Learnt.
-const MIN = 60_000
+// Spaced repetition is driven by learning-model/ (Duolingo's half-life regression +
+// Birdbrain): each word has a half-life, right answers stretch it, misses shrink it.
 
 type Action =
   | { type: 'addTranscript'; transcript: Transcript }
@@ -14,14 +14,14 @@ type Action =
   | { type: 'setLearner'; learner: string }
   | { type: 'setStatus'; id: string; status: Phrase['status'] }
   | { type: 'addManual'; text: string; note: string }
-  | { type: 'review'; id: string; correct: boolean; said?: string; sentence?: number }
+  | { type: 'review'; id: string; graded: Graded; exercise: ExerciseType; firstTry: boolean; said?: string; sentence?: number }
   | { type: 'practiceClosed' }
   | { type: 'deletePhrase'; id: string }
   | { type: 'updateSettings'; settings: Partial<Settings> }
   | { type: 'reset' }
 
 const KEY = 'epicenter-tutor-v1'
-const empty: State = { settings: DEFAULT_SETTINGS, learner: '', transcripts: [], phrases: [] }
+const empty: State = { settings: DEFAULT_SETTINGS, model: newModel(), learner: '', transcripts: [], phrases: [] }
 
 function reducer(s: State, a: Action): State {
   const now = Date.now()
@@ -67,21 +67,27 @@ function reducer(s: State, a: Action): State {
       }
       return { ...s, phrases: [...s.phrases, p] }
     }
-    case 'review':
+    case 'review': {
+      const target = s.phrases.find((p) => p.id === a.id)
+      if (!target) return s
+      setClock(s.settings)
+      const model = structuredClone(s.model)
+      record(model, target.text, a.exercise, a.graded, now, a.firstTry)
+      const correct = a.graded.correct
       return {
         ...s,
+        model,
         phrases: s.phrases.map((p) => {
           if (p.id !== a.id) return p
-          const attempts = [...p.attempts, { at: now, correct: a.correct, said: a.said }]
-          p = { ...p, lastSentence: a.sentence ?? p.lastSentence }
-          // A miss steps back one rung and comes back soon (a minute, or the first gap if shorter).
-          const g = gaps(s.settings)
-          if (!a.correct) return { ...p, attempts, stage: Math.max(0, p.stage - 1), nextDue: now + Math.min(MIN, g[0] ?? MIN) }
-          const stage = p.stage + 1
-          if (stage >= s.settings.steps) return { ...p, attempts, stage, status: 'learnt', learntAt: now, learntVia: 'drills', nextDue: undefined }
-          return { ...p, attempts, stage, nextDue: fitToSchedule(now + g[stage - 1], s.settings) }
+          const attempts = [...p.attempts, { at: now, correct, said: a.said }]
+          p = { ...p, attempts, lastSentence: a.sentence ?? p.lastSentence, stage: correct ? p.stage + 1 : 0 }
+          if (correct && isLearnt(model, p.text, s.settings)) return { ...p, status: 'learnt', learntAt: now, learntVia: 'drills', nextDue: undefined }
+          // Due again when the weakest word's predicted recall falls to 50%.
+          const due = nextDue(model, p.text)
+          return { ...p, nextDue: correct ? fitToSchedule(due, s.settings) : due }
         }),
       }
+    }
     case 'deletePhrase':
       return { ...s, phrases: s.phrases.filter((p) => p.id !== a.id) }
     case 'updateSettings':
@@ -89,7 +95,7 @@ function reducer(s: State, a: Action): State {
     case 'practiceClosed':
       return { ...s, practiceClosedAt: now }
     case 'reset':
-      return { ...empty, settings: s.settings }
+      return { ...empty, model: newModel(), settings: s.settings }
   }
 }
 
@@ -116,12 +122,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const settings = { ...DEFAULT_SETTINGS, ...saved.settings }
       // Older saves could hold a 'day' unit; only minutes and hours exist now.
       if (!['min', 'hour'].includes(settings.unit)) settings.unit = 'hour'
-      return { ...saved, settings }
+      return { ...saved, model: saved.model ?? newModel(), settings }
     } catch {
       return empty
     }
   })
   useEffect(() => localStorage.setItem(KEY, JSON.stringify(state)), [state])
+  setClock(state.settings) // idempotent: keeps the model's time scale in step with Settings
   return <Ctx.Provider value={{ state, dispatch, speakers: speakersOf(state.transcripts) }}>{children}</Ctx.Provider>
 }
 
