@@ -8,7 +8,7 @@ import { PracticeProvider, usePractice } from './practice'
 import { planSession } from './lib/session'
 
 function Sidebar() {
-  const { state, dispatch, speakers } = useStore()
+  const { state, dispatch } = useStore()
   const { open } = usePractice()
   const now = useNow()
   const count = (s: string) => state.phrases.filter((p) => p.status === s).length
@@ -48,15 +48,11 @@ function Sidebar() {
         </NavLink>
       </nav>
       <div className="learner">
-        <label className="muted small" htmlFor="learner">
-          Learner
-        </label>
-        <select id="learner" value={state.learner} disabled={!speakers.length} onChange={(e) => dispatch({ type: 'setLearner', learner: e.target.value })}>
-          {!speakers.length && <option value="">Upload a call first</option>}
-          {speakers.map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
+        {state.learner && (
+          <NavLink to="/settings" className="muted small tracking" title="Change in Settings">
+            Tracking <strong>{state.learner}</strong>
+          </NavLink>
+        )}
         <button
           className="link muted small"
           onClick={() => {
