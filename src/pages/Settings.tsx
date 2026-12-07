@@ -1,7 +1,8 @@
 import { useStore, useNow } from '../store'
 import { PageHeader } from '../components'
 import { DAY_NAMES, DEFAULT_SETTINGS, UNIT_LABEL, formatGap, gaps, nextSession } from '../lib/schedule'
-import type { IntervalUnit, Settings as S } from '../types'
+import { NATIVE_LANGUAGES, TARGET_LANGUAGES } from '../lib/sentences'
+import type { IntervalUnit, NativeLanguage, Settings as S } from '../types'
 
 // Monday-first order for the day picker; values stay JS getDay() numbers.
 const WEEK = [1, 2, 3, 4, 5, 6, 0]
@@ -18,13 +19,56 @@ export default function Settings() {
 
   return (
     <>
-      <PageHeader title="Settings" sub="Your study schedule. Changes save automatically and apply from the next answer you give.">
+      <PageHeader title="Settings" sub="Your languages and study schedule. Changes save automatically.">
         <button className="ghost" onClick={() => set(DEFAULT_SETTINGS)}>
           Restore defaults
         </button>
       </PageHeader>
 
       <section className="panel settings">
+        <div className="field">
+          <div className="label">
+            <strong>Status</strong>
+            <span className="muted small">While paused, the practice pop-up doesn't open on schedule. You can still practise by hand.</span>
+          </div>
+          <div className="segmented" role="radiogroup" aria-label="Study status">
+            {([false, true] as const).map((paused) => (
+              <button key={String(paused)} role="radio" aria-checked={s.paused === paused} className={s.paused === paused ? 'on' : ''} onClick={() => set({ paused })}>
+                {paused ? 'Paused' : 'Active'}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="field">
+          <div className="label">
+            <strong>Languages</strong>
+            <span className="muted small">Practice sentences appear in your mother tongue; you answer aloud in the language you're learning.</span>
+          </div>
+          <div className="inline">
+            <label className="stacked">
+              <span className="muted small">Language to learn</span>
+              <select className="auto" value={s.target} onChange={(e) => set({ target: e.target.value as S['target'] })}>
+                {Object.entries(TARGET_LANGUAGES).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="stacked">
+              <span className="muted small">Mother tongue</span>
+              <select className="auto" value={s.native} onChange={(e) => set({ native: e.target.value as NativeLanguage })}>
+                {Object.entries(NATIVE_LANGUAGES).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
+
         <div className="field">
           <div className="label">
             <strong>Study days</strong>
@@ -58,53 +102,32 @@ export default function Settings() {
         <div className="field">
           <div className="label">
             <strong>Repetition interval</strong>
-            <span className="muted small">The gap grows after every correct answer; a miss brings the phrase back within a minute.</span>
+            <span className="muted small">The gap before the first repeat. It grows ×{s.growth} after every correct answer; a miss brings the phrase back within a minute.</span>
           </div>
-          <div className="stack">
-            <div className="inline">
-              <span>Repeat after</span>
-              <input
-                type="number"
-                className="tiny"
-                min={1}
-                max={999}
-                value={s.firstInterval}
-                onChange={(e) => set({ firstInterval: clamp(e.target.valueAsNumber, 1, 999) })}
-                aria-label="Interval value"
-              />
-              <select className="auto" value={s.unit} onChange={(e) => set({ unit: e.target.value as IntervalUnit })} aria-label="Interval unit">
+          <div className="inline">
+            <label className="stacked">
+              <span className="muted small">Units</span>
+              <select className="auto" value={s.unit} onChange={(e) => set({ unit: e.target.value as IntervalUnit })}>
                 {(Object.keys(UNIT_LABEL) as IntervalUnit[]).map((u) => (
                   <option key={u} value={u}>
-                    {UNIT_LABEL[u][s.firstInterval === 1 ? 0 : 1]}
+                    {UNIT_LABEL[u][1]}
                   </option>
                 ))}
               </select>
-              <span>· then multiply each gap by</span>
-              <input
-                type="number"
-                className="tiny"
-                min={1}
-                max={10}
-                step={0.5}
-                value={s.growth}
-                onChange={(e) => set({ growth: clamp(e.target.valueAsNumber, 1, 10) })}
-                aria-label="Growth factor"
-              />
-            </div>
-            <div className="inline">
-              <span>Learnt after</span>
-              <input
-                type="number"
-                className="tiny"
-                min={2}
-                max={12}
-                value={s.steps}
-                onChange={(e) => set({ steps: clamp(Math.round(e.target.valueAsNumber), 2, 12) })}
-                aria-label="Correct answers to learn"
-              />
-              <span>correct answers in a row</span>
-            </div>
+            </label>
+            <label className="stacked">
+              <span className="muted small">Value</span>
+              <input type="number" className="tiny" min={1} max={999} value={s.firstInterval} onChange={(e) => set({ firstInterval: clamp(e.target.valueAsNumber, 1, 999) })} />
+            </label>
           </div>
+        </div>
+
+        <div className="field">
+          <label className="label" htmlFor="steps">
+            <strong>Correct answers to learn</strong>
+            <span className="muted small">Correct answers in a row that move a phrase to Learnt.</span>
+          </label>
+          <input id="steps" type="number" className="tiny" min={2} max={12} value={s.steps} onChange={(e) => set({ steps: clamp(Math.round(e.target.valueAsNumber), 2, 12) })} />
         </div>
 
         <div className="field">
@@ -127,7 +150,11 @@ export default function Settings() {
       <section className="panel preview">
         <h3>Your schedule</h3>
         <p>
-          {next ? (
+          {s.paused ? (
+            <>
+              <strong>Paused.</strong> No pop-ups until you switch back to Active.
+            </>
+          ) : next ? (
             <>
               Next session <strong>{next.toLocaleString(undefined, { weekday: 'long', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</strong>,{' '}
               up to <strong>{s.perSession}</strong> phrase{s.perSession === 1 ? '' : 's'}.

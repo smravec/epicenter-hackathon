@@ -32,6 +32,7 @@ export interface Priority {
 export interface Attempt {
   at: number
   correct: boolean
+  said?: string // what speech-to-text heard (or what was typed)
 }
 
 export interface Phrase {
@@ -47,7 +48,8 @@ export interface Phrase {
   acceptedAt?: number
   startedAt?: number
   learntAt?: number
-  learntVia?: 'call' | 'drills'
+  learntVia?: 'call' | 'drills' | 'marked'
+  lastSentence?: number // index of the last practice sentence, so the next one differs
   stage: number
   nextDue?: number
   attempts: Attempt[]
@@ -55,19 +57,24 @@ export interface Phrase {
 }
 
 export type IntervalUnit = 'min' | 'hour'
+export type NativeLanguage = 'fi' | 'ru'
 
 export interface Settings {
+  native: NativeLanguage // mother tongue: practice sentences are shown in it
+  target: 'en' // language being learnt: answers are spoken in it
+  paused: boolean // paused: the schedule no longer opens the practice pop-up
   days: number[] // study days, 0 = Sunday … 6 = Saturday
   time: string // session start, "HH:MM"
   firstInterval: number // gap after the first correct answer
   unit: IntervalUnit
-  growth: number // each next gap = previous gap × growth
+  growth: number // each next gap = previous gap × growth (fixed, not shown in settings)
   steps: number // correct answers in a row needed to learn a phrase
   perSession: number // phrases per repetition session
 }
 
 export interface State {
   settings: Settings
+  practiceClosedAt?: number // when the practice pop-up was last closed; the schedule re-opens it only for newly due phrases
   learner: string
   transcripts: Transcript[]
   phrases: Phrase[]

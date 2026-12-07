@@ -2,6 +2,9 @@ import type { IntervalUnit, Settings } from '../types'
 
 // Minutes by default so the demo fits an evening; switch the unit to hours for real use.
 export const DEFAULT_SETTINGS: Settings = {
+  native: 'fi',
+  target: 'en',
+  paused: false,
   days: [1, 2, 3, 4, 5],
   time: '09:00',
   firstInterval: 1,
