@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { SAMPLE_FILES, useStore } from '../store'
 import { callSpeakers, parseTranscript, trackedSpeaker } from '../lib/parse'
 import { callDate, callStats } from '../lib/journey'
 import { Empty, PageHeader } from '../components'
 import { Icon } from '../icons'
-import type { Transcript } from '../types'
+import type { Phrase, Transcript } from '../types'
 import { isAnalysisConfigured } from '../lib/ai'
 import { improvementsFor, translateImprovements, translationKey, type Improvement } from '../lib/improvements'
 import { NATIVE_LANGUAGES, phraseInNative } from '../lib/sentences'
@@ -335,29 +335,89 @@ function CallImprovements({ t, speaker }: { t: Transcript; speaker: string }) {
                 <th>{nativeName}</th>
                 <th className="num">In this meeting</th>
                 <th>Status</th>
+                <th />
               </tr>
             </thead>
             <tbody>
-              {phrases.map((p) => {
-                const n = nativeOf(p)
-                return (
-                  <tr key={p.id}>
-                    <td>
-                      <strong>{p.text}</strong>
-                    </td>
-                    <td lang={native}>{n ?? pending}</td>
-                    <td className="num">{items.filter((i) => i.fixes.some((f) => f.phrase.id === p.id)).length}×</td>
-                    <td>
-                      <span className={p.status === 'learnt' ? 'chip success' : p.status === 'active' ? 'chip lavender' : 'chip'}>{STATUS_LABEL[p.status]}</span>
-                    </td>
-                  </tr>
-                )
-              })}
+              {phrases.map((p) => (
+                <CallPhraseRow key={p.id} p={p} nativeText={nativeOf(p)} pending={pending} count={items.filter((i) => i.fixes.some((f) => f.phrase.id === p.id)).length} />
+              ))}
             </tbody>
           </table>
         </div>
       </section>
     </div>
+  )
+}
+
+/** One phrase in a meeting's table; Edit changes the English phrase and its mother-tongue form in place. */
+function CallPhraseRow({ p, nativeText, pending, count }: { p: Phrase; nativeText: string | null; pending: ReactNode; count: number }) {
+  const { state, dispatch } = useStore()
+  const native = state.settings.native
+  const [editing, setEditing] = useState(false)
+  const [text, setText] = useState(p.text)
+  const [nat, setNat] = useState(nativeText ?? '')
+  const start = () => {
+    setText(p.text)
+    setNat(nativeText ?? '')
+    setEditing(true)
+  }
+  const save = () => {
+    if (text.trim()) dispatch({ type: 'editPhrase', id: p.id, text, native: nat })
+    setEditing(false)
+  }
+  const status = <span className={p.status === 'learnt' ? 'chip success' : p.status === 'active' ? 'chip lavender' : 'chip'}>{STATUS_LABEL[p.status]}</span>
+
+  if (editing)
+    return (
+      <tr className="editing">
+        <td colSpan={2}>
+          <form
+            className="phrase-edit"
+            onSubmit={(e) => {
+              e.preventDefault()
+              save()
+            }}
+            onKeyDown={(e) => e.key === 'Escape' && setEditing(false)}
+          >
+            <input autoFocus aria-label="Phrase in English" value={text} onChange={(e) => setText(e.target.value)} />
+            <input aria-label={`Phrase in ${NATIVE_LANGUAGES[native]}`} lang={native} placeholder={NATIVE_LANGUAGES[native]} value={nat} onChange={(e) => setNat(e.target.value)} />
+            <button className="btn primary sm" disabled={!text.trim()}>
+              Save
+            </button>
+            <button type="button" className="btn ghost sm" onClick={() => setEditing(false)}>
+              Cancel
+            </button>
+          </form>
+          {p.status !== 'new' && text.trim() !== p.text && <p className="muted small">Changing the English phrase restarts the memory for any new words in it.</p>}
+        </td>
+        <td className="num">{count}×</td>
+        <td>{status}</td>
+        <td />
+      </tr>
+    )
+  return (
+    <tr>
+      <td>
+        <strong>{p.text}</strong>
+        {p.edited && (
+          <div className="muted small" title="Changed by hand">
+            found as “{p.edited.from}”
+          </div>
+        )}
+      </td>
+      <td lang={native}>{nativeText ?? pending}</td>
+      <td className="num">{count}×</td>
+      <td>{status}</td>
+      <td className="num nowrap">
+        <button className="btn link sm" onClick={start}>
+          Edit
+        </button>
+        <button className="btn link muted sm" onClick={() => dispatch({ type: 'setStatus', id: p.id, status: 'rejected' })} title="Take this phrase out of your study list">
+          Remove
+        </button>
+      </td>
+    </tr>
   )
 }
 

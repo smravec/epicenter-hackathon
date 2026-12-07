@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { useStore, useNow } from '../store'
 import { PageHeader } from '../components'
 import { Icon } from '../icons'
@@ -16,6 +17,14 @@ export default function Settings() {
   const now = useNow(30_000)
   const s = state.settings
   const set = (settings: Partial<S>) => dispatch({ type: 'updateSettings', settings })
+  // Typed freely; saved on Enter or when the field loses focus, so the analysis doesn't re-run on every keystroke.
+  const [speakerDraft, setSpeakerDraft] = useState(state.learner)
+  useEffect(() => setSpeakerDraft(state.learner), [state.learner])
+  const commitSpeaker = () => {
+    const name = speakerDraft.trim()
+    if (name !== state.learner) dispatch({ type: 'setLearner', learner: name })
+    else setSpeakerDraft(name)
+  }
   const next = nextSession(now, s)
   const ladder = expectedGaps(s)
   // How much each speaker talks across the uploaded calls, to tell similar names apart.
@@ -36,28 +45,30 @@ export default function Settings() {
       <section className="card settings">
         <div className="field">
           <div className="label">
-            <strong>Speaker to track</strong>
-            <span className="muted small">The person whose speech the app analyzes for phrases to learn. Everyone else in the calls is ignored.</span>
+            <strong>Default speaker to track</strong>
+            <span className="muted small">The person whose speech the app analyzes for phrases to learn. Each call uses this name unless you pick another speaker for it on Calls.</span>
           </div>
           <div className="stack">
-            <select
+            <input
               id="learner"
-              className="auto"
-              value={state.learner}
-              disabled={!speakers.length}
-              onChange={(e) => dispatch({ type: 'setLearner', learner: e.target.value })}
-            >
-              {!speakers.length && <option value="">No speakers yet</option>}
-              {speakers.map((name) => (
-                <option key={name} value={name}>
-                  {name} · {stats(name)}
-                </option>
-              ))}
-            </select>
+              className="speaker-input"
+              aria-label="Default speaker to track"
+              placeholder="Name as it appears in the transcripts"
+              value={speakerDraft}
+              onChange={(e) => setSpeakerDraft(e.target.value)}
+              onBlur={commitSpeaker}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') commitSpeaker()
+                if (e.key === 'Escape') setSpeakerDraft(state.learner)
+              }}
+            />
             <span className="muted small">
-              {speakers.length
-                ? `${speakers.length} speaker${speakers.length === 1 ? '' : 's'} found in your ${state.transcripts.length} call${state.transcripts.length === 1 ? '' : 's'}. Changing it re-runs the analysis for that person.`
-                : 'Speakers appear here once you upload a call transcript.'}
+              {!state.learner
+                ? 'No speaker set yet.'
+                : speakers.includes(state.learner)
+                  ? `Found in ${stats(state.learner)}.`
+                  : `“${state.learner}” doesn't speak in any uploaded call, so calls need a speaker picked on Calls.`}
+              {speakers.length > 0 && ` Speakers in your calls: ${speakers.join(', ')}.`}
             </span>
           </div>
         </div>

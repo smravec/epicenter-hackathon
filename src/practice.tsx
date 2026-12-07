@@ -238,6 +238,7 @@ function Card({
   const [typing, setTyping] = useState(false)
   const [typed, setTyped] = useState('')
   const [hint, setHint] = useState(false) // asked for the phrase: counts as the easiest exercise
+  const [revealed, setRevealed] = useState(false) // couldn't recall it: the answer is shown and the card counts as missed
   const speech = useSpeech(SPEECH_LANG[settings.target], (t) => setSaid(t))
 
   const graded = said === null ? null : gradeAnswer(phrase.text, said)
@@ -245,7 +246,7 @@ function Card({
   const type: ExerciseType = hint ? 'repeat' : exercise.type
   const sentence = prompt.index >= 0 ? prompt.index : undefined
   const [nb, np, na] = prompt.native
-  const mood: MemoMood = said !== null ? (correct ? 'celebrating' : 'encouraging') : speech.listening ? 'listening' : 'practising'
+  const mood: MemoMood = revealed ? 'encouraging' : said !== null ? (correct ? 'celebrating' : 'encouraging') : speech.listening ? 'listening' : 'practising'
   const shownHint = hint ? phrase.text : exercise.shown
 
   return (
@@ -253,7 +254,9 @@ function Card({
       <div className="coach">
         <Memo mood={mood} size={92} key={mood} className="pop-in" />
         <p className="coach-line">
-          {said !== null
+          {revealed
+            ? 'Here it is. Say it aloud once, and it’ll come back later in this session.'
+            : said !== null
             ? correct
               ? 'That’s it. Words worth keeping.'
               : 'Almost! Try it in a different sentence.'
@@ -279,14 +282,35 @@ function Card({
             <Icon name="bulb" size={16} /> {shownHint}
           </span>
         ) : null}
-        {!hint && exercise.type !== 'repeat' && said === null && (
+        {!hint && exercise.type !== 'repeat' && said === null && !revealed && (
           <button className="btn ghost sm" onClick={() => setHint(true)}>
             <Icon name="bulb" size={16} /> {exercise.shown ? 'Show the full phrase' : 'Hint'}
           </button>
         )}
       </div>
 
-      {said === null ? (
+      {revealed ? (
+        <div className="result bad" role="status">
+          <p className="verdict">
+            <Icon name="bulb" size={22} /> The correct answer
+          </p>
+          <dl>
+            <dt>{targetName}</dt>
+            <dd>
+              {prompt.english ? (
+                <>
+                  {prompt.english[0]}
+                  <strong className="target">{prompt.english[1]}</strong>
+                  {prompt.english[2]}
+                </>
+              ) : (
+                <strong className="target">{phrase.text}</strong>
+              )}
+            </dd>
+          </dl>
+          <p className="muted small">This card counts as missed, so it comes back at the end of the session.</p>
+        </div>
+      ) : said === null ? (
         <div className="answer">
           {speech.supported && !typing && (
             <>
@@ -329,6 +353,15 @@ function Card({
               <Icon name="keyboard" size={18} /> Type instead
             </button>
           )}
+          <button
+            className="btn link muted reveal"
+            onClick={() => {
+              speech.stop()
+              setRevealed(true)
+            }}
+          >
+            Show the correct answer
+          </button>
         </div>
       ) : (
         <Result said={said} graded={graded!} phrase={phrase.text} english={prompt.english} />
@@ -343,7 +376,14 @@ function Card({
             I already know it
           </button>
         </div>
-        {said !== null && (
+        {revealed && (
+          <div className="main-actions">
+            <button className="btn primary" autoFocus onClick={() => onAnswer(gradeAnswer(phrase.text, ''), type, '', sentence)}>
+              Next exercise <Icon name="arrow" size={18} />
+            </button>
+          </div>
+        )}
+        {said !== null && !revealed && (
           <div className="main-actions">
             {!correct && (
               <>

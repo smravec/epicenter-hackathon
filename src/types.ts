@@ -78,6 +78,8 @@ export interface Phrase {
   nextDue?: number
   attempts: Attempt[]
   usedIn: { transcriptId: string; time: string; quote: string }[]
+  edited?: { from: string } // the English phrase was changed by hand (from = the found wording)
+  native?: Partial<Record<NativeLanguage, string>> // the phrase in the mother tongue, set by hand
 }
 
 export type IntervalUnit = 'min' | 'hour'

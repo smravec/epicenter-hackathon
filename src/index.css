@@ -601,3 +601,9 @@ select.call-speaker.missing { border-color: var(--weak); color: var(--weak); }
   .learner-name { display: none; }
   .learner { padding-right: 4px; }
 }
+.phrase-edit { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 8px; align-items: center; }
+.phrase-edit input { padding: 7px 10px; font-size: 14px; }
+.phrase-table .nowrap { white-space: nowrap; }
+.phrase-table tr.editing td { background: var(--lavender-50); }
+.answer .reveal { margin-top: 2px; font-size: 13.5px; }
+.speaker-input { max-width: 320px; }
