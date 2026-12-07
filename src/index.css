@@ -89,6 +89,16 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent-soft
 .pill.accent { background: var(--accent-soft); color: var(--accent); }
 mark { border-radius: 3px; padding: 0 2px; }
 mark.weak { background: var(--weak-soft); color: var(--weak); text-decoration: line-through; text-decoration-color: rgba(180, 89, 14, 0.5); }
+mark.suggest { position: relative; cursor: help; }
+mark.suggest::after {
+  content: 'Try: ' attr(data-suggest);
+  position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translate(-50%, 4px);
+  white-space: nowrap; padding: 4px 9px; border-radius: 6px;
+  background: var(--good-soft); color: var(--good); font-weight: 600; font-size: 13px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); pointer-events: none;
+  opacity: 0; transition: opacity 0.12s, transform 0.12s; z-index: 5;
+}
+mark.suggest:hover::after, mark.suggest:focus::after { opacity: 1; transform: translate(-50%, 0); }
 mark.good { background: var(--good-soft); color: var(--good); font-weight: 600; }
 q { quotes: '“' '”'; }
 

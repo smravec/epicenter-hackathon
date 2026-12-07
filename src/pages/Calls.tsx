@@ -112,7 +112,7 @@ function CallRow({ t, open, onToggle }: { t: Transcript; open: boolean; onToggle
   const { state, dispatch } = useStore()
   const speakers = [...new Set(t.lines.map((l) => l.speaker))]
   const mine = t.lines.filter((l) => l.speaker === state.learner)
-  const weak = state.phrases.flatMap((p) => (p.status === 'rejected' ? [] : p.occurrences)).filter((o) => o.transcriptId === t.id)
+  const weak = state.phrases.flatMap((p) => (p.status === 'rejected' ? [] : p.occurrences.filter((o) => o.transcriptId === t.id).map((o) => ({ ...o, better: p.text }))))
   const used = state.phrases.flatMap((p) => p.usedIn.filter((u) => u.transcriptId === t.id).map(() => p.text))
 
   return (
@@ -155,7 +155,7 @@ function CallRow({ t, open, onToggle }: { t: Transcript; open: boolean; onToggle
                     <span className="who">
                       {l.speaker} <span className="muted">{l.time}</span>
                     </span>
-                    <span>{isMe ? highlight(l.text, weak.map((w) => w.weak), used) : l.text}</span>
+                    <span>{isMe ? highlight(l.text, weak, used) : l.text}</span>
                   </div>
                 )
               })}
@@ -167,14 +167,17 @@ function CallRow({ t, open, onToggle }: { t: Transcript; open: boolean; onToggle
   )
 }
 
-function highlight(text: string, weak: string[], good: string[]) {
-  const marks = [...weak.map((w) => ({ w, tone: 'weak' })), ...good.map((w) => ({ w, tone: 'good' }))].filter((m) => m.w)
+function highlight(text: string, weak: { weak: string; better: string }[], good: string[]) {
+  const marks: { w: string; tone: 'weak' | 'good'; better?: string }[] = [
+    ...weak.map((w) => ({ w: w.weak, tone: 'weak' as const, better: w.better })),
+    ...good.map((w) => ({ w, tone: 'good' as const })),
+  ].filter((m) => m.w)
   if (!marks.length) return text
   const re = new RegExp(`(${marks.map((m) => m.w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi')
   return text.split(re).map((part, i) => {
     const m = marks.find((x) => x.w.toLowerCase() === part.toLowerCase())
     return m ? (
-      <mark key={i} className={m.tone}>
+      <mark key={i} className={m.better ? `${m.tone} suggest` : m.tone} data-suggest={m.better} tabIndex={m.better ? 0 : undefined}>
         {part}
       </mark>
     ) : (
