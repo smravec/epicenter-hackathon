@@ -1,30 +1,28 @@
 # google-meets-bot
 
-A terminal bot that joins a Google Meet call as its own participant ("Epicenter Notetaker"), listens, and writes a live English transcript.
+Paste a Google Meet link and a bot ("Epicenter Notetaker") joins the call, records it, and saves an English transcript when the call ends.
 
-It runs its own headless Chrome in the background (a separate throwaway profile, not your browser or Google login). It turns on Meet's live captions and reads them from the page, so there is no audio capture, no speech-to-text API and no keys.
+The bot is run by [Meeting BaaS](https://meetingbaas.com), a hosted meeting-bot API, so it joins like a normal participant. This script sends the bot, shows its status, and downloads the transcript.
 
-## Run it
+## Setup (once)
 
-Needs Node 22+ and Google Chrome installed.
+1. Sign up at https://dashboard.meetingbaas.com (Google or GitHub login works).
+2. Copy your API key from the dashboard.
+3. Create `google-meets-bot/.env`:
+   ```
+   MEETINGBAAS_API_KEY=your-key
+   ```
+4. `npm install`
+
+## Run
 
 ```bash
-cd google-meets-bot
-npm install
 npm start -- https://meet.google.com/abc-defg-hij
 ```
 
-The bot asks to join, and someone in the call clicks **Admit**. Then it turns captions on and prints each line as it's said. A grey line shows what's being said right now. Stop it with Ctrl+C, or end the call or remove the bot.
+The bot knocks; click **Admit** in Meet. The terminal shows its status. When the call ends (or you press Ctrl+C to make the bot leave), it waits for the transcript and writes:
 
-| Option | |
-| --- | --- |
-| `--name "My Bot"` | name shown in the call |
-| `--headed` | show the bot's browser window (debugging) |
-| `--debug` | save a screenshot of each step to `debug/` |
-
-## Output
-
-`transcripts/YYYY-MM-DD_HH-MM_<meet-code>.txt`, written live (`tail -f` it):
+`transcripts/YYYY-MM-DD_HH-MM_<meet-code>.txt`
 
 ```
 Google Meet abc-defg-hij
@@ -36,15 +34,10 @@ Google Meet abc-defg-hij
 
 This is one of the formats the Callback dashboard's upload accepts.
 
-## Limits
-
-- The bot joins as a guest. The host has to admit it, and meetings that don't allow guests (some Workspace orgs) won't let it in.
-- Speaker names and text come from Meet's captions (English). If Meet changes its page, fix the labels in `src/selectors.ts`.
+`--name "My Bot"` changes the bot's name in the call.
 
 ## Files
 
-- `src/index.ts`: command line, start and stop
-- `src/meet.ts`: launch Chrome, join, wait to be admitted, turn on captions, notice when the call ends
-- `src/captions.ts`: reads caption blocks in the page and turns them into final lines without duplicates
-- `src/transcript.ts`: transcript file and terminal output
-- `src/selectors.ts`: every Meet label the bot depends on
+- `src/index.ts`: command line: send the bot, follow its status, save the transcript
+- `src/baas.ts`: Meeting BaaS v2 API client
+- `src/transcript.ts`: transcript file format
