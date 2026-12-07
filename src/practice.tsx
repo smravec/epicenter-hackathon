@@ -1,5 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import Memo, { type MemoMood } from './Memo'
+import { Icon } from './icons'
+import { relTime } from './components'
 import { useNow, useStore } from './store'
 import { NATIVE_LANGUAGES, TARGET_LANGUAGES, promptFor, type Prompt } from './lib/sentences'
 import { exerciseFor, gradeAnswer, type ExerciseType, type Graded } from './lib/model'
@@ -8,7 +11,7 @@ import type { Phrase, Settings } from './types'
 
 // ---------- opening the pop-up: by button or by schedule ----------
 
-const Ctx = createContext<{ open: () => void } | null>(null)
+const Ctx = createContext<{ open: () => void; openWith: (ids: string[]) => void } | null>(null)
 export const usePractice = () => {
   const c = useContext(Ctx)
   if (!c) throw new Error('usePractice outside PracticeProvider')
@@ -34,6 +37,8 @@ export function PracticeProvider({ children }: { children: ReactNode }) {
   const [queue, setQueue] = useState<string[] | null>(null)
 
   const open = useCallback(() => setQueue(sessionQueue(state.phrases, Date.now(), state.settings)), [state.phrases, state.settings])
+  // Practise specific phrases now (e.g. from the dashboard); grading and scheduling are the same as a normal session.
+  const openWith = useCallback((ids: string[]) => setQueue(ids), [])
   const close = () => {
     setQueue(null)
     dispatch({ type: 'practiceClosed' })
@@ -54,7 +59,7 @@ export function PracticeProvider({ children }: { children: ReactNode }) {
   }, [now, queue, state.phrases, state.settings, state.practiceClosedAt, open])
 
   return (
-    <Ctx.Provider value={{ open }}>
+    <Ctx.Provider value={{ open, openWith }}>
       {children}
       {queue && <PracticeModal queue={queue} onClose={close} />}
     </Ctx.Provider>
@@ -116,7 +121,7 @@ function useSpeech(lang: string, onFinal: (text: string) => void) {
   return { supported: !!SR, listening, interim, error, start, stop }
 }
 
-// ---------- the pop-up ----------
+// ---------- the practice screen ----------
 
 type Outcome = 'correct' | 'missed' | 'removed' | 'learnt'
 
@@ -141,40 +146,32 @@ function PracticeModal({ queue: initial, onClose }: { queue: string[]; onClose: 
   }
 
   const done = i >= queue.length
+  const progress = queue.length ? (Math.min(i, queue.length) / queue.length) * 100 : 0
 
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label="Practice">
+      <div className="modal practice" role="dialog" aria-modal="true" aria-label="Speaking practice">
         <header className="modal-head">
-          <div>
-            <strong>Practice</strong>
-            {!done && queue.length > 0 && (
-              <span className="muted small">
-                {' '}
-                · {i + 1} of {queue.length}
-              </span>
-            )}
-          </div>
-          <button className="link close" onClick={onClose} aria-label="Close">
-            ✕
+          <button className="icon-btn" onClick={onClose} aria-label="Close practice">
+            <Icon name="close" />
           </button>
-        </header>
-        {queue.length > 0 && (
-          <div className="progress">
-            <span style={{ width: `${(Math.min(i, queue.length) / queue.length) * 100}%` }} />
+          <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)} aria-label="Session progress">
+            <span style={{ width: `${progress}%` }} />
           </div>
-        )}
+          <span className="progress-count">{!done && queue.length > 0 ? `${i + 1} / ${queue.length}` : queue.length ? 'Done' : ''}</span>
+        </header>
 
         {queue.length === 0 ? (
           <div className="modal-body center">
-            <p>Nothing to study yet.</p>
-            <p className="muted small">
-              <Link to="/calls" onClick={onClose}>
-                Upload a call or load the demo data
+            <Memo mood="thinking" size={150} />
+            <p className="big">Nothing to practise yet</p>
+            <p className="muted">
+              <Link to="/meetings" onClick={onClose}>
+                Add a meeting or load the demo data
               </Link>
-              , or add a phrase on the{' '}
-              <Link to="/study" onClick={onClose}>
-                study list
+              , or add an expression in your{' '}
+              <Link to="/vocabulary" onClick={onClose}>
+                vocabulary
               </Link>
               .
             </p>
@@ -243,67 +240,92 @@ function Card({
   const sentence = prompt.index >= 0 ? prompt.index : undefined
   const [nb, np, na] = prompt.native
 
+  // Memo coaches through the card: listening, then celebrating or encouraging.
+  const [mood, line]: [MemoMood, string] = revealed
+    ? ['encouraging', "No worries. Say it aloud once, and we'll come back to it."]
+    : said !== null
+      ? correct
+        ? ['celebrating', 'Spot on. Let’s make it stick!']
+        : ['encouraging', 'Almost! Try it in a different sentence.']
+      : speech.listening
+        ? ['listening', 'I’m listening…']
+        : hint
+          ? ['thinking', 'Here’s the phrase. Now put it in the sentence.']
+          : ['practising', `Say it in ${targetName}. Take your time.`]
+
   return (
     <>
       <div className="modal-body">
-        <p className="eyebrow">Say it in {targetName}</p>
+        <div className="coach">
+          <Memo mood={mood} size={84} />
+          <p className="coach-line" aria-live="polite" key={line}>
+            {line}
+          </p>
+        </div>
+
+        <p className="eyebrow">
+          {NATIVE_LANGUAGES[settings.native]} → {targetName}
+        </p>
         <p className="native" lang={settings.native}>
           {nb}
           <u>{np}</u>
           {na}
         </p>
-        <p className="muted small">
-          {NATIVE_LANGUAGES[settings.native]} → {targetName} · the underlined part is the phrase you're studying{' '}
-          {hint ? (
-            <strong className="hint">“{phrase.text}”</strong>
-          ) : exercise.shown ? (
-            <>
-              <strong className="hint">“{exercise.shown}”</strong>{' '}
-              {exercise.type === 'gap' && (
-                <button className="link inline-link" onClick={() => setHint(true)}>
-                  show all
-                </button>
-              )}
-            </>
-          ) : (
-            <button className="link inline-link" onClick={() => setHint(true)}>
-              show phrase
-            </button>
-          )}
-        </p>
+        <p className="muted small">The underlined part is the expression you're learning.</p>
+
+        {(hint || exercise.shown) && !revealed && (
+          <p className="hint-chip">
+            <Icon name="bulb" size={16} />
+            <strong>“{hint ? phrase.text : exercise.shown}”</strong>
+            {!hint && exercise.type === 'gap' && (
+              <button className="link inline-link" onClick={() => setHint(true)}>
+                show all
+              </button>
+            )}
+          </p>
+        )}
 
         {revealed ? (
           <div className="result bad">
             <p className="verdict">The correct answer</p>
-            <dl>
-              <dt>{targetName}</dt>
-              <dd>
-                {prompt.english ? (
-                  <>
-                    {prompt.english[0]}
-                    <strong className="target">{prompt.english[1]}</strong>
-                    {prompt.english[2]}
-                  </>
-                ) : (
-                  <strong className="target">{phrase.text}</strong>
-                )}
-              </dd>
-            </dl>
-            <p className="muted small">Say it aloud once. This card counts as missed, so it comes back at the end of the session.</p>
+            <p className="answer-line">
+              {prompt.english ? (
+                <>
+                  {prompt.english[0]}
+                  <strong className="target">{prompt.english[1]}</strong>
+                  {prompt.english[2]}
+                </>
+              ) : (
+                <strong className="target">{phrase.text}</strong>
+              )}
+            </p>
+            <p className="muted small">This card counts as missed, so it comes back at the end of the session.</p>
           </div>
         ) : said === null ? (
           <div className="answer">
             {speech.supported && !typing && (
               <>
-                <button className={speech.listening ? 'mic on' : 'mic'} onClick={speech.listening ? speech.stop : speech.start}>
-                  <span className="dot" />
-                  {speech.listening ? 'Listening… tap to stop' : 'Tap and speak'}
+                <button
+                  className={speech.listening ? 'mic on' : 'mic'}
+                  onClick={speech.listening ? speech.stop : speech.start}
+                  aria-label={speech.listening ? 'Stop listening' : 'Start speaking'}
+                  aria-pressed={speech.listening}
+                >
+                  <span className="ring" aria-hidden="true" />
+                  <span className="ring r2" aria-hidden="true" />
+                  <Icon name="mic" size={34} />
                 </button>
+                <div className={speech.listening ? 'waves on' : 'waves'} aria-hidden="true">
+                  {Array.from({ length: 9 }, (_, k) => (
+                    <span key={k} style={{ animationDelay: `${(k % 5) * 0.11}s` }} />
+                  ))}
+                </div>
+                <p className="mic-label">{speech.listening ? 'Listening… tap to stop' : 'Tap and speak'}</p>
                 {speech.interim && <p className="interim">“{speech.interim}”</p>}
                 {speech.error && <p className="error">{speech.error}</p>}
               </>
             )}
-            {(typing || !speech.supported) ? (
+            {(typing || !speech.supported) && (
               <form
                 className="typed"
                 onSubmit={(e) => {
@@ -312,17 +334,31 @@ function Card({
                 }}
               >
                 {!speech.supported && <p className="muted small">Speech recognition isn't available in this browser (try Chrome or Safari). Type your answer instead.</p>}
-                <input autoFocus placeholder={`Type the ${targetName} sentence`} value={typed} onChange={(e) => setTyped(e.target.value)} />
+                <input autoFocus aria-label={`Your ${targetName} sentence`} placeholder={`Type the ${targetName} sentence`} value={typed} onChange={(e) => setTyped(e.target.value)} />
                 <button disabled={!typed.trim()}>Check</button>
               </form>
-            ) : (
-              <button className="link" onClick={() => setTyping(true)}>
-                Type instead
-              </button>
             )}
-            <button className="link reveal" onClick={() => { speech.stop(); setRevealed(true) }}>
-              Show the correct answer
-            </button>
+            <div className="answer-tools">
+              {!hint && exercise.type !== 'repeat' && (
+                <button className="chip" onClick={() => setHint(true)}>
+                  <Icon name="bulb" size={16} /> Hint
+                </button>
+              )}
+              {speech.supported && !typing && (
+                <button className="chip" onClick={() => setTyping(true)}>
+                  <Icon name="keyboard" size={16} /> Type instead
+                </button>
+              )}
+              <button
+                className="chip"
+                onClick={() => {
+                  speech.stop()
+                  setRevealed(true)
+                }}
+              >
+                <Icon name="eye" size={16} /> Show the answer
+              </button>
+            </div>
           </div>
         ) : (
           <Result said={said} graded={graded!} phrase={phrase.text} english={prompt.english} />
@@ -331,17 +367,17 @@ function Card({
 
       <footer className="modal-foot">
         <div className="secondary-actions">
-          <button className="link danger" onClick={onRemove} title="Take this phrase out of your study list">
-            Remove from study
+          <button className="link danger" onClick={onRemove} title="Take this expression out of your study list">
+            Not for me
           </button>
-          <button className="link" onClick={onLearnt} title="You already know it: move it to Learnt">
-            Mark as learnt
+          <button className="link" onClick={onLearnt} title="You already know it: move it to Made yours">
+            I already know it
           </button>
         </div>
         {revealed && (
           <div className="primary-actions">
             <button autoFocus onClick={() => onAnswer(gradeAnswer(phrase.text, ''), type, '', sentence)}>
-              Next
+              Next <Icon name="arrow" size={18} />
             </button>
           </div>
         )}
@@ -362,7 +398,7 @@ function Card({
               </>
             )}
             <button autoFocus onClick={() => onAnswer(graded!, type, said, sentence)}>
-              Next
+              Next <Icon name="arrow" size={18} />
             </button>
           </div>
         )}
@@ -390,9 +426,15 @@ function Result({ said, graded, phrase, english }: { said: string; graded: Grade
   return (
     <div className={correct ? 'result good' : 'result bad'}>
       <p className="verdict">
-        {correct ? '✓ Correct, you used the phrase' : `✗ Not quite: “${phrase}” · missing ${missed.map((w) => `“${w}”`).join(', ')}`}
+        {correct ? (
+          <>
+            <Icon name="check" size={18} /> You used “{phrase}”
+          </>
+        ) : (
+          `The expression is “${phrase}”. Missing: ${missed.map((w) => `“${w}”`).join(', ')}`
+        )}
       </p>
-      {typos.length > 0 && <p className="muted small">Almost: {typos.map((t) => `“${t.said}” → “${t.word}”`).join(', ')}</p>}
+      {typos.length > 0 && <p className="muted small">Close: {typos.map((t) => `“${t.said}” → “${t.word}”`).join(', ')}</p>}
       <dl>
         <dt>You said</dt>
         <dd>
@@ -414,23 +456,42 @@ function Result({ said, graded, phrase, english }: { said: string; graded: Grade
 }
 
 function Summary({ outcomes, onClose }: { outcomes: Outcome[]; onClose: () => void }) {
+  const { state } = useStore()
+  const now = useNow()
   const n = (o: Outcome) => outcomes.filter((x) => x === o).length
   const parts = [
     [n('correct'), 'correct'],
-    [n('missed'), 'missed'],
-    [n('learnt'), 'marked as learnt'],
-    [n('removed'), 'removed'],
+    [n('missed'), 'to revisit'],
+    [n('learnt'), 'already known'],
+    [n('removed'), 'set aside'],
   ].filter(([c]) => c) as [number, string][]
+  // The next repetition the memory model scheduled, across all expressions in study.
+  const next = state.phrases
+    .filter((p) => p.status === 'active' && p.nextDue)
+    .map((p) => p.nextDue!)
+    .sort((a, b) => a - b)[0]
   return (
     <>
       <div className="modal-body center">
-        <p className="big">Session done</p>
-        <p className="muted">{parts.map(([c, l]) => `${c} ${l}`).join(' · ')}</p>
-        <p className="muted small">Missed phrases came back until you got them; the memory model brings weak words back sooner and stretches the gap for words you know.</p>
+        <Memo mood="celebrating" size={170} className="pop" />
+        <p className="big">Nicely done!</p>
+        <div className="summary-chips">
+          {parts.map(([c, l]) => (
+            <span key={l} className="pill">
+              <strong>{c}</strong> {l}
+            </span>
+          ))}
+        </div>
+        {next && (
+          <p className="next-rep">
+            <Icon name="clock" size={16} /> Next repetition {relTime(next, now) === 'due now' ? 'is ready now' : relTime(next, now)}
+          </p>
+        )}
+        <p className="muted small">Expressions you found tricky come back sooner; the ones you know wait longer. That's how they stick.</p>
       </div>
       <footer className="modal-foot end">
         <button autoFocus onClick={onClose}>
-          Close
+          Done
         </button>
       </footer>
     </>
