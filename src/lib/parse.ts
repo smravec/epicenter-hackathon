@@ -41,6 +41,19 @@ export function parseTranscript(raw: string, fileName: string): Omit<Transcript,
   return { title, date: dateLine ?? '', fileName, lines }
 }
 
+/** Speakers of one call, in order of first appearance. */
+export const callSpeakers = (t: Transcript) => [...new Set(t.lines.map((l) => l.speaker))]
+
+/**
+ * Whose speech is analyzed in this call: the call's own choice, otherwise the
+ * speaker from Settings. Empty when that person doesn't speak in the call.
+ */
+export function trackedSpeaker(t: Transcript, learner: string): string {
+  const speakers = callSpeakers(t)
+  if (t.speaker && speakers.includes(t.speaker)) return t.speaker
+  return speakers.includes(learner) ? learner : ''
+}
+
 export function speakersOf(transcripts: Transcript[]): string[] {
   const set = new Set<string>()
   for (const t of transcripts) for (const l of t.lines) set.add(l.speaker)

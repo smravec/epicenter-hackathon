@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { SAMPLE_FILES, useStore } from '../store'
-import { parseTranscript } from '../lib/parse'
+import { callSpeakers, parseTranscript, trackedSpeaker } from '../lib/parse'
 import { Empty, PageHeader } from '../components'
 import type { Transcript } from '../types'
 import { FINAL, dismissBot, leaveBot, sendBot, startPolling, useMeetBots, type MeetBot } from '../meetbot'
@@ -93,7 +93,7 @@ export default function Calls() {
                 <th>Call</th>
                 <th>Speakers</th>
                 <th>Consent</th>
-                <th className="num">Your turns</th>
+                <th className="num">Turns analyzed</th>
                 <th className="num">Weak spots</th>
                 <th className="num">Phrases used</th>
                 <th />
@@ -113,8 +113,9 @@ export default function Calls() {
 
 function CallRow({ t, open, onToggle }: { t: Transcript; open: boolean; onToggle: () => void }) {
   const { state, dispatch } = useStore()
-  const speakers = [...new Set(t.lines.map((l) => l.speaker))]
-  const mine = t.lines.filter((l) => l.speaker === state.learner)
+  const speakers = callSpeakers(t)
+  const speaker = trackedSpeaker(t, state.learner)
+  const mine = speaker ? t.lines.filter((l) => l.speaker === speaker) : []
   const weak = state.phrases.flatMap((p) => (p.status === 'rejected' ? [] : p.occurrences.filter((o) => o.transcriptId === t.id).map((o) => ({ ...o, better: p.text }))))
   const used = state.phrases.flatMap((p) => p.usedIn.filter((u) => u.transcriptId === t.id).map(() => p.text))
 
@@ -125,7 +126,27 @@ function CallRow({ t, open, onToggle }: { t: Transcript; open: boolean; onToggle
           <strong>{t.title}</strong>
           <div className="muted small">{t.date || t.fileName}</div>
         </td>
-        <td className="small">{speakers.join(', ')}</td>
+        <td className="small" onClick={(e) => e.stopPropagation()}>
+          <select
+            className={speaker ? 'call-speaker' : 'call-speaker missing'}
+            aria-label={`Speaker to analyze in ${t.title}`}
+            title="Whose speech to analyze in this call. Only this person's turns feed the study list."
+            value={speaker}
+            onChange={(e) => dispatch({ type: 'setCallSpeaker', id: t.id, speaker: e.target.value })}
+          >
+            {!speaker && <option value="">Choose a speaker…</option>}
+            {speakers.map((name) => (
+              <option key={name} value={name}>
+                {name}
+                {name === state.learner ? ' (from Settings)' : ''}
+              </option>
+            ))}
+          </select>
+          <div className="muted small">
+            {t.speaker && speakers.includes(t.speaker) && t.speaker !== state.learner ? 'chosen for this call · ' : ''}
+            {speakers.length} speaker{speakers.length === 1 ? '' : 's'}
+          </div>
+        </td>
         <td onClick={(e) => e.stopPropagation()}>
           <label className="consent-toggle" title="The speakers agreed to this call being analyzed">
             <input type="checkbox" checked={!!t.consent} onChange={(e) => dispatch({ type: 'setConsent', id: t.id, consent: e.target.checked })} />
@@ -152,7 +173,7 @@ function CallRow({ t, open, onToggle }: { t: Transcript; open: boolean; onToggle
           <td colSpan={7}>
             <div className="transcript">
               {t.lines.map((l, i) => {
-                const isMe = l.speaker === state.learner
+                const isMe = !!speaker && l.speaker === speaker
                 return (
                   <div key={i} className={isMe ? 'turn me' : 'turn'}>
                     <span className="who">

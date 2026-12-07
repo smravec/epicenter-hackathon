@@ -16,7 +16,7 @@ Demo flow: load Call 1 and 2 → the phrases found land on the **Study list** �
 
 | Page | What it shows |
 | --- | --- |
-| Calls | Uploaded transcripts; click a row to read it with weak spots (orange) and newly used phrases (green) marked |
+| Calls | Uploaded transcripts; click a row to read it with weak spots (orange) and newly used phrases (green) marked. The **Speakers** dropdown picks whose speech to analyze in each call: the speaker from Settings by default, or anyone else in that call. Only that person's turns feed the study list |
 | Study list | Every phrase found in your calls or added by hand, in one list: the next session (due phrases, then up to 2 new ones), due after this session, coming up, and new phrases waiting their turn by priority (top 5, then "show all"). **Details** shows the evidence and scores; **Remove** takes a phrase out (restorable) |
 | Learnt | Active vocabulary: finished drills, or used in a new call |
 | Settings | Speaker to track (picked from the speakers found in the uploaded transcripts), Active/Paused, language to learn and mother tongue, study days, session time, repetition interval (minutes or hours + value), answers to learn, phrases per session |
@@ -33,7 +33,7 @@ The repetition interval is a number plus a unit, minutes or hours, and sets the 
 
 Study lists come from Claude reading your calls, following the team's prompt (`server/prompt.ts`, copied verbatim from *Transcript analysis prompt — Speak It, Keep It*).
 
-1. **Input:** only calls marked as consented (Consent column on **Calls**, or the checkbox before uploading) in which the selected learner speaks. Turns get positional IDs (`t1`, `t2`, …), and phrases you have practised, removed, learnt or added by hand are sent as `excluded_phrases`.
+1. **Input:** only calls marked as consented (Consent column on **Calls**, or the checkbox before uploading) with a speaker to analyze (the call's own pick from the Speakers column, otherwise the speaker from Settings); that person is the meeting's `selected_speaker_id`. Turns get positional IDs (`t1`, `t2`, …), and phrases you have practised, removed, learnt or added by hand are sent as `excluded_phrases`.
 2. **Model call:** `POST /api/analyze` (`server/analyze.ts`) calls `claude-opus-5-5` with structured output matching `shared/analysis-contract.ts`, high effort, a cached system prompt, and server-side refusal fallbacks. The key never reaches the browser.
 3. **Validation:** the browser checks every suggestion again: score bounds, evidence turns that exist and belong to the learner, exact quotes, timestamps, `observed_opportunities` = distinct cited turns, W ≤ 2 dropped, excluded phrase/sense dropped. Failed suggestions are hidden and listed under "why?" on **Calls**.
 4. **Ranking:** priority = 4D + 3.5F + 2.5W, sorted by priority, then W, D and phrase ID. New phrases join sessions in that order, and the **Study list** shows the top 5 waiting by default.

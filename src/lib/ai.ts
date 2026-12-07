@@ -2,6 +2,7 @@
 // app state, validates what the model returns (shared/analysis-contract.ts), and
 // merges the suggestions into the study lists without touching learning history.
 import { checkInput, priorityOf, validateAnalysis, type AnalysisInput, type Rejected, type Suggestion } from '../../shared/analysis-contract.ts'
+import { trackedSpeaker } from './parse'
 import { NATIVE_LANGUAGES, TARGET_LANGUAGES } from './sentences'
 import type { Occurrence, Phrase, State } from '../types'
 
@@ -11,7 +12,7 @@ export interface BuiltInput {
   signature: string
 }
 
-/** The input envelope: only consented calls where the learner speaks; turn IDs are positional per call. */
+/** The input envelope: only consented calls with a tracked speaker (per call, or from Settings); turn IDs are positional per call. */
 export function buildInput(state: State): BuiltInput {
   const skipped: BuiltInput['skipped'] = []
   const meetings: AnalysisInput['meetings'] = []
@@ -20,21 +21,22 @@ export function buildInput(state: State): BuiltInput {
       skipped.push({ title: t.title, reason: 'no consent confirmed' })
       continue
     }
-    if (!t.lines.some((l) => l.speaker === state.learner)) {
-      skipped.push({ title: t.title, reason: `${state.learner || 'the learner'} doesn't speak in it` })
+    const speaker = trackedSpeaker(t, state.learner)
+    if (!speaker) {
+      skipped.push({ title: t.title, reason: `${state.learner || 'the learner'} doesn't speak in it; pick a speaker for this call` })
       continue
     }
     meetings.push({
       meeting_id: t.id,
       consent_confirmed: true,
-      selected_speaker_id: state.learner,
+      selected_speaker_id: speaker,
       turns: t.lines.map((l, i) => ({ turn_id: `t${i + 1}`, speaker_id: l.speaker, timestamp: l.time || null, text: l.text })),
     })
   }
   const native_language = NATIVE_LANGUAGES[state.settings.native]
   const target_language = TARGET_LANGUAGES[state.settings.target]
   // Changing these re-runs the analysis; accepting or rejecting phrases does not.
-  const signature = JSON.stringify([state.learner, native_language, target_language, meetings.map((m) => m.meeting_id)])
+  const signature = JSON.stringify([native_language, target_language, meetings.map((m) => [m.meeting_id, m.selected_speaker_id])])
   if (!meetings.length) return { input: null, skipped, signature }
 
   // Phrases not practised yet are open for the model to return again (with fresh evidence); the rest are settled.

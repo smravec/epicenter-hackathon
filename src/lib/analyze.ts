@@ -1,5 +1,6 @@
 import type { Occurrence, Phrase, Priority, Transcript } from '../types'
 import { RULES } from './rules'
+import { trackedSpeaker } from './parse'
 
 const W = { domainFit: 0.4, frequency: 0.3, weakness: 0.3 }
 
@@ -39,8 +40,9 @@ export function reanalyze(phrases: Phrase[], transcripts: Transcript[], learner:
   const corpus = corpusText(transcripts)
   const found = new Map<string, Occurrence[]>()
   for (const t of transcripts) {
+    const speaker = trackedSpeaker(t, learner)
     for (const l of t.lines) {
-      if (l.speaker !== learner) continue
+      if (!speaker || l.speaker !== speaker) continue
       for (const r of RULES) {
         for (const m of l.text.matchAll(r.pattern)) {
           const list = found.get(r.id) ?? []
@@ -89,9 +91,10 @@ export function reanalyze(phrases: Phrase[], transcripts: Transcript[], learner:
   return out
 }
 
-/** Phrases the learner was studying that now appear in their own speech in a newly uploaded call. */
+/** Phrases the learner was studying that now appear in their own speech (the call's tracked speaker) in a newly uploaded call. */
 export function detectUsage(phrases: Phrase[], t: Transcript, learner: string, now: number): Phrase[] {
-  const lines = t.lines.filter((l) => l.speaker === learner)
+  const speaker = trackedSpeaker(t, learner)
+  const lines = speaker ? t.lines.filter((l) => l.speaker === speaker) : []
   return phrases.map((p) => {
     if (p.status === 'rejected') return p
     // Only calls uploaded after the phrase joined the list count as using it.

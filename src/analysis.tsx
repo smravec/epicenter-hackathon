@@ -16,7 +16,7 @@ export function useAnalysis() {
 
 /**
  * Runs the AI transcript analysis whenever the set of consented calls, the
- * learner or the languages change (debounced), and on demand. Without a
+ * speakers to track or the languages change (debounced), and on demand. Without a
  * configured API key the app keeps the rule-based finder.
  */
 export function AnalysisProvider({ children }: { children: ReactNode }) {
@@ -41,7 +41,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
     }
     attempted.current = built.signature
     if (!built.input) {
-      dispatch({ type: 'analysisFailed', error: 'No consented calls with the learner to analyze.', skipped: built.skipped })
+      dispatch({ type: 'analysisFailed', error: 'No consented calls with a speaker to analyze.', skipped: built.skipped })
       return
     }
     dispatch({ type: 'analysisStarted' })

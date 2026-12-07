@@ -14,6 +14,7 @@ type Action =
   | { type: 'addTranscript'; transcript: Transcript }
   | { type: 'removeTranscript'; id: string }
   | { type: 'setLearner'; learner: string }
+  | { type: 'setCallSpeaker'; id: string; speaker: string }
   | { type: 'setStatus'; id: string; status: Phrase['status'] }
   | { type: 'addManual'; text: string; note: string }
   | { type: 'review'; id: string; graded: Graded; exercise: ExerciseType; firstTry: boolean; said?: string; sentence?: number }
@@ -48,6 +49,11 @@ function reducer(s: State, a: Action): State {
     }
     case 'removeTranscript': {
       const transcripts = s.transcripts.filter((t) => t.id !== a.id)
+      return { ...s, transcripts, phrases: reanalyze(s.phrases, transcripts, s.learner, now, s.analysis.engine !== 'ai') }
+    }
+    case 'setCallSpeaker': {
+      // Picking the Settings speaker clears the override, so the call follows Settings again.
+      const transcripts = s.transcripts.map((t) => (t.id === a.id ? { ...t, speaker: a.speaker === s.learner ? undefined : a.speaker } : t))
       return { ...s, transcripts, phrases: reanalyze(s.phrases, transcripts, s.learner, now, s.analysis.engine !== 'ai') }
     }
     case 'setLearner':

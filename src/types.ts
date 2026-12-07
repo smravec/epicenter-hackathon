@@ -13,6 +13,7 @@ export interface Transcript {
   fileName: string
   uploadedAt: number
   consent?: boolean // the speaker agreed to their call being analyzed; only consented calls go to the AI
+  speaker?: string // whose speech to analyze in this call; unset = the speaker from Settings
   lines: Line[]
 }
 
