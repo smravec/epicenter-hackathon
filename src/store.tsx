@@ -1,12 +1,11 @@
 import { createContext, useContext, useEffect, useReducer, useState, type ReactNode } from 'react'
-import type { Phrase, State, Transcript } from './types'
+import type { Phrase, Settings, State, Transcript } from './types'
 import { detectUsage, manualPriority, reanalyze } from './lib/analyze'
 import { speakersOf } from './lib/parse'
+import { DEFAULT_SETTINGS, fitToSchedule, gaps } from './lib/schedule'
 
-// Spaced repetition shrunk to minutes for the demo: after each correct answer
-// the gap grows; GOAL correct answers in a row moves the phrase to Learnt.
-export const INTERVALS_MIN = [1, 3, 8, 20]
-export const GOAL = INTERVALS_MIN.length + 1
+// Spaced repetition: after each correct answer the gap grows by settings.growth;
+// settings.steps correct answers in a row move the phrase to Learnt.
 const MIN = 60_000
 
 type Action =
@@ -17,10 +16,11 @@ type Action =
   | { type: 'addManual'; text: string; note: string }
   | { type: 'review'; id: string; correct: boolean }
   | { type: 'deletePhrase'; id: string }
+  | { type: 'updateSettings'; settings: Partial<Settings> }
   | { type: 'reset' }
 
 const KEY = 'epicenter-tutor-v1'
-const empty: State = { learner: '', transcripts: [], phrases: [] }
+const empty: State = { settings: DEFAULT_SETTINGS, learner: '', transcripts: [], phrases: [] }
 
 function reducer(s: State, a: Action): State {
   const now = Date.now()
@@ -29,7 +29,7 @@ function reducer(s: State, a: Action): State {
       const transcripts = [...s.transcripts, a.transcript]
       const learner = s.learner || guessLearner(transcripts)
       const phrases = detectUsage(s.phrases, a.transcript, learner, now)
-      return { learner, transcripts, phrases: reanalyze(phrases, transcripts, learner, now) }
+      return { ...s, learner, transcripts, phrases: reanalyze(phrases, transcripts, learner, now) }
     }
     case 'removeTranscript': {
       const transcripts = s.transcripts.filter((t) => t.id !== a.id)
@@ -71,16 +71,20 @@ function reducer(s: State, a: Action): State {
         phrases: s.phrases.map((p) => {
           if (p.id !== a.id) return p
           const attempts = [...p.attempts, { at: now, correct: a.correct }]
-          if (!a.correct) return { ...p, attempts, stage: Math.max(0, p.stage - 1), nextDue: now + MIN }
+          // A miss steps back one rung and comes back soon (a minute, or the first gap if shorter).
+          const g = gaps(s.settings)
+          if (!a.correct) return { ...p, attempts, stage: Math.max(0, p.stage - 1), nextDue: now + Math.min(MIN, g[0] ?? MIN) }
           const stage = p.stage + 1
-          if (stage >= GOAL) return { ...p, attempts, stage, status: 'learnt', learntAt: now, learntVia: 'drills', nextDue: undefined }
-          return { ...p, attempts, stage, nextDue: now + INTERVALS_MIN[stage - 1] * MIN }
+          if (stage >= s.settings.steps) return { ...p, attempts, stage, status: 'learnt', learntAt: now, learntVia: 'drills', nextDue: undefined }
+          return { ...p, attempts, stage, nextDue: fitToSchedule(now + g[stage - 1], s.settings) }
         }),
       }
     case 'deletePhrase':
       return { ...s, phrases: s.phrases.filter((p) => p.id !== a.id) }
+    case 'updateSettings':
+      return { ...s, settings: { ...s.settings, ...a.settings } }
     case 'reset':
-      return empty
+      return { ...empty, settings: s.settings }
   }
 }
 
@@ -103,7 +107,8 @@ const Ctx = createContext<{ state: State; dispatch: (a: Action) => void; speaker
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, empty, () => {
     try {
-      return JSON.parse(localStorage.getItem(KEY) ?? '') as State
+      const saved = JSON.parse(localStorage.getItem(KEY) ?? '') as State
+      return { ...saved, settings: { ...DEFAULT_SETTINGS, ...saved.settings } }
     } catch {
       return empty
     }

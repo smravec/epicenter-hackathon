@@ -5,12 +5,13 @@ import Review from './pages/Review'
 import Backlog from './pages/Backlog'
 import Studying from './pages/Studying'
 import Learnt from './pages/Learnt'
+import Settings from './pages/Settings'
 
 function Sidebar() {
   const { state, dispatch, speakers } = useStore()
   const now = useNow()
   const count = (s: string) => state.phrases.filter((p) => p.status === s).length
-  const due = state.phrases.filter((p) => p.status === 'active' && (p.nextDue ?? 0) <= now).length
+  const due = Math.min(state.settings.perSession, state.phrases.filter((p) => p.status === 'active' && (p.nextDue ?? 0) <= now).length)
 
   const nav: [string, string, number | string, boolean?][] = [
     ['/calls', 'Calls', state.transcripts.length],
@@ -36,6 +37,12 @@ function Sidebar() {
             <span className={hot ? 'count hot' : 'count'}>{n}</span>
           </NavLink>
         ))}
+      </nav>
+      <nav className="secondary">
+        <NavLink to="/settings">
+          <span>Settings</span>
+          <span className="count">{state.settings.time}</span>
+        </NavLink>
       </nav>
       <div className="learner">
         <label className="muted small" htmlFor="learner">
@@ -73,6 +80,7 @@ export default function App() {
               <Route path="/backlog" element={<Backlog />} />
               <Route path="/studying" element={<Studying />} />
               <Route path="/learnt" element={<Learnt />} />
+              <Route path="/settings" element={<Settings />} />
               <Route path="*" element={<Navigate to="/calls" replace />} />
             </Routes>
           </main>

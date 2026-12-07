@@ -54,7 +54,20 @@ export interface Phrase {
   usedIn: { transcriptId: string; time: string; quote: string }[]
 }
 
+export type IntervalUnit = 'min' | 'hour' | 'day'
+
+export interface Settings {
+  days: number[] // study days, 0 = Sunday … 6 = Saturday
+  time: string // session start, "HH:MM"
+  firstInterval: number // gap after the first correct answer
+  unit: IntervalUnit
+  growth: number // each next gap = previous gap × growth
+  steps: number // correct answers in a row needed to learn a phrase
+  perSession: number // phrases per repetition session
+}
+
 export interface State {
+  settings: Settings
   learner: string
   transcripts: Transcript[]
   phrases: Phrase[]

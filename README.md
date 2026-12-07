@@ -19,8 +19,11 @@ Demo flow: load Call 1 and 2 → accept suggestions in **To review** → start s
 | Calls | Uploaded transcripts; click a row to read it with weak spots (orange) and newly used phrases (green) marked |
 | To review | Suggested phrases ranked by priority (domain fit 40%, frequency 30%, weakness 30%); accept or reject |
 | Backlog | Accepted phrases and phrases added by hand |
-| Studying | Phrases in spaced repetition: 1 → 3 → 8 → 20 min, 5 correct in a row = learnt |
+| Studying | Phrases in spaced repetition, split into this session (up to the per-session limit), waiting, and coming up |
 | Learnt | Active vocabulary: finished drills, or used in a new call |
+| Settings | Study schedule: study days, session time, repetition interval (first gap, growth, answers to learn), phrases per session |
+
+Repetition defaults to minutes (1 → 2.5 → 6.3 → 15.6 min, 5 correct = learnt) so the demo fits the evening; the **Everyday** preset switches to days. Due dates that land on a day off move to the next study day at session time (`src/lib/schedule.ts`).
 
 ## Where to plug in the rest
 
