@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { SAMPLE_FILES, useStore } from '../store'
-import { useAnalysis } from '../analysis'
 import { parseTranscript } from '../lib/parse'
 import { Empty, PageHeader } from '../components'
 import type { Transcript } from '../types'
@@ -30,6 +29,12 @@ export default function Calls() {
   }
 
   const loadSample = async (name: string) => add(await (await fetch(`samples/${name}`)).text(), name)
+  // All demo calls, then a simulated practice history for the top phrases so the Study list isn't empty.
+  const loadDemo = async () => {
+    const texts = await Promise.all(SAMPLES.filter((s) => !loaded.has(s)).map(async (s) => [s, await (await fetch(`samples/${s}`)).text()] as const))
+    for (const [name, raw] of texts) add(raw, name)
+    dispatch({ type: 'seedPractice' })
+  }
   const loaded = new Set(state.transcripts.map((t) => t.fileName))
 
   return (
@@ -62,6 +67,9 @@ export default function Calls() {
         </label>
         <div className="samples">
           <span className="muted">Demo calls (AI-written):</span>
+          <button onClick={loadDemo} title="Loads all demo calls and gives the top phrases a simulated practice history">
+            Load demo data
+          </button>
           {SAMPLES.map((s, i) => (
             <button key={s} className="ghost" disabled={loaded.has(s)} onClick={() => loadSample(s)}>
               {loaded.has(s) ? '✓ ' : '+ '}Call {i + 1}
@@ -71,7 +79,6 @@ export default function Calls() {
         {error && <p className="error">{error}</p>}
       </section>
 
-      {state.transcripts.length > 0 && <AnalysisPanel />}
 
       {state.transcripts.length === 0 ? (
         <Empty>No calls yet. Upload a transcript or load the demo calls.</Empty>
@@ -174,83 +181,4 @@ function highlight(text: string, weak: string[], good: string[]) {
       part
     )
   })
-}
-
-function AnalysisPanel() {
-  const { state } = useStore()
-  const { configured, run } = useAnalysis()
-  const [showRejected, setShowRejected] = useState(false)
-  const a = state.analysis
-  const found = state.phrases.filter((p) => p.source === 'ai').length
-
-  if (configured === false || a.status === 'unavailable') {
-    return (
-      <section className="panel analysis">
-        <p>
-          <strong>Built-in phrase finder.</strong>{' '}
-          <span className="muted">
-            AI analysis is off: set <code>ANTHROPIC_API_KEY</code> on the server (for local dev, in <code>.env.local</code>) and restart to find phrases with Claude.
-          </span>
-        </p>
-      </section>
-    )
-  }
-  if (configured === null) return null
-
-  return (
-    <section className="panel analysis">
-      <div className="analysis-row">
-        <p>
-          {a.status === 'running' ? (
-            <>
-              <span className="spinner" /> <strong>Analyzing your calls with Claude…</strong>
-            </>
-          ) : a.status === 'error' ? (
-            <>
-              <strong className="error-text">Analysis didn't finish.</strong> <span className="muted">{a.error}</span>
-            </>
-          ) : a.status === 'done' ? (
-            <>
-              <strong>AI analysis</strong>{' '}
-              <span className="muted">
-                · {found} phrase{found === 1 ? '' : 's'} from your calls{a.runAt && ` · ${new Date(a.runAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
-              </span>
-            </>
-          ) : (
-            <span className="muted">Waiting to analyze…</span>
-          )}
-        </p>
-        <button className="ghost" disabled={a.status === 'running'} onClick={run}>
-          {a.status === 'error' ? 'Retry' : 'Re-analyze'}
-        </button>
-      </div>
-      {a.domains.length > 0 && (
-        <p className="small">
-          <span className="muted">Your domains:</span> {a.domains.map((d) => <span key={d} className="pill">{d}</span>)}
-        </p>
-      )}
-      {a.skipped.length > 0 && (
-        <p className="small muted">
-          Not analyzed: {a.skipped.map((s) => `${s.title} (${s.reason})`).join('; ')}
-        </p>
-      )}
-      {a.rejected.length > 0 && (
-        <p className="small muted">
-          {a.rejected.length} suggestion{a.rejected.length === 1 ? '' : 's'} failed the evidence check and {a.rejected.length === 1 ? 'is' : 'are'} hidden.{' '}
-          <button className="link inline-link" onClick={() => setShowRejected(!showRejected)}>
-            {showRejected ? 'hide' : 'why?'}
-          </button>
-        </p>
-      )}
-      {showRejected && (
-        <ul className="small muted rejected-list">
-          {a.rejected.map((r, i) => (
-            <li key={i}>
-              “{r.phrase}”: {r.reason}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  )
 }

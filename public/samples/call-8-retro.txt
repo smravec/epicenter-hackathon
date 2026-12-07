@@ -1,0 +1,26 @@
+Payments launch — Sprint retro
+December 14, 2026
+
+Daniel Kim  00:00:02
+What went well this sprint?
+
+Anna Petrova  00:00:11
+I think the onboarding test went well. We got the numbers more fast than planned.
+
+Lena Novak  00:00:26
+What didn't go well?
+
+Anna Petrova  00:00:34
+The problem is we changed the scope two times. It is not good for the team.
+
+Daniel Kim  00:00:48
+Agreed. The requirements came late.
+
+Anna Petrova  00:00:57
+Yes, it was a big problem. In the end of the sprint everybody was stressed.
+
+Lena Novak  00:01:11
+What should we change?
+
+Anna Petrova  00:01:19
+I think we freeze the scope on day two. And we make the meeting with design before the sprint starts.
