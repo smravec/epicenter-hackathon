@@ -1,6 +1,6 @@
 import type { IntervalUnit, Settings } from '../types'
 
-// Minutes by default so the demo fits an evening; switch the unit to days for real use.
+// Minutes by default so the demo fits an evening; switch the unit to hours for real use.
 export const DEFAULT_SETTINGS: Settings = {
   days: [1, 2, 3, 4, 5],
   time: '09:00',
@@ -11,8 +11,8 @@ export const DEFAULT_SETTINGS: Settings = {
   perSession: 5,
 }
 
-export const UNIT_MS: Record<IntervalUnit, number> = { min: 60_000, hour: 3_600_000, day: 86_400_000 }
-export const UNIT_LABEL: Record<IntervalUnit, [string, string]> = { min: ['minute', 'minutes'], hour: ['hour', 'hours'], day: ['day', 'days'] }
+export const UNIT_MS: Record<IntervalUnit, number> = { min: 60_000, hour: 3_600_000 }
+export const UNIT_LABEL: Record<IntervalUnit, [string, string]> = { min: ['minute', 'minutes'], hour: ['hour', 'hours'] }
 export const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 /** Gaps (in ms) after the 1st, 2nd, … correct answer. The last correct answer moves the phrase to Learnt, so there are steps − 1 gaps. */
@@ -23,8 +23,7 @@ export function gaps(s: Settings): number[] {
 export function formatGap(ms: number): string {
   const min = ms / 60_000
   if (min < 60) return `${+min.toFixed(1)} min`
-  if (min < 60 * 24) return `${+(min / 60).toFixed(1)} h`
-  return `${+(min / 1440).toFixed(1)} d`
+  return `${+(min / 60).toFixed(1)} h`
 }
 
 function atTime(d: Date, time: string) {
@@ -36,13 +35,11 @@ function atTime(d: Date, time: string) {
 
 /**
  * Move a due time onto the study schedule: due dates that fall on a day off
- * shift to the next study day at session time. With day-long gaps the time of
- * day also snaps to the session time.
+ * shift to the next study day at session time.
  */
 export function fitToSchedule(ts: number, s: Settings): number {
   if (s.days.length === 0) return ts
   let d = new Date(ts)
-  if (s.unit === 'day') d = atTime(d, s.time)
   for (let i = 0; i < 8; i++) {
     if (s.days.includes(d.getDay())) return i === 0 ? d.getTime() : atTime(d, s.time).getTime()
     d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)

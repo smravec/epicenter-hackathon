@@ -23,7 +23,7 @@ Demo flow: load Call 1 and 2 → accept suggestions in **To review** → start s
 | Learnt | Active vocabulary: finished drills, or used in a new call |
 | Settings | Study schedule: study days, session time, repetition interval (first gap, growth, answers to learn), phrases per session |
 
-Repetition defaults to minutes (1 → 2.5 → 6.3 → 15.6 min, 5 correct = learnt) so the demo fits the evening; the **Everyday** preset switches to days. Due dates that land on a day off move to the next study day at session time (`src/lib/schedule.ts`).
+The repetition interval is a number plus a unit, minutes or hours. It defaults to 1 minute, growing ×2.5 after each correct answer (1 → 2.5 → 6.3 → 15.6 min, 5 correct = learnt) so the demo fits the evening. Due dates that land on a day off move to the next study day at session time (`src/lib/schedule.ts`).
 
 ## Where to plug in the rest
 

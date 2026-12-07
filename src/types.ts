@@ -54,7 +54,7 @@ export interface Phrase {
   usedIn: { transcriptId: string; time: string; quote: string }[]
 }
 
-export type IntervalUnit = 'min' | 'hour' | 'day'
+export type IntervalUnit = 'min' | 'hour'
 
 export interface Settings {
   days: number[] // study days, 0 = Sunday … 6 = Saturday

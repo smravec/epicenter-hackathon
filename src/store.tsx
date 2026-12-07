@@ -108,7 +108,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, empty, () => {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) ?? '') as State
-      return { ...saved, settings: { ...DEFAULT_SETTINGS, ...saved.settings } }
+      const settings = { ...DEFAULT_SETTINGS, ...saved.settings }
+      // Older saves could hold a 'day' unit; only minutes and hours exist now.
+      if (!['min', 'hour'].includes(settings.unit)) settings.unit = 'hour'
+      return { ...saved, settings }
     } catch {
       return empty
     }

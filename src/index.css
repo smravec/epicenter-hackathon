@@ -187,7 +187,6 @@ input.tiny { width: 72px; text-align: center; }
 select.auto { width: auto; }
 .stack { display: flex; flex-direction: column; gap: 12px; }
 .inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.presets { display: flex; gap: 8px; flex-wrap: wrap; }
 .preview { padding: 18px 22px; display: flex; flex-direction: column; gap: 10px; }
 .steps { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; align-items: center; }
 .steps li { background: var(--accent-soft); color: var(--accent); padding: 3px 10px; border-radius: 99px; font-size: 13px; font-weight: 600; }

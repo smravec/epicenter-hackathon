@@ -6,11 +6,6 @@ import type { IntervalUnit, Settings as S } from '../types'
 // Monday-first order for the day picker; values stay JS getDay() numbers.
 const WEEK = [1, 2, 3, 4, 5, 6, 0]
 
-const PRESETS: [string, string, Partial<S>][] = [
-  ['Demo', 'minutes, fits one evening', { firstInterval: 1, unit: 'min', growth: 2.5, steps: 5 }],
-  ['Everyday', '1 → 2.5 → 6 → 16 days', { firstInterval: 1, unit: 'day', growth: 2.5, steps: 5 }],
-]
-
 const clamp = (v: number, lo: number, hi: number) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo)
 
 export default function Settings() {
@@ -67,7 +62,7 @@ export default function Settings() {
           </div>
           <div className="stack">
             <div className="inline">
-              <span>First repeat after</span>
+              <span>Repeat after</span>
               <input
                 type="number"
                 className="tiny"
@@ -75,7 +70,7 @@ export default function Settings() {
                 max={999}
                 value={s.firstInterval}
                 onChange={(e) => set({ firstInterval: clamp(e.target.valueAsNumber, 1, 999) })}
-                aria-label="First interval"
+                aria-label="Interval value"
               />
               <select className="auto" value={s.unit} onChange={(e) => set({ unit: e.target.value as IntervalUnit })} aria-label="Interval unit">
                 {(Object.keys(UNIT_LABEL) as IntervalUnit[]).map((u) => (
@@ -84,7 +79,7 @@ export default function Settings() {
                   </option>
                 ))}
               </select>
-              <span>· each next gap ×</span>
+              <span>· then multiply each gap by</span>
               <input
                 type="number"
                 className="tiny"
@@ -108,13 +103,6 @@ export default function Settings() {
                 aria-label="Correct answers to learn"
               />
               <span>correct answers in a row</span>
-            </div>
-            <div className="presets">
-              {PRESETS.map(([name, hint, p]) => (
-                <button key={name} className="ghost" onClick={() => set(p)} title={hint}>
-                  {name} <span className="muted small">{hint}</span>
-                </button>
-              ))}
             </div>
           </div>
         </div>
