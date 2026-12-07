@@ -3,6 +3,7 @@ import { useStore } from '../store'
 import { parseTranscript } from '../lib/parse'
 import { Empty, PageHeader } from '../components'
 import type { Transcript } from '../types'
+import { dismissBot, leaveBot, sendBot, useMeetBots, type MeetBot } from '../meetbot'
 
 const SAMPLES = ['call-1-weekly-sync.txt', 'call-2-risk-review.txt', 'call-3-go-no-go.txt']
 
@@ -32,6 +33,8 @@ export default function Calls() {
   return (
     <>
       <PageHeader title="Calls" sub="Read.ai transcripts of your Google Meet calls. Each upload is scanned for places where you could have used a stronger phrase." />
+
+      <MeetBotPanel />
 
       <section className="panel upload">
         <label className="drop">
@@ -156,4 +159,86 @@ function highlight(text: string, weak: string[], good: string[]) {
       part
     )
   })
+}
+
+const BOT_STATUS: Record<string, string> = {
+  queued: 'Starting the bot…',
+  pickup_delayed: 'Starting the bot (delayed)…',
+  joining_call: 'Joining the call…',
+  in_waiting_room: 'Waiting to be let in: click Admit for "Epicenter Notetaker" in Meet',
+  in_call_not_recording: 'In the call',
+  in_call_recording: 'In the call, recording',
+  recording_paused: 'Recording paused',
+  recording_resumed: 'In the call, recording',
+  transcribing: 'Call ended, transcribing…',
+  completed: 'Call ended, fetching the transcript…',
+  done: 'Transcript added to Calls',
+  failed: 'Failed',
+}
+
+function MeetBotPanel() {
+  const bots = useMeetBots()
+  const [url, setUrl] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const submit = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      await sendBot(url)
+      setUrl('')
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="panel meetbot">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          void submit()
+        }}
+      >
+        <input type="url" placeholder="Paste a Google Meet link, e.g. https://meet.google.com/abc-defg-hij" value={url} onChange={(e) => setUrl(e.target.value)} />
+        <button disabled={busy || !url.trim()}>{busy ? 'Sending…' : 'Send bot to call'}</button>
+      </form>
+      <p className="muted small">A bot called “Epicenter Notetaker” asks to join. Admit it in Meet. When the call ends, its transcript shows up here as a new call.</p>
+      {error && <p className="error">{error}</p>}
+      {bots.length > 0 && (
+        <ul className="bots">
+          {[...bots].reverse().map((b) => (
+            <BotRow key={b.id} b={b} />
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function BotRow({ b }: { b: MeetBot }) {
+  const live = !['done', 'failed', 'transcribing', 'completed'].includes(b.status)
+  return (
+    <li>
+      <span className={b.status === 'done' ? 'pill good' : b.status === 'failed' ? 'pill' : 'pill accent'}>{b.code}</span>
+      <span>
+        {BOT_STATUS[b.status] ?? b.status}
+        {b.error && <span className="error"> {b.error}</span>}
+      </span>
+      {live ? (
+        <button className="link danger" onClick={() => void leaveBot(b.id).catch(() => {})}>
+          Make it leave
+        </button>
+      ) : (
+        ['done', 'failed'].includes(b.status) && (
+          <button className="link muted" onClick={() => dismissBot(b.id)}>
+            Dismiss
+          </button>
+        )
+      )}
+    </li>
+  )
 }

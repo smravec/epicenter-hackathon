@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util'
-import { createBot, getStatus, getBot, leave, downloadTranscript } from './baas.ts'
+import { apiKey, createBot, getStatus, getBot, leave, downloadTranscript } from './baas.ts'
 import { Transcript } from './transcript.ts'
 
 const { values, positionals } = parseArgs({
@@ -15,6 +15,13 @@ const code = url?.match(/meet\.google\.com\/([a-z]{3}-[a-z]{4}-[a-z]{3})/i)?.[1]
 if (values.help || !url || !code) {
   console.log(`Usage: npm start -- <https://meet.google.com/abc-defg-hij> [--name "Epicenter Notetaker"]`)
   process.exit(values.help ? 0 : 1)
+}
+
+try {
+  apiKey()
+} catch (err) {
+  console.error((err as Error).message)
+  process.exit(1)
 }
 
 const log = (msg: string) => console.log(`\x1b[36m[bot]\x1b[0m ${msg}`)

@@ -5,17 +5,17 @@ export type BotDetails = { status: string; transcription: string | null; error_c
 export type Utterance = { text: string; start: number; end: number; speaker: string | null }
 export type TranscriptJson = { result: { utterances: Utterance[] } }
 
-const key = process.env.MEETINGBAAS_API_KEY
-if (!key) {
-  console.error('Missing MEETINGBAAS_API_KEY. Put it in google-meets-bot/.env (see README).')
-  process.exit(1)
+export function apiKey(): string {
+  const key = process.env.MEETINGBAAS_API_KEY
+  if (!key) throw new Error('Missing MEETINGBAAS_API_KEY. Put it in google-meets-bot/.env (see google-meets-bot/README.md).')
+  return key
 }
 const base = 'https://api.meetingbaas.com/v2'
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(base + path, {
     method,
-    headers: { 'x-meeting-baas-api-key': key!, 'Content-Type': 'application/json', Accept: 'application/json' },
+    headers: { 'x-meeting-baas-api-key': apiKey(), 'Content-Type': 'application/json', Accept: 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const text = await res.text()
