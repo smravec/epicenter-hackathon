@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useNow, useStore } from './store'
 import { NATIVE_LANGUAGES, TARGET_LANGUAGES, promptFor, type Prompt } from './lib/sentences'
 import { exerciseFor, gradeAnswer, type ExerciseType, type Graded } from './lib/model'
+import { acceptAll, askJudge, type Verdict } from './lib/judge'
 import { planSession, sessionQueue } from './lib/session'
 import type { Phrase, Settings } from './types'
 
@@ -236,7 +237,23 @@ function Card({
   const [hint, setHint] = useState(false) // asked for the phrase: counts as the easiest exercise
   const speech = useSpeech(SPEECH_LANG[settings.target], (t) => setSaid(t))
 
-  const graded = said === null ? null : gradeAnswer(phrase.text, said)
+  const strict = said === null ? null : gradeAnswer(phrase.text, said)
+  // Strict miss: ask Claude whether the phrase is there in a close-enough form ("go over this" for "go over it").
+  const [check, setCheck] = useState<{ said: string; verdict?: Verdict; error?: string } | null>(null)
+  const needsCheck = said !== null && strict !== null && !strict.correct
+  useEffect(() => {
+    if (!needsCheck || said === null) return
+    const ctrl = new AbortController()
+    const [nb, np, na] = prompt.native
+    const ref = prompt.english
+    askJudge({ phrase: phrase.text, said, prompt: nb + np + na, reference: ref ? ref.join('') : undefined }, ctrl.signal)
+      .then((verdict) => setCheck({ said, verdict }))
+      .catch((e: Error) => ctrl.signal.aborted || setCheck({ said, error: e.message }))
+    return () => ctrl.abort()
+  }, [needsCheck, said, phrase.text, prompt])
+  const current = check && check.said === said ? check : null
+  const checking = needsCheck && !current
+  const graded = strict && current?.verdict?.accept ? acceptAll(strict) : strict
   const correct = !!graded?.correct
   const type: ExerciseType = hint ? 'repeat' : exercise.type
   const sentence = prompt.index >= 0 ? prompt.index : undefined
@@ -302,7 +319,7 @@ function Card({
             )}
           </div>
         ) : (
-          <Result said={said} graded={graded!} phrase={phrase.text} english={prompt.english} />
+          <Result said={said} graded={graded!} phrase={phrase.text} english={prompt.english} checking={checking} check={current} />
         )}
       </div>
 
@@ -331,7 +348,7 @@ function Card({
                 </button>
               </>
             )}
-            <button autoFocus onClick={() => onAnswer(graded!, type, said, sentence)}>
+            <button autoFocus disabled={checking} onClick={() => onAnswer(graded!, type, said, sentence)}>
               Next
             </button>
           </div>
@@ -353,15 +370,43 @@ function Mark({ text, phrase, tone }: { text: string; phrase: string; tone: 'goo
   )
 }
 
-function Result({ said, graded, phrase, english }: { said: string; graded: Graded; phrase: string; english: Prompt['english'] }) {
+function Result({
+  said,
+  graded,
+  phrase,
+  english,
+  checking,
+  check,
+}: {
+  said: string
+  graded: Graded
+  phrase: string
+  english: Prompt['english']
+  checking: boolean
+  check: { verdict?: Verdict; error?: string } | null
+}) {
   const correct = graded.correct
+  if (checking)
+    return (
+      <div className="result">
+        <p className="verdict">
+          <span className="spinner" /> Not an exact match. Checking whether “{said}” is close enough…
+        </p>
+      </div>
+    )
   const missed = graded.marks.filter((m) => m.mark === 'missed').map((m) => m.word)
   const typos = graded.marks.filter((m) => m.mark === 'typo')
   return (
     <div className={correct ? 'result good' : 'result bad'}>
       <p className="verdict">
-        {correct ? '✓ Correct, you used the phrase' : `✗ Not quite: “${phrase}” · missing ${missed.map((w) => `“${w}”`).join(', ')}`}
+        {check?.verdict?.accept
+          ? '✓ Close enough, you used the phrase'
+          : correct
+            ? '✓ Correct, you used the phrase'
+            : `✗ Not quite: “${phrase}” · missing ${missed.map((w) => `“${w}”`).join(', ')}`}
       </p>
+      {check?.verdict && <p className="muted small">{check.verdict.reason}</p>}
+      {check?.error && <p className="error small">Close-enough check unavailable: {check.error}</p>}
       {typos.length > 0 && <p className="muted small">Almost: {typos.map((t) => `“${t.said}” → “${t.word}”`).join(', ')}</p>}
       <dl>
         <dt>You said</dt>

@@ -39,6 +39,29 @@ function analysisApi(): Plugin {
           send(500, { error: 'server_error', message: 'Analysis failed on the server.' })
         }
       })
+      // Close-enough check for practice answers (server/judge.ts).
+      server.middlewares.use('/api/judge', async (req, res) => {
+        const send = (status: number, json: unknown) => {
+          res.statusCode = status
+          res.setHeader('Content-Type', 'application/json')
+          res.end(JSON.stringify(json))
+        }
+        try {
+          if (req.method !== 'POST') return send(405, { error: 'method_not_allowed' })
+          const mod = (await server.ssrLoadModule('/server/judge.ts')) as typeof import('./server/judge.ts')
+          let body: unknown
+          try {
+            body = JSON.parse(await readBody(req))
+          } catch {
+            return send(400, { error: 'invalid_json' })
+          }
+          const result = await mod.judge(body)
+          send(result.status, result.json)
+        } catch (e) {
+          server.config.logger.error(`[judge-api] ${e instanceof Error ? e.stack : String(e)}`)
+          send(500, { error: 'server_error', message: 'The check failed on the server.' })
+        }
+      })
     },
   }
 }
