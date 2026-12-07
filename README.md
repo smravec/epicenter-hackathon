@@ -19,7 +19,7 @@ Demo flow: load Call 1 and 2 â†’ the phrases found land on the **Study list** â†
 | Calls | Uploaded transcripts; click a row to read it with weak spots (orange) and newly used phrases (green) marked |
 | Study list | Every phrase found in your calls or added by hand, in one list: the next session (due phrases, then up to 2 new ones), due after this session, coming up, and new phrases waiting their turn by priority (top 5, then "show all"). **Details** shows the evidence and scores; **Remove** takes a phrase out (restorable) |
 | Learnt | Active vocabulary: finished drills, or used in a new call |
-| Settings | Active/Paused, language to learn and mother tongue, study days, session time, repetition interval (minutes or hours + value), answers to learn, phrases per session |
+| Settings | Speaker to track (picked from the speakers found in the uploaded transcripts), Active/Paused, language to learn and mother tongue, study days, session time, repetition interval (minutes or hours + value), answers to learn, phrases per session |
 
 ## Practice pop-up
 
