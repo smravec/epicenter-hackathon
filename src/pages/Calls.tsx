@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { SAMPLE_FILES, useStore } from '../store'
 import { callSpeakers, parseTranscript, trackedSpeaker } from '../lib/parse'
 import { Empty, PageHeader } from '../components'
-import type { Transcript } from '../types'
+import type { Phrase, Transcript } from '../types'
+import { isAnalysisConfigured } from '../lib/ai'
+import { improvementsFor, translateImprovements, translationKey, type Improvement } from '../lib/improvements'
+import { NATIVE_LANGUAGES, phraseInNative } from '../lib/sentences'
 import { FINAL, dismissBot, leaveBot, sendBot, startPolling, useMeetBots, type MeetBot } from '../meetbot'
 
 const SAMPLES = SAMPLE_FILES
@@ -116,6 +119,7 @@ function CallRow({ t, open, onToggle }: { t: Transcript; open: boolean; onToggle
   const speakers = callSpeakers(t)
   const speaker = trackedSpeaker(t, state.learner)
   const mine = speaker ? t.lines.filter((l) => l.speaker === speaker) : []
+  const [tab, setTab] = useState<'improve' | 'transcript'>('improve')
   const weak = state.phrases.flatMap((p) => (p.status === 'rejected' ? [] : p.occurrences.filter((o) => o.transcriptId === t.id).map((o) => ({ ...o, better: p.text }))))
   const used = state.phrases.flatMap((p) => p.usedIn.filter((u) => u.transcriptId === t.id).map(() => p.text))
 
@@ -171,6 +175,16 @@ function CallRow({ t, open, onToggle }: { t: Transcript; open: boolean; onToggle
       {open && (
         <tr className="detail">
           <td colSpan={7}>
+            <div className="segmented call-tabs" role="tablist">
+              {(['improve', 'transcript'] as const).map((k) => (
+                <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
+                  {k === 'improve' ? 'Improvements' : 'Transcript'}
+                </button>
+              ))}
+            </div>
+            {tab === 'improve' ? (
+              <CallImprovements t={t} speaker={speaker} />
+            ) : (
             <div className="transcript">
               {t.lines.map((l, i) => {
                 const isMe = !!speaker && l.speaker === speaker
@@ -184,11 +198,215 @@ function CallRow({ t, open, onToggle }: { t: Transcript; open: boolean; onToggle
                 )
               })}
             </div>
+            )}
           </td>
         </tr>
       )}
     </>
   )
+}
+
+// Whether the server has an Anthropic key (the AI analysis itself can be off; translations only need the key).
+let configuredOnce: Promise<boolean> | null = null
+function useServerConfigured() {
+  const [configured, setConfigured] = useState<boolean | null>(null)
+  useEffect(() => {
+    ;(configuredOnce ??= isAnalysisConfigured()).then(setConfigured)
+  }, [])
+  return configured
+}
+
+const STATUS_LABEL = { new: 'new', active: 'in practice', learnt: 'learnt', rejected: 'removed' } as const
+
+/** The tracked speaker's sentences worth improving in this call, and the phrases to learn from them, in English and the mother tongue. */
+function CallImprovements({ t, speaker }: { t: Transcript; speaker: string }) {
+  const { state, dispatch } = useStore()
+  const configured = useServerConfigured()
+  const native = state.settings.native
+  const nativeName = NATIVE_LANGUAGES[native]
+  const items = improvementsFor(t, state)
+  const tr = (i: Improvement) => (i.improved ? state.translations?.[translationKey(native, i.improved)] : undefined)
+  const missing = items.filter((i) => i.improved && !tr(i))
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const asked = useRef(new Set<string>())
+
+  const request = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      dispatch({ type: 'addTranslations', entries: await translateImprovements(native, missing) })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  // Translate once per call and language when the server has a key; failures wait for Retry.
+  const sig = `${native}|${missing.map((i) => i.id).join(',')}`
+  useEffect(() => {
+    if (!configured || !missing.length || busy || asked.current.has(sig)) return
+    asked.current.add(sig)
+    request()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [configured, sig])
+
+  if (!speaker) return <p className="muted small">Choose a speaker for this call to see what to improve.</p>
+  if (!items.length) return <p className="muted small">Nothing to improve in {speaker}'s turns in this call.</p>
+
+  const phrases = [...new Map(items.flatMap((i) => i.fixes.map((f) => [f.phrase.id, f.phrase] as const))).values()]
+  const nativeOf = (p: (typeof phrases)[number]) => phraseInNative(p, native) ?? items.map((i) => tr(i)?.phrases?.[p.text]).find(Boolean) ?? null
+  const pending = (
+    <span className="muted small">
+      {busy ? (
+        'Translating…'
+      ) : error ? (
+        <>
+          {error}{' '}
+          <button className="link inline-link" onClick={request}>
+            Retry
+          </button>
+        </>
+      ) : configured === false ? (
+        'Sentence translation needs Claude: set ANTHROPIC_API_KEY on the server.'
+      ) : (
+        '…'
+      )}
+    </span>
+  )
+
+  return (
+    <div className="improvements">
+      <section>
+        <h3>
+          Sentences worth improving <span className="muted small">{items.length} · {speaker}</span>
+        </h3>
+        <ol className="improve-list">
+          {items.map((i) => {
+            const x = tr(i)
+            return (
+              <li key={i.id} className="rewrite">
+                {i.time && <span className="src">{i.time}</span>}
+                <p>
+                  <span className="tag">You said</span>
+                  <q>{highlight(i.original, i.fixes.map((f) => ({ weak: f.weak, better: f.phrase.text })), [])}</q>
+                </p>
+                <p>
+                  <span className="tag">Better</span>
+                  {i.improved ? (
+                    <q>{highlight(i.improved, [], i.fixes.map((f) => f.phrase.text))}</q>
+                  ) : (
+                    <span className="muted">Use {i.fixes.map((f) => `“${f.phrase.text}”`).join(', ')} here.</span>
+                  )}
+                </p>
+                {i.improved && (
+                  <p lang={native}>
+                    <span className="tag">{nativeName}</span>
+                    {x ? <Braced text={x.text} /> : pending}
+                  </p>
+                )}
+              </li>
+            )
+          })}
+        </ol>
+      </section>
+      <section>
+        <h3>
+          Phrases to learn from this call <span className="muted small">{phrases.length}</span>
+        </h3>
+        <table className="phrase-table">
+          <thead>
+            <tr>
+              <th>English</th>
+              <th>{nativeName}</th>
+              <th className="num">In this call</th>
+              <th>Status</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {phrases.map((p) => (
+              <PhraseRow key={p.id} p={p} nativeText={nativeOf(p)} pending={pending} count={items.filter((i) => i.fixes.some((f) => f.phrase.id === p.id)).length} />
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  )
+}
+
+/** One phrase in a call's table; Edit changes the English phrase and its mother-tongue form in place. */
+function PhraseRow({ p, nativeText, pending, count }: { p: Phrase; nativeText: string | null; pending: ReactNode; count: number }) {
+  const { state, dispatch } = useStore()
+  const native = state.settings.native
+  const [editing, setEditing] = useState(false)
+  const [text, setText] = useState(p.text)
+  const [nat, setNat] = useState(nativeText ?? '')
+  const start = () => {
+    setText(p.text)
+    setNat(nativeText ?? '')
+    setEditing(true)
+  }
+  const save = () => {
+    if (text.trim()) dispatch({ type: 'editPhrase', id: p.id, text, native: nat })
+    setEditing(false)
+  }
+  const status = <span className={p.status === 'learnt' ? 'pill good' : p.status === 'active' ? 'pill accent' : 'pill'}>{STATUS_LABEL[p.status]}</span>
+
+  if (editing)
+    return (
+      <tr className="editing">
+        <td colSpan={2}>
+          <form
+            className="phrase-edit"
+            onSubmit={(e) => {
+              e.preventDefault()
+              save()
+            }}
+            onKeyDown={(e) => e.key === 'Escape' && setEditing(false)}
+          >
+            <input autoFocus aria-label="Phrase in English" value={text} onChange={(e) => setText(e.target.value)} />
+            <input aria-label={`Phrase in ${NATIVE_LANGUAGES[native]}`} lang={native} placeholder={NATIVE_LANGUAGES[native]} value={nat} onChange={(e) => setNat(e.target.value)} />
+            <button disabled={!text.trim()}>Save</button>
+            <button type="button" className="ghost" onClick={() => setEditing(false)}>
+              Cancel
+            </button>
+          </form>
+          {p.status !== 'new' && text.trim() !== p.text && <p className="muted small">Changing the English phrase restarts the memory for any new words in it.</p>}
+        </td>
+        <td className="num">{count}×</td>
+        <td>{status}</td>
+        <td />
+      </tr>
+    )
+  return (
+    <tr>
+      <td>
+        <strong>{p.text}</strong>
+        {p.edited && (
+          <div className="muted small" title="Changed by hand">
+            found as “{p.edited.from}”
+          </div>
+        )}
+      </td>
+      <td lang={native}>{nativeText ?? pending}</td>
+      <td className="num">{count}×</td>
+      <td>{status}</td>
+      <td className="num nowrap">
+        <button className="link" onClick={start}>
+          Edit
+        </button>{' '}
+        <button className="link danger" onClick={() => dispatch({ type: 'setStatus', id: p.id, status: 'rejected' })} title="Take this phrase out of your study list">
+          Remove
+        </button>
+      </td>
+    </tr>
+  )
+}
+
+/** A translated sentence with each phrase's rendering, marked by {braces}, underlined. */
+function Braced({ text }: { text: string }) {
+  return <q>{text.split(/(\{[^}]+\})/).map((part, i) => (part.startsWith('{') && part.endsWith('}') ? <u key={i}>{part.slice(1, -1)}</u> : part))}</q>
 }
 
 function highlight(text: string, weak: { weak: string; better: string }[], good: string[]) {

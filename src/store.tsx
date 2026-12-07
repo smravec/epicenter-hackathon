@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useReducer, useState, type ReactNode } from 'react'
-import type { AnalysisState, Phrase, Settings, State, Transcript } from './types'
+import type { AnalysisState, Phrase, Settings, State, Transcript, Translation } from './types'
 import { mergeAi, type AnalysisResult } from './lib/ai'
 import { seedPractice } from './lib/demo'
 import { detectUsage, manualPriority, reanalyze } from './lib/analyze'
@@ -20,7 +20,9 @@ type Action =
   | { type: 'review'; id: string; graded: Graded; exercise: ExerciseType; firstTry: boolean; said?: string; sentence?: number }
   | { type: 'practiceClosed' }
   | { type: 'seedPractice' }
+  | { type: 'addTranslations'; entries: Record<string, Translation> }
   | { type: 'deletePhrase'; id: string }
+  | { type: 'editPhrase'; id: string; text: string; native: string }
   | { type: 'updateSettings'; settings: Partial<Settings> }
   | { type: 'setConsent'; id: string; consent: boolean }
   | { type: 'analysisStarted' }
@@ -109,6 +111,18 @@ function reducer(s: State, a: Action): State {
         }),
       }
     }
+    case 'editPhrase':
+      return {
+        ...s,
+        phrases: s.phrases.map((p) => {
+          if (p.id !== a.id) return p
+          const text = a.text.trim() || p.text
+          const next: Phrase = { ...p, text, native: { ...p.native, [s.settings.native]: a.native.trim() || undefined } }
+          if (text !== p.text) next.edited = { from: p.edited?.from ?? p.text }
+          if (next.edited && text === next.edited.from) delete next.edited // changed back
+          return next
+        }),
+      }
     case 'deletePhrase':
       return { ...s, phrases: s.phrases.filter((p) => p.id !== a.id) }
     case 'updateSettings':
@@ -138,6 +152,8 @@ function reducer(s: State, a: Action): State {
       return { ...s, analysis: { ...s.analysis, status: a.unavailable ? 'unavailable' : 'error', error: a.error, skipped: a.skipped ?? s.analysis.skipped } }
     case 'practiceClosed':
       return { ...s, practiceClosedAt: now }
+    case 'addTranslations':
+      return { ...s, translations: { ...s.translations, ...a.entries } }
     case 'seedPractice':
       return seedPractice(s, now)
     case 'reset':

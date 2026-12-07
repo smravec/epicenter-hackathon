@@ -301,3 +301,20 @@ label.stacked { display: flex; flex-direction: column; gap: 4px; }
 /* per-call speaker picker */
 select.call-speaker { width: auto; max-width: 220px; padding: 4px 8px; font-size: 13px; }
 select.call-speaker.missing { border-color: var(--weak); color: var(--weak); }
+
+/* per-call improvements */
+.call-tabs { margin-bottom: 14px; }
+.improvements { display: flex; flex-direction: column; gap: 22px; max-width: 860px; }
+.improvements h3 { font-size: 14px; margin: 0 0 10px; display: flex; gap: 8px; align-items: baseline; }
+.improve-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.improve-list .rewrite .tag { width: 80px; }
+.improve-list u { text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.phrase-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.phrase-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.phrase-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.phrase-table .num { text-align: right; }
+.phrase-edit { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 6px; align-items: center; }
+.phrase-edit input { padding: 5px 8px; font-size: 14px; }
+.phrase-table .nowrap { white-space: nowrap; }
+.phrase-table tr.editing td { background: #faf9f6; }
+.answer .reveal { margin-top: 4px; }

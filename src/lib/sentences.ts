@@ -120,9 +120,23 @@ function split(s: string): [string, string, string] {
   return m ? [m[1], m[2], m[3]] : [s, '', '']
 }
 
+/** The phrase alone in the mother tongue, when it's known without asking a model: the AI's meaning or the sentence bank's rendering. */
+export function phraseInNative(p: Phrase, native: NativeLanguage): string | null {
+  if (p.native?.[native]) return p.native[native]!
+  if (p.ai?.nativeMeaning) return p.ai.nativeMeaning
+  const entry = p.ruleId ? BANK[p.ruleId]?.[0] : undefined
+  return entry ? split(entry[native])[1] || null : null
+}
+
 /** A sentence for this phrase in the learner's mother tongue, never the same one twice in a row. */
 export function promptFor(p: Phrase, native: NativeLanguage): Prompt {
   const bank = (p.ruleId && BANK[p.ruleId]) || []
+  if (p.edited) {
+    // The English phrase was changed by hand, so the stored sentences no longer contain it:
+    // ask for it by its mother-tongue form in a sentence of the learner's own.
+    const [before, after] = OWN_SENTENCE[native]
+    return { index: -1, native: [before, p.native?.[native] ?? phraseInNative(p, native) ?? p.text, after], english: null }
+  }
   if (p.ai) {
     // AI-found phrase: ask for it by its meaning in the mother tongue; the model
     // answer is the improved sentence from the learner's own call.

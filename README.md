@@ -16,14 +16,14 @@ Demo flow: load Call 1 and 2 â†’ the phrases found land on the **Study list** â†
 
 | Page | What it shows |
 | --- | --- |
-| Calls | Uploaded transcripts; click a row to read it with weak spots (orange) and newly used phrases (green) marked. The **Speakers** dropdown picks whose speech to analyze in each call: the speaker from Settings by default, or anyone else in that call. Only that person's turns feed the study list |
+| Calls | Uploaded transcripts; click a row to read it with weak spots (orange) and newly used phrases (green) marked. The **Speakers** dropdown picks whose speech to analyze in each call: the speaker from Settings by default, or anyone else in that call. Only that person's turns feed the study list. Opening a call shows **Improvements**: each sentence worth improving once (as said, with every fix applied, and in the mother tongue), and the phrases to learn from that call in English and the mother tongue with their study status; **Edit** changes a phrase's English wording and its mother-tongue form, **Remove** takes it out of study. **Transcript** shows the whole call |
 | Study list | Every phrase found in your calls or added by hand, in one list: the next session (due phrases, then up to 2 new ones), due after this session, coming up, and new phrases waiting their turn by priority (top 5, then "show all"). **Details** shows the evidence and scores; **Remove** takes a phrase out (restorable) |
 | Learnt | Active vocabulary: finished drills, or used in a new call |
 | Settings | Speaker to track (picked from the speakers found in the uploaded transcripts), Active/Paused, language to learn and mother tongue, study days, session time, repetition interval (minutes or hours + value), answers to learn, phrases per session |
 
 ## Practice pop-up
 
-Opens on its own during a study day after session time whenever there is something to practise (not while Paused), or by hand from **Practice now** in the sidebar or **Start session** on the Study list. A session follows `learning-model/lesson.ts`: phrases that are due, most overdue first, then up to 2 new phrases from the top of the list, capped by phrases per session (`src/lib/session.ts`). Answering a new phrase starts it in spaced repetition; there is no separate accept or start step. Each card shows a sentence in your mother tongue with the studied phrase underlined; you say it in English (Web Speech API, Chrome/Safari; typing works everywhere). The answer counts as correct when it contains the phrase; the correct version is shown either way. Each card can also **Remove from study** or **Mark as learnt**.
+Opens on its own during a study day after session time whenever there is something to practise (not while Paused), or by hand from **Practice now** in the sidebar or **Start session** on the Study list. A session follows `learning-model/lesson.ts`: phrases that are due, most overdue first, then up to 2 new phrases from the top of the list, capped by phrases per session (`src/lib/session.ts`). Answering a new phrase starts it in spaced repetition; there is no separate accept or start step. Each card shows a sentence in your mother tongue with the studied phrase underlined; you say it in English (Web Speech API, Chrome/Safari; typing works everywhere). The answer counts as correct when it contains the phrase; the correct version is shown either way. Can't recall it? **Show the correct answer** reveals the English sentence; the card then counts as missed and comes back at the end of the session. Each card can also **Remove from study** or **Mark as learnt**.
 
 Sentences come from a Finnish/Russian/English bank in `src/lib/sentences.ts` (3 per phrase), a stand-in for generating a new sentence with an LLM each time. Hand-added phrases get an "use it in your own sentence" prompt.
 
@@ -46,6 +46,8 @@ To turn it on locally, put the key in `.env.local` (gitignored) and restart `npm
 ```bash
 echo "ANTHROPIC_API_KEY=sk-ant-..." > .env.local
 ```
+
+Sentence translations for the Calls page come from `POST /api/translate` (`server/translate.ts`, contract in `shared/translate-contract.ts`). They need the same key, are requested once per sentence and mother tongue, and are saved in the browser. Phrases show their mother-tongue form without a key (the AI's meaning, or the sentence bank).
 
 On Vercel, set `ANTHROPIC_API_KEY` in the project's environment variables; `api/analyze.ts` serves the endpoint. `npm run check:analysis` runs the validation against the review cases from the prompt draft.
 

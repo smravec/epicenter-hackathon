@@ -45,10 +45,15 @@ export async function analyze(body: unknown): Promise<ApiResult> {
     if (!response.parsed_output) return { status: 502, json: { error: 'invalid_output', message: 'The model did not return valid JSON.' } }
     return { status: 200, json: { model: response.model, ...response.parsed_output } }
   } catch (error) {
-    if (error instanceof Anthropic.AuthenticationError) return { status: 401, json: { error: 'auth', message: 'The Anthropic API key was rejected.' } }
-    if (error instanceof Anthropic.RateLimitError) return { status: 429, json: { error: 'rate_limited', message: 'Rate limited by the Anthropic API. Try again shortly.' } }
-    if (error instanceof Anthropic.BadRequestError) return { status: 502, json: { error: 'bad_request', message: error.message } }
-    if (error instanceof Anthropic.APIError) return { status: 502, json: { error: 'api_error', message: `Anthropic API error ${error.status ?? ''}`.trim() } }
-    throw error
+    return apiError(error)
   }
+}
+
+/** Maps the SDK's typed errors to responses; anything else is rethrown as a server error. */
+export function apiError(error: unknown): ApiResult {
+  if (error instanceof Anthropic.AuthenticationError) return { status: 401, json: { error: 'auth', message: 'The Anthropic API key was rejected.' } }
+  if (error instanceof Anthropic.RateLimitError) return { status: 429, json: { error: 'rate_limited', message: 'Rate limited by the Anthropic API. Try again shortly.' } }
+  if (error instanceof Anthropic.BadRequestError) return { status: 502, json: { error: 'bad_request', message: error.message } }
+  if (error instanceof Anthropic.APIError) return { status: 502, json: { error: 'api_error', message: `Anthropic API error ${error.status ?? ''}`.trim() } }
+  throw error
 }
