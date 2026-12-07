@@ -313,3 +313,8 @@ select.call-speaker.missing { border-color: var(--weak); color: var(--weak); }
 .phrase-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; padding: 6px 10px; border-bottom: 1px solid var(--line); }
 .phrase-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); }
 .phrase-table .num { text-align: right; }
+.phrase-edit { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 6px; align-items: center; }
+.phrase-edit input { padding: 5px 8px; font-size: 14px; }
+.phrase-table .nowrap { white-space: nowrap; }
+.phrase-table tr.editing td { background: #faf9f6; }
+.answer .reveal { margin-top: 4px; }

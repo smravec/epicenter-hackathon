@@ -234,6 +234,7 @@ function Card({
   const [typing, setTyping] = useState(false)
   const [typed, setTyped] = useState('')
   const [hint, setHint] = useState(false) // asked for the phrase: counts as the easiest exercise
+  const [revealed, setRevealed] = useState(false) // couldn't recall it: the answer is shown and the card counts as missed
   const speech = useSpeech(SPEECH_LANG[settings.target], (t) => setSaid(t))
 
   const graded = said === null ? null : gradeAnswer(phrase.text, said)
@@ -271,7 +272,26 @@ function Card({
           )}
         </p>
 
-        {said === null ? (
+        {revealed ? (
+          <div className="result bad">
+            <p className="verdict">The correct answer</p>
+            <dl>
+              <dt>{targetName}</dt>
+              <dd>
+                {prompt.english ? (
+                  <>
+                    {prompt.english[0]}
+                    <strong className="target">{prompt.english[1]}</strong>
+                    {prompt.english[2]}
+                  </>
+                ) : (
+                  <strong className="target">{phrase.text}</strong>
+                )}
+              </dd>
+            </dl>
+            <p className="muted small">Say it aloud once. This card counts as missed, so it comes back at the end of the session.</p>
+          </div>
+        ) : said === null ? (
           <div className="answer">
             {speech.supported && !typing && (
               <>
@@ -300,6 +320,9 @@ function Card({
                 Type instead
               </button>
             )}
+            <button className="link reveal" onClick={() => { speech.stop(); setRevealed(true) }}>
+              Show the correct answer
+            </button>
           </div>
         ) : (
           <Result said={said} graded={graded!} phrase={phrase.text} english={prompt.english} />
@@ -315,7 +338,14 @@ function Card({
             Mark as learnt
           </button>
         </div>
-        {said !== null && (
+        {revealed && (
+          <div className="primary-actions">
+            <button autoFocus onClick={() => onAnswer(gradeAnswer(phrase.text, ''), type, '', sentence)}>
+              Next
+            </button>
+          </div>
+        )}
+        {said !== null && !revealed && (
           <div className="primary-actions">
             {!correct && (
               <>

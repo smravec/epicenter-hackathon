@@ -22,6 +22,7 @@ type Action =
   | { type: 'seedPractice' }
   | { type: 'addTranslations'; entries: Record<string, Translation> }
   | { type: 'deletePhrase'; id: string }
+  | { type: 'editPhrase'; id: string; text: string; native: string }
   | { type: 'updateSettings'; settings: Partial<Settings> }
   | { type: 'setConsent'; id: string; consent: boolean }
   | { type: 'analysisStarted' }
@@ -110,6 +111,18 @@ function reducer(s: State, a: Action): State {
         }),
       }
     }
+    case 'editPhrase':
+      return {
+        ...s,
+        phrases: s.phrases.map((p) => {
+          if (p.id !== a.id) return p
+          const text = a.text.trim() || p.text
+          const next: Phrase = { ...p, text, native: { ...p.native, [s.settings.native]: a.native.trim() || undefined } }
+          if (text !== p.text) next.edited = { from: p.edited?.from ?? p.text }
+          if (next.edited && text === next.edited.from) delete next.edited // changed back
+          return next
+        }),
+      }
     case 'deletePhrase':
       return { ...s, phrases: s.phrases.filter((p) => p.id !== a.id) }
     case 'updateSettings':

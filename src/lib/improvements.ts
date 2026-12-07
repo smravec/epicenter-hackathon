@@ -51,7 +51,8 @@ export function improvementsFor(t: Transcript, state: State): Improvement[] {
       const key = `${o.time}|${original}`
       const entry = bySentence.get(key) ?? { time: o.time, original, fixes: [] }
       if (!entry.fixes.some((f) => f.phrase.id === p.id)) entry.fixes.push({ phrase: p, weak })
-      if (p.ai && original === p.ai.originalSentence) entry.aiImproved = p.ai.improvedSentence
+      // The AI's own rewrite holds the phrase as found; after a hand edit the fix is applied in place instead.
+      if (p.ai && !p.edited && original === p.ai.originalSentence) entry.aiImproved = p.ai.improvedSentence
       bySentence.set(key, entry)
     }
   }
