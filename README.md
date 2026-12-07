@@ -21,9 +21,9 @@ Brand: **Speak It, Keep It** with Memo the elephant (`src/memo.tsx`, one SVG cha
 | Home | Welcome banner, the vocabulary journey (New discoveries / Backlog / Active study / Made yours, from real data), the top learning opportunities, next session, recent meetings and the latest "you used it" achievement |
 | Practice | The session plan: next session (due phrases, then up to 2 new ones), due after this session, coming up, and new phrases waiting their turn by priority |
 | Vocabulary | Every expression by journey stage. **Keep it** moves a discovery to Backlog (display only: sessions still pick new phrases by priority); **Not for me** sets it aside (restorable). Add your own expressions here |
-| Meetings | Uploaded transcripts; open one to read it with weak spots (orange) and newly used phrases (green) marked |
+| Meetings (was Calls) | Send the Meet bot to a call, upload transcripts or load the demo data. Each meeting's **Speaker** dropdown picks whose speech to analyze: the speaker from Settings by default, or anyone else in that call. Only that person's turns feed the study list. Opening a meeting shows **Improvements**: each sentence worth improving once (as said, with every fix applied, and in the mother tongue), and the phrases to learn from that call in English and the mother tongue with their study status. **Transcript** shows the whole call with weak spots (orange) and newly used phrases (green) marked |
 | Progress | Made yours, expressions used in real meetings, accuracy |
-| Settings | Active/Paused, languages, study days, session time, repetition interval, answers to learn, phrases per session, reset demo data |
+| Settings | Speaker to track (picked from the speakers found in the uploaded transcripts), Active/Paused, language to learn and mother tongue, study days, session time, repetition interval (minutes or hours + value), answers to learn, phrases per session, reset demo data |
 
 ## Practice pop-up
 
@@ -37,7 +37,7 @@ The repetition interval is a number plus a unit, minutes or hours, and sets the 
 
 Study lists come from Claude reading your calls, following the team's prompt (`server/prompt.ts`, copied verbatim from *Transcript analysis prompt — Speak It, Keep It*).
 
-1. **Input:** only calls marked as consented (Consent column on **Calls**, or the checkbox before uploading) in which the selected learner speaks. Turns get positional IDs (`t1`, `t2`, …), and phrases you have practised, removed, learnt or added by hand are sent as `excluded_phrases`.
+1. **Input:** only calls marked as consented (Consent column on **Calls**, or the checkbox before uploading) with a speaker to analyze (the call's own pick from the Speakers column, otherwise the speaker from Settings); that person is the meeting's `selected_speaker_id`. Turns get positional IDs (`t1`, `t2`, …), and phrases you have practised, removed, learnt or added by hand are sent as `excluded_phrases`.
 2. **Model call:** `POST /api/analyze` (`server/analyze.ts`) calls `claude-opus-5-5` with structured output matching `shared/analysis-contract.ts`, high effort, a cached system prompt, and server-side refusal fallbacks. The key never reaches the browser.
 3. **Validation:** the browser checks every suggestion again: score bounds, evidence turns that exist and belong to the learner, exact quotes, timestamps, `observed_opportunities` = distinct cited turns, W ≤ 2 dropped, excluded phrase/sense dropped. Failed suggestions are hidden and listed under "why?" on **Calls**.
 4. **Ranking:** priority = 4D + 3.5F + 2.5W, sorted by priority, then W, D and phrase ID. New phrases join sessions in that order, and the **Study list** shows the top 5 waiting by default.
@@ -50,6 +50,8 @@ To turn it on locally, put the key in `.env.local` (gitignored) and restart `npm
 ```bash
 echo "ANTHROPIC_API_KEY=sk-ant-..." > .env.local
 ```
+
+Sentence translations for the Calls page come from `POST /api/translate` (`server/translate.ts`, contract in `shared/translate-contract.ts`). They need the same key, are requested once per sentence and mother tongue, and are saved in the browser. Phrases show their mother-tongue form without a key (the AI's meaning, or the sentence bank).
 
 On Vercel, set `ANTHROPIC_API_KEY` in the project's environment variables; `api/analyze.ts` serves the endpoint. `npm run check:analysis` runs the validation against the review cases from the prompt draft.
 

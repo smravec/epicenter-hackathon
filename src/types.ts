@@ -13,6 +13,7 @@ export interface Transcript {
   fileName: string
   uploadedAt: number
   consent?: boolean // the speaker agreed to their call being analyzed; only consented calls go to the AI
+  speaker?: string // whose speech to analyze in this call; unset = the speaker from Settings
   lines: Line[]
 }
 
@@ -115,4 +116,11 @@ export interface State {
   learner: string
   transcripts: Transcript[]
   phrases: Phrase[]
+  /** Mother-tongue translations of improved sentences, keyed by translationKey() in src/lib/improvements.ts. */
+  translations?: Record<string, Translation>
+}
+
+export interface Translation {
+  text: string // the sentence, with each phrase's rendering in {braces}
+  phrases: Record<string, string> // English phrase → the phrase alone in the mother tongue
 }

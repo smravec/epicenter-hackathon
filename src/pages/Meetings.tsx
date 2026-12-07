@@ -1,12 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { SAMPLE_FILES, useStore } from '../store'
-import { useAnalysis } from '../analysis'
-import { parseTranscript } from '../lib/parse'
+import { callSpeakers, parseTranscript, trackedSpeaker } from '../lib/parse'
 import { callDate, callStats } from '../lib/journey'
 import { Empty, PageHeader } from '../components'
 import { Icon } from '../icons'
 import type { Transcript } from '../types'
+import { isAnalysisConfigured } from '../lib/ai'
+import { improvementsFor, translateImprovements, translationKey, type Improvement } from '../lib/improvements'
+import { NATIVE_LANGUAGES, phraseInNative } from '../lib/sentences'
+import { FINAL, dismissBot, leaveBot, sendBot, startPolling, useMeetBots, type MeetBot } from '../meetbot'
 
 const SAMPLES = SAMPLE_FILES
 
@@ -34,6 +37,12 @@ export default function Meetings() {
   }
 
   const loadSample = async (name: string) => add(await (await fetch(`samples/${name}`)).text(), name)
+  // All demo calls, then a simulated practice history for the top phrases so the study list isn't empty.
+  const loadDemo = async () => {
+    const texts = await Promise.all(SAMPLES.filter((s) => !loaded.has(s)).map(async (s) => [s, await (await fetch(`samples/${s}`)).text()] as const))
+    for (const [name, raw] of texts) add(raw, name)
+    dispatch({ type: 'seedPractice' })
+  }
   const loaded = new Set(state.transcripts.map((t) => t.fileName))
   const toggle = (id: string) => setParams(open === id ? {} : { open: id }, { replace: true })
 
@@ -44,6 +53,8 @@ export default function Meetings() {
         title="Your meetings"
         sub="Read.ai transcripts of your Google Meet calls. I read your turns for places where a stronger expression would fit, and notice when you use one you’ve practised."
       />
+
+      <MeetBotPanel />
 
       <section className="card upload">
         <label className="drop">
@@ -78,6 +89,9 @@ export default function Meetings() {
         </label>
         <div className="samples">
           <span className="muted small">Demo meetings (AI-written):</span>
+          <button className="btn primary sm" onClick={loadDemo} title="Loads all demo meetings and gives the top expressions a simulated practice history">
+            <Icon name="sparkle" size={16} /> Load demo data
+          </button>
           {SAMPLES.map((s, i) => (
             <button key={s} className={loaded.has(s) ? 'btn soft sm done' : 'btn soft sm'} disabled={loaded.has(s)} onClick={() => loadSample(s)}>
               <Icon name={loaded.has(s) ? 'check' : 'plus'} size={16} /> Call {i + 1}
@@ -87,10 +101,8 @@ export default function Meetings() {
         {error && <p className="error">{error}</p>}
       </section>
 
-      {state.transcripts.length > 0 && <AnalysisPanel />}
-
       {state.transcripts.length === 0 ? (
-        <Empty mood="listening">No meetings yet. Upload a transcript or load the demo meetings above.</Empty>
+        <Empty mood="listening">No meetings yet. Upload a transcript or load the demo data above.</Empty>
       ) : (
         <ul className="meeting-list">
           {[...state.transcripts].reverse().map((t) => (
@@ -104,8 +116,10 @@ export default function Meetings() {
 
 function MeetingItem({ t, open, onToggle }: { t: Transcript; open: boolean; onToggle: () => void }) {
   const { state, dispatch } = useStore()
-  const speakers = [...new Set(t.lines.map((l) => l.speaker))]
-  const mine = t.lines.filter((l) => l.speaker === state.learner)
+  const speakers = callSpeakers(t)
+  const speaker = trackedSpeaker(t, state.learner)
+  const mine = speaker ? t.lines.filter((l) => l.speaker === speaker) : []
+  const [tab, setTab] = useState<'improve' | 'transcript'>('improve')
   const { fresh, used } = callStats(t, state.phrases)
   const weak = state.phrases.flatMap((p) => (p.status === 'rejected' ? [] : p.occurrences.filter((o) => o.transcriptId === t.id).map((o) => ({ ...o, better: p.text }))))
   const usedTexts = state.phrases.flatMap((p) => p.usedIn.filter((u) => u.transcriptId === t.id).map(() => p.text))
@@ -120,12 +134,29 @@ function MeetingItem({ t, open, onToggle }: { t: Transcript; open: boolean; onTo
           <span className="grow">
             <strong>{t.title}</strong>
             <span className="muted small">
-              {callDate(t)} · {speakers.join(', ')}
+              {callDate(t)} · {speakers.length} speaker{speakers.length === 1 ? '' : 's'}
             </span>
           </span>
         </button>
         <div className="meeting-stats">
-          <span className="stat" title="Your turns in this meeting">
+          <label className="speaker-pick" title="Whose speech to analyse in this call. Only this person's turns feed the study list.">
+            <span className="muted small">Speaker</span>
+            <select
+              className={speaker ? 'call-speaker' : 'call-speaker missing'}
+              aria-label={`Speaker to analyse in ${t.title}`}
+              value={speaker}
+              onChange={(e) => dispatch({ type: 'setCallSpeaker', id: t.id, speaker: e.target.value })}
+            >
+              {!speaker && <option value="">Choose a speaker…</option>}
+              {speakers.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                  {name === state.learner ? ' (from Settings)' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className="stat" title="Turns analysed in this meeting">
             <strong>{mine.length}</strong> turns
           </span>
           <span className="stat" title="Places where a stronger expression would fit">
@@ -154,25 +185,185 @@ function MeetingItem({ t, open, onToggle }: { t: Transcript; open: boolean; onTo
         </div>
       </div>
       {open && (
-        <div className="transcript">
-          <p className="legend small">
-            <mark className="weak">weak spot</mark> hover for the stronger expression · <mark className="good">used</mark> an expression you practised
-          </p>
-          {t.lines.map((l, i) => {
-            const isMe = l.speaker === state.learner
-            return (
-              <div key={i} className={isMe ? 'turn me' : 'turn'}>
-                <span className="who">
-                  {l.speaker} <span className="muted">{l.time}</span>
-                </span>
-                <span>{isMe ? highlight(l.text, weak, usedTexts) : l.text}</span>
-              </div>
-            )
-          })}
+        <div className="meeting-body">
+          <div className="segmented call-tabs" role="tablist">
+            {(['improve', 'transcript'] as const).map((k) => (
+              <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
+                {k === 'improve' ? 'Improvements' : 'Transcript'}
+              </button>
+            ))}
+          </div>
+          {tab === 'improve' ? (
+            <CallImprovements t={t} speaker={speaker} />
+          ) : (
+            <div className="transcript">
+              <p className="legend small">
+                <mark className="weak">weak spot</mark> hover for the stronger expression · <mark className="good">used</mark> an expression you practised
+              </p>
+              {t.lines.map((l, i) => {
+                const isMe = !!speaker && l.speaker === speaker
+                return (
+                  <div key={i} className={isMe ? 'turn me' : 'turn'}>
+                    <span className="who">
+                      {l.speaker} <span className="muted">{l.time}</span>
+                    </span>
+                    <span>{isMe ? highlight(l.text, weak, usedTexts) : l.text}</span>
+                  </div>
+                )
+              })}
+            </div>
+          )}
         </div>
       )}
     </li>
   )
+}
+
+// Whether the server has an Anthropic key (the AI analysis itself can be off; translations only need the key).
+let configuredOnce: Promise<boolean> | null = null
+function useServerConfigured() {
+  const [configured, setConfigured] = useState<boolean | null>(null)
+  useEffect(() => {
+    ;(configuredOnce ??= isAnalysisConfigured()).then(setConfigured)
+  }, [])
+  return configured
+}
+
+const STATUS_LABEL = { new: 'new', active: 'in practice', learnt: 'made yours', rejected: 'not for me' } as const
+
+/** The tracked speaker's sentences worth improving in this call, and the phrases to learn from them, in English and the mother tongue. */
+function CallImprovements({ t, speaker }: { t: Transcript; speaker: string }) {
+  const { state, dispatch } = useStore()
+  const configured = useServerConfigured()
+  const native = state.settings.native
+  const nativeName = NATIVE_LANGUAGES[native]
+  const items = improvementsFor(t, state)
+  const tr = (i: Improvement) => (i.improved ? state.translations?.[translationKey(native, i.improved)] : undefined)
+  const missing = items.filter((i) => i.improved && !tr(i))
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const asked = useRef(new Set<string>())
+
+  const request = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      dispatch({ type: 'addTranslations', entries: await translateImprovements(native, missing) })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  // Translate once per call and language when the server has a key; failures wait for Retry.
+  const sig = `${native}|${missing.map((i) => i.id).join(',')}`
+  useEffect(() => {
+    if (!configured || !missing.length || busy || asked.current.has(sig)) return
+    asked.current.add(sig)
+    request()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [configured, sig])
+
+  if (!speaker) return <p className="muted small">Choose a speaker for this meeting to see what to improve.</p>
+  if (!items.length) return <p className="muted small">Nothing to improve in {speaker}'s turns in this meeting.</p>
+
+  const phrases = [...new Map(items.flatMap((i) => i.fixes.map((f) => [f.phrase.id, f.phrase] as const))).values()]
+  const nativeOf = (p: (typeof phrases)[number]) => phraseInNative(p, native) ?? items.map((i) => tr(i)?.phrases?.[p.text]).find(Boolean) ?? null
+  const pending = (
+    <span className="muted small">
+      {busy ? (
+        'Translating…'
+      ) : error ? (
+        <>
+          {error}{' '}
+          <button className="btn link inline" onClick={request}>
+            Retry
+          </button>
+        </>
+      ) : configured === false ? (
+        'Sentence translation needs Claude: set ANTHROPIC_API_KEY on the server.'
+      ) : (
+        '…'
+      )}
+    </span>
+  )
+
+  return (
+    <div className="improvements">
+      <section>
+        <h3>
+          Sentences worth improving <span className="muted small">{items.length} · {speaker}</span>
+        </h3>
+        <ol className="improve-list">
+          {items.map((i) => {
+            const x = tr(i)
+            return (
+              <li key={i.id} className="compare">
+                {i.time && <span className="src">{i.time}</span>}
+                <p>
+                  <span className="tag">You said</span>
+                  <q>{highlight(i.original, i.fixes.map((f) => ({ weak: f.weak, better: f.phrase.text })), [])}</q>
+                </p>
+                <p>
+                  <span className="tag good">Stronger</span>
+                  {i.improved ? (
+                    <q>{highlight(i.improved, [], i.fixes.map((f) => f.phrase.text))}</q>
+                  ) : (
+                    <span className="muted">Use {i.fixes.map((f) => `“${f.phrase.text}”`).join(', ')} here.</span>
+                  )}
+                </p>
+                {i.improved && (
+                  <p lang={native}>
+                    <span className="tag">{nativeName}</span>
+                    {x ? <Braced text={x.text} /> : pending}
+                  </p>
+                )}
+              </li>
+            )
+          })}
+        </ol>
+      </section>
+      <section>
+        <h3>
+          Expressions to learn from this meeting <span className="muted small">{phrases.length}</span>
+        </h3>
+        <div className="table-wrap">
+          <table className="phrase-table">
+            <thead>
+              <tr>
+                <th>English</th>
+                <th>{nativeName}</th>
+                <th className="num">In this meeting</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {phrases.map((p) => {
+                const n = nativeOf(p)
+                return (
+                  <tr key={p.id}>
+                    <td>
+                      <strong>{p.text}</strong>
+                    </td>
+                    <td lang={native}>{n ?? pending}</td>
+                    <td className="num">{items.filter((i) => i.fixes.some((f) => f.phrase.id === p.id)).length}×</td>
+                    <td>
+                      <span className={p.status === 'learnt' ? 'chip success' : p.status === 'active' ? 'chip lavender' : 'chip'}>{STATUS_LABEL[p.status]}</span>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+/** A translated sentence with each phrase's rendering, marked by {braces}, underlined. */
+function Braced({ text }: { text: string }) {
+  return <q>{text.split(/(\{[^}]+\})/).map((part, i) => (part.startsWith('{') && part.endsWith('}') ? <u key={i}>{part.slice(1, -1)}</u> : part))}</q>
 }
 
 function highlight(text: string, weak: { weak: string; better: string }[], good: string[]) {
@@ -194,83 +385,90 @@ function highlight(text: string, weak: { weak: string; better: string }[], good:
   })
 }
 
-function AnalysisPanel() {
-  const { state } = useStore()
-  const { configured, run } = useAnalysis()
-  const [showRejected, setShowRejected] = useState(false)
-  const a = state.analysis
-  const found = state.phrases.filter((p) => p.source === 'ai').length
+const BOT_STATUS: Record<string, string> = {
+  queued: 'Starting the bot…',
+  pickup_delayed: 'Starting the bot (delayed)…',
+  joining_call: 'Joining the call…',
+  in_waiting_room: 'Waiting to be let in: click Admit for "Epicenter Notetaker" in Meet',
+  in_call_not_recording: 'In the call',
+  in_call_recording: 'In the call',
+  recording_paused: 'In the call',
+  recording_resumed: 'In the call',
+  transcribing: 'Left the call',
+  completed: 'Left the call',
+  failed: 'Failed',
+}
 
-  if (configured === false || a.status === 'unavailable') {
-    return (
-      <section className="card analysis">
-        <Icon name="bulb" size={22} className="analysis-icon" />
-        <p>
-          <strong>Built-in phrase finder.</strong>{' '}
-          <span className="muted">
-            AI analysis is off: set <code>ANTHROPIC_API_KEY</code> on the server (for local dev, in <code>.env.local</code>) and restart to find expressions with Claude.
-          </span>
-        </p>
-      </section>
-    )
+function MeetBotPanel() {
+  const bots = useMeetBots()
+  const [url, setUrl] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => startPolling(), [])
+
+  const submit = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      await sendBot(url)
+      setUrl('')
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setBusy(false)
+    }
   }
-  if (configured === null) return null
 
   return (
-    <section className="card analysis">
-      <div className="analysis-row">
-        <p>
-          {a.status === 'running' ? (
-            <>
-              <span className="spinner" /> <strong>Reading your meetings with Claude…</strong>
-            </>
-          ) : a.status === 'error' ? (
-            <>
-              <strong className="error-text">Analysis didn't finish.</strong> <span className="muted">{a.error}</span>
-            </>
-          ) : a.status === 'done' ? (
-            <>
-              <strong>AI analysis</strong>{' '}
-              <span className="muted">
-                · {found} expression{found === 1 ? '' : 's'} from your meetings{a.runAt && ` · ${new Date(a.runAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
-              </span>
-            </>
-          ) : (
-            <span className="muted">Waiting to analyse…</span>
-          )}
-        </p>
-        <button className="btn ghost sm" disabled={a.status === 'running'} onClick={run}>
-          <Icon name="refresh" size={16} /> {a.status === 'error' ? 'Retry' : 'Re-analyse'}
+    <section className="card meetbot">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          void submit()
+        }}
+      >
+        <span className="row-icon" aria-hidden="true">
+          <Icon name="video" size={20} />
+        </span>
+        <label className="sr-only" htmlFor="meet-url">
+          Google Meet link
+        </label>
+        <input id="meet-url" type="url" placeholder="Paste a Google Meet link, e.g. https://meet.google.com/abc-defg-hij" value={url} onChange={(e) => setUrl(e.target.value)} />
+        <button className="btn primary" disabled={busy || !url.trim()}>
+          {busy ? 'Sending…' : 'Send bot to call'}
         </button>
-      </div>
-      {a.domains.length > 0 && (
-        <p className="small">
-          <span className="muted">Your domains:</span>{' '}
-          {a.domains.map((d) => (
-            <span key={d} className="chip">
-              {d}
-            </span>
-          ))}
-        </p>
-      )}
-      {a.skipped.length > 0 && <p className="small muted">Not analysed: {a.skipped.map((s) => `${s.title} (${s.reason})`).join('; ')}</p>}
-      {a.rejected.length > 0 && (
-        <p className="small muted">
-          {a.rejected.length} suggestion{a.rejected.length === 1 ? '' : 's'} failed the evidence check and {a.rejected.length === 1 ? 'is' : 'are'} hidden.{' '}
-          <button className="btn link inline" onClick={() => setShowRejected(!showRejected)}>
-            {showRejected ? 'hide' : 'why?'}
-          </button>
-        </p>
-      )}
-      {showRejected && (
-        <ul className="small muted rejected-list">
-          {a.rejected.map((r, i) => (
-            <li key={i}>
-              “{r.phrase}”: {r.reason}
-            </li>
+      </form>
+      <p className="muted small">A bot called “Epicenter Notetaker” asks to join the call. Admit it in Meet.</p>
+      {error && <p className="error">{error}</p>}
+      {bots.length > 0 && (
+        <ul className="bots">
+          {[...bots].reverse().map((b) => (
+            <BotRow key={b.id} b={b} />
           ))}
         </ul>
       )}
     </section>
+  )
+}
+
+function BotRow({ b }: { b: MeetBot }) {
+  const done = FINAL.has(b.status)
+  return (
+    <li>
+      <span className={done ? 'chip' : 'chip lavender'}>{b.code}</span>
+      <span>
+        {BOT_STATUS[b.status] ?? b.status}
+        {b.error && <span className="error"> {b.error}</span>}
+      </span>
+      {done ? (
+        <button className="btn link muted sm" onClick={() => dismissBot(b.id)}>
+          Dismiss
+        </button>
+      ) : (
+        <button className="btn link sm" onClick={() => void leaveBot(b.id).catch(() => {})}>
+          Make it leave
+        </button>
+      )}
+    </li>
   )
 }

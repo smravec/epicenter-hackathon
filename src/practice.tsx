@@ -173,10 +173,14 @@ function PracticeModal({ queue: initial, onClose }: { queue: string[]; onClose: 
             <Memo mood="thinking" size={140} />
             <h2>Nothing to practise yet</h2>
             <p className="muted">
-              Add a meeting or a phrase of your own, and I'll line up your first session.{' '}
               <Link to="/meetings" onClick={onClose}>
-                Go to meetings
+                Upload a meeting or load the demo data
               </Link>
+              , or add an expression of your own in{' '}
+              <Link to="/vocabulary" onClick={onClose}>
+                Vocabulary
+              </Link>
+              , and I'll line up your first session.
             </p>
           </div>
         ) : done ? (

@@ -1,0 +1,32 @@
+Payments launch — KYC provider latency deep dive
+December 11, 2026
+
+Tom Becker  00:00:02
+We measured the provider latency again this morning.
+
+Anna Petrova  00:00:13
+And? Is it more fast now?
+
+Tom Becker  00:00:21
+Slightly. The median is three minutes, p95 is still seven.
+
+Anna Petrova  00:00:33
+Seven minutes is not ok. The problem is the provider answers so long when the document is blurry.
+
+Tom Becker  00:00:49
+We could pre-check the image quality on the device.
+
+Anna Petrova  00:01:00
+I think that is the best option. Can you explain me how much work it is?
+
+Tom Becker  00:01:14
+About a week for one engineer.
+
+Anna Petrova  00:01:23
+Okay. We need to check if the provider can also give us a more fast endpoint.
+
+Tom Becker  00:01:37
+I'll ask their account manager.
+
+Anna Petrova  00:01:46
+Thanks. Please go back to you... sorry, get back to me in the end of the week.

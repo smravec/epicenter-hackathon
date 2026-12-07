@@ -562,3 +562,42 @@ label.stacked { display: flex; flex-direction: column; gap: 4px; }
   .learner select { max-width: 110px; }
   .home-side { display: flex; }
 }
+
+/* ---------- merged from main: Meet bot, per-call speaker, improvements ---------- */
+.learner { color: var(--navy); font-weight: 400; padding-right: 16px; }
+.learner:hover { text-decoration: none; border-color: var(--lavender); }
+.learner-name { display: flex; flex-direction: column; line-height: 1.2; }
+.learner-name strong { font-size: 14.5px; }
+
+.meetbot { display: flex; flex-direction: column; gap: 8px; padding: 18px 22px; margin-bottom: 20px; }
+.meetbot form { display: flex; gap: 10px; align-items: center; }
+.meetbot input { flex: 1; }
+.meetbot .bots { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.meetbot .bots li { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.meetbot .bots .error { font-size: 13px; }
+
+.speaker-pick { display: inline-flex; align-items: center; gap: 6px; }
+select.call-speaker { width: auto; max-width: 220px; padding: 6px 10px; font-size: 13.5px; border-radius: 999px; }
+select.call-speaker.missing { border-color: var(--weak); color: var(--weak); }
+
+.meeting-body { padding: 4px 24px 24px 70px; animation: fade-up 0.2s var(--ease); }
+.meeting-body .transcript { padding: 0; }
+.call-tabs { margin-bottom: 16px; }
+.improvements { display: flex; flex-direction: column; gap: 24px; max-width: 900px; }
+.improvements h3 { font-size: 16px; margin: 0 0 12px; display: flex; gap: 8px; align-items: baseline; }
+.improvements h3 .muted { font-family: var(--font-body); font-weight: 400; letter-spacing: 0; }
+.improve-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.improve-list u { text-decoration-color: var(--gold); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
+.phrase-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.phrase-table th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; padding: 10px 14px; background: var(--lavender-50); }
+.phrase-table td { padding: 10px 14px; border-top: 1px solid var(--line); }
+.phrase-table .num { text-align: right; }
+
+@media (max-width: 860px) {
+  .meeting-body { padding: 4px 16px 18px; }
+  .meetbot form { flex-wrap: wrap; }
+  .meetbot form .row-icon { display: none; }
+  .learner-name { display: none; }
+  .learner { padding-right: 4px; }
+}

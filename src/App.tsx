@@ -7,7 +7,6 @@ import Meetings from './pages/Meetings'
 import Progress from './pages/Progress'
 import Settings from './pages/Settings'
 import { PracticeProvider } from './practice'
-import { AnalysisProvider } from './analysis'
 import { planSession } from './lib/session'
 import { byStage, initials } from './lib/journey'
 import { Icon, type IconName } from './icons'
@@ -60,7 +59,7 @@ function Sidebar() {
 }
 
 function Topbar() {
-  const { state, dispatch, speakers } = useStore()
+  const { state } = useStore()
   const now = useNow()
   const due = planSession(state.phrases, now, state.settings).due.length
   return (
@@ -74,18 +73,16 @@ function Topbar() {
           <Icon name="bell" size={22} />
           {due > 0 && <span className="dot" />}
         </Link>
-        <label className="learner" title="Whose speech is analysed in your meetings">
+        {/* The speaker to track is chosen in Settings. */}
+        <Link to="/settings" className="learner" title="Speaker to track: change in Settings">
           <span className="avatar" aria-hidden="true">
             {initials(state.learner)}
           </span>
-          <span className="sr-only">Learner</span>
-          <select value={state.learner} disabled={!speakers.length} onChange={(e) => dispatch({ type: 'setLearner', learner: e.target.value })}>
-            {!speakers.length && <option value="">Add a meeting first</option>}
-            {speakers.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </label>
+          <span className="learner-name">
+            <span className="muted small">Tracking</span>
+            <strong>{state.learner || 'No speaker yet'}</strong>
+          </span>
+        </Link>
       </div>
     </header>
   )
@@ -94,7 +91,6 @@ function Topbar() {
 export default function App() {
   return (
     <StoreProvider>
-      <AnalysisProvider>
         <HashRouter>
           <PracticeProvider>
             <div className="app">
@@ -123,7 +119,6 @@ export default function App() {
             </div>
           </PracticeProvider>
         </HashRouter>
-      </AnalysisProvider>
     </StoreProvider>
   )
 }
