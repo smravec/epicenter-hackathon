@@ -16,7 +16,9 @@ export interface Transcript {
   lines: Line[]
 }
 
-export type PhraseStatus = 'suggested' | 'rejected' | 'backlog' | 'active' | 'learnt'
+// new: in the study list, not practised yet · active: in spaced repetition
+// learnt: archived · rejected: removed from study (the finder won't suggest it again)
+export type PhraseStatus = 'new' | 'active' | 'learnt' | 'rejected'
 
 export interface Occurrence {
   transcriptId: string

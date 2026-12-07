@@ -33,7 +33,7 @@ export function manualPriority(text: string, transcripts: Transcript[]): Priorit
 /**
  * Rule-based finder: re-scan every call for the learner's weak spots and merge
  * the result into the phrase list. With rules off (the AI analysis has taken
- * over) it only refreshes phrases the learner already accepted.
+ * over) it only refreshes phrases the learner has started on or removed.
  */
 export function reanalyze(phrases: Phrase[], transcripts: Transcript[], learner: string, now: number, rules = true): Phrase[] {
   const corpus = corpusText(transcripts)
@@ -63,8 +63,8 @@ export function reanalyze(phrases: Phrase[], transcripts: Transcript[], learner:
       continue
     }
     const occ = found.get(p.ruleId!) ?? []
-    // A pending suggestion with no evidence left (call removed, learner changed) disappears.
-    if ((occ.length === 0 || !rules) && (p.status === 'suggested' || p.status === 'rejected')) continue
+    // A phrase not practised yet with no evidence left (call removed, learner changed) disappears.
+    if ((occ.length === 0 || !rules) && (p.status === 'new' || p.status === 'rejected')) continue
     const r = RULES.find((x) => x.id === p.ruleId)!
     out.push({ ...p, occurrences: occ, priority: priority(domainFit(r.keywords, corpus), Math.min(1, occ.length / 4), r.weakness) })
   }
@@ -77,7 +77,7 @@ export function reanalyze(phrases: Phrase[], transcripts: Transcript[], learner:
       ruleId: r.id,
       why: r.why,
       source: 'auto',
-      status: 'suggested',
+      status: 'new',
       priority: priority(domainFit(r.keywords, corpus), Math.min(1, occ.length / 4), r.weakness),
       occurrences: occ,
       createdAt: now,
@@ -93,8 +93,9 @@ export function reanalyze(phrases: Phrase[], transcripts: Transcript[], learner:
 export function detectUsage(phrases: Phrase[], t: Transcript, learner: string, now: number): Phrase[] {
   const lines = t.lines.filter((l) => l.speaker === learner)
   return phrases.map((p) => {
-    if (!['backlog', 'active', 'learnt'].includes(p.status)) return p
-    if ((p.acceptedAt ?? Infinity) > t.uploadedAt) return p
+    if (p.status === 'rejected') return p
+    // Only calls uploaded after the phrase joined the list count as using it.
+    if ((p.acceptedAt ?? p.createdAt) > t.uploadedAt) return p
     const needle = normalize(p.text)
     const hit = lines.find((l) => normalize(l.text).includes(needle))
     if (!hit) return p

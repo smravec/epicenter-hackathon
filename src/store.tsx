@@ -52,7 +52,6 @@ function reducer(s: State, a: Action): State {
         phrases: s.phrases.map((p) => {
           if (p.id !== a.id) return p
           const next: Phrase = { ...p, status: a.status }
-          if (a.status === 'backlog' && !p.acceptedAt) next.acceptedAt = now
           if (a.status === 'active') Object.assign(next, { startedAt: p.startedAt ?? now, nextDue: p.nextDue ?? now })
           if (a.status === 'learnt' && p.status !== 'learnt') Object.assign(next, { learntAt: now, learntVia: 'marked', nextDue: undefined })
           return next
@@ -64,7 +63,7 @@ function reducer(s: State, a: Action): State {
         text: a.text.trim(),
         why: a.note.trim() || undefined,
         source: 'manual',
-        status: 'backlog',
+        status: 'new',
         priority: manualPriority(a.text, s.transcripts),
         occurrences: [],
         createdAt: now,
@@ -89,6 +88,8 @@ function reducer(s: State, a: Action): State {
           if (p.id !== a.id) return p
           const attempts = [...p.attempts, { at: now, correct, said: a.said }]
           p = { ...p, attempts, lastSentence: a.sentence ?? p.lastSentence, stage: correct ? p.stage + 1 : 0 }
+          // The first answer on a new phrase starts it in spaced repetition.
+          if (p.status === 'new') p = { ...p, status: 'active', startedAt: now }
           if (correct && isLearnt(model, p.text, s.settings)) return { ...p, status: 'learnt', learntAt: now, learntVia: 'drills', nextDue: undefined }
           // Due again when the weakest word's predicted recall falls to 50%.
           const due = nextDue(model, p.text)
@@ -156,7 +157,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const analysis = { ...emptyAnalysis, ...saved.analysis }
       if (analysis.status === 'running') analysis.status = 'idle' // a reload interrupted it
       const transcripts = saved.transcripts.map((t) => (t.consent === undefined && SAMPLE_FILES.includes(t.fileName) ? { ...t, consent: true } : t))
-      return { ...saved, model: saved.model ?? newModel(), settings, analysis, transcripts }
+      // Before the study list, phrases waited in To review ('suggested') and Backlog ('backlog'): both are new now.
+      const phrases = saved.phrases.map((p) => ((p.status as string) === 'suggested' || (p.status as string) === 'backlog' ? { ...p, status: 'new' as const } : p))
+      return { ...saved, model: saved.model ?? newModel(), settings, analysis, transcripts, phrases }
     } catch {
       return empty
     }

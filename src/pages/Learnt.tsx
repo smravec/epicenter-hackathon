@@ -38,7 +38,7 @@ export default function Learnt() {
                     </div>
                   ))}
                 </div>
-                <button className="link" onClick={() => dispatch({ type: 'setStatus', id: p.id, status: 'backlog' })}>
+                <button className="link" onClick={() => dispatch({ type: 'setStatus', id: p.id, status: 'active' })}>
                   Study again
                 </button>
               </li>

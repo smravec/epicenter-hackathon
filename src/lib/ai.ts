@@ -37,8 +37,9 @@ export function buildInput(state: State): BuiltInput {
   const signature = JSON.stringify([state.learner, native_language, target_language, meetings.map((m) => m.meeting_id)])
   if (!meetings.length) return { input: null, skipped, signature }
 
+  // Phrases not practised yet are open for the model to return again (with fresh evidence); the rest are settled.
   const excluded_phrases = state.phrases
-    .filter((p) => p.status !== 'suggested')
+    .filter((p) => p.status !== 'new' || p.source === 'manual')
     // Phrases not found by the AI have no sense; an empty sense excludes the phrase in every sense.
     .map((p) => ({ phrase: p.text, sense: p.ai?.sense ?? '' }))
   const input: AnalysisInput = { native_language, target_language, meetings, excluded_phrases }
@@ -86,7 +87,7 @@ export function compareAi(a: Phrase, b: Phrase) {
 /**
  * Merge validated suggestions into the phrase list. A phrase/sense already in the
  * list keeps its status and learning history and only gets fresh evidence and
- * scores. Pending suggestions the new run no longer returns are dropped.
+ * scores. New phrases the run no longer returns are dropped.
  */
 export function mergeAi(phrases: Phrase[], valid: Suggestion[], state: State, now: number): Phrase[] {
   const lineOf = (meetingId: string, turnId: string) => state.transcripts.find((t) => t.id === meetingId)?.lines[Number(turnId.slice(1)) - 1]
@@ -126,8 +127,8 @@ export function mergeAi(phrases: Phrase[], valid: Suggestion[], state: State, no
 
   for (const p of phrases) {
     if (p.source !== 'ai') {
-      // Rule-based suggestions still pending are replaced by the AI's.
-      if (p.source === 'auto' && (p.status === 'suggested' || p.status === 'rejected')) continue
+      // Rule-based phrases not practised yet are replaced by the AI's.
+      if (p.source === 'auto' && p.status === 'new') continue
       out.push(p)
       continue
     }
@@ -136,13 +137,13 @@ export function mergeAi(phrases: Phrase[], valid: Suggestion[], state: State, no
     if (s) {
       used.add(k)
       out.push({ ...p, ...details(s) })
-    } else if (p.status !== 'suggested') {
-      out.push(p) // keep accepted, rejected and learnt history
+    } else if (p.status !== 'new') {
+      out.push(p) // keep practised, removed and learnt phrases with their history
     }
   }
   for (const [k, s] of incoming) {
     if (used.has(k)) continue
-    out.push({ id: crypto.randomUUID(), source: 'ai', status: 'suggested', createdAt: now, stage: 0, attempts: [], usedIn: [], ...details(s) })
+    out.push({ id: crypto.randomUUID(), source: 'ai', status: 'new', createdAt: now, stage: 0, attempts: [], usedIn: [], ...details(s) })
   }
   return out
 }
