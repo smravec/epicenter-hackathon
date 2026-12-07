@@ -30,7 +30,7 @@ function Sidebar() {
           <div className="muted small">phrases from your calls</div>
         </div>
       </div>
-      <button className="practice-btn" onClick={open} disabled={!state.phrases.some((p) => p.status === 'active' || p.status === 'new')}>
+      <button className="practice-btn" onClick={open}>
         Practice now{due > 0 && <span className="count hot">{due}</span>}
       </button>
       <nav>
