@@ -1,0 +1,32 @@
+Payments launch — Support readiness sync
+December 10, 2026
+
+Mark Ellis  00:00:02
+Support asked for an update on the card payments launch.
+
+Anna Petrova  00:00:14
+Hi Mark. How to say... they are not ready yet. The help articles are only half done.
+
+Lena Novak  00:00:29
+We also need macros for the most common tickets.
+
+Anna Petrova  00:00:40
+I agree with you. I think the macros are very important for the first week.
+
+Mark Ellis  00:00:54
+Who owns the macros?
+
+Anna Petrova  00:01:02
+Lena, can you take it? I will go back to you with the list of top questions tomorrow.
+
+Lena Novak  00:01:17
+Sure. When do we do the release?
+
+Anna Petrova  00:01:26
+We want to do the release on the fifteenth. If support is not ready, it is a big problem.
+
+Mark Ellis  00:01:41
+Let's make the meeting with the support leads on Monday then.
+
+Anna Petrova  00:01:53
+Yes, please. I want to discuss about the escalation path also.

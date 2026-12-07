@@ -5,7 +5,6 @@ import Study from './pages/Study'
 import Learnt from './pages/Learnt'
 import Settings from './pages/Settings'
 import { PracticeProvider, usePractice } from './practice'
-import { AnalysisProvider } from './analysis'
 import { planSession } from './lib/session'
 
 function Sidebar() {
@@ -31,7 +30,7 @@ function Sidebar() {
           <div className="muted small">phrases from your calls</div>
         </div>
       </div>
-      <button className="practice-btn" onClick={open} disabled={!state.phrases.some((p) => p.status === 'active' || p.status === 'new')}>
+      <button className="practice-btn" onClick={open}>
         Practice now{due > 0 && <span className="count hot">{due}</span>}
       </button>
       <nav>
@@ -70,7 +69,6 @@ function Sidebar() {
 export default function App() {
   return (
     <StoreProvider>
-      <AnalysisProvider>
       <HashRouter>
         <PracticeProvider>
         <div className="layout">
@@ -91,7 +89,6 @@ export default function App() {
         </div>
         </PracticeProvider>
       </HashRouter>
-      </AnalysisProvider>
     </StoreProvider>
   )
 }

@@ -169,7 +169,10 @@ function PracticeModal({ queue: initial, onClose }: { queue: string[]; onClose: 
           <div className="modal-body center">
             <p>Nothing to study yet.</p>
             <p className="muted small">
-              Upload a call or add a phrase on the{' '}
+              <Link to="/calls" onClick={onClose}>
+                Upload a call or load the demo data
+              </Link>
+              , or add a phrase on the{' '}
               <Link to="/study" onClick={onClose}>
                 study list
               </Link>

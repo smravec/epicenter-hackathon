@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useReducer, useState, type ReactNode } from 'react'
 import type { AnalysisState, Phrase, Settings, State, Transcript } from './types'
 import { mergeAi, type AnalysisResult } from './lib/ai'
+import { seedPractice } from './lib/demo'
 import { detectUsage, manualPriority, reanalyze } from './lib/analyze'
 import { speakersOf } from './lib/parse'
 import { DEFAULT_SETTINGS, fitToSchedule } from './lib/schedule'
@@ -17,6 +18,7 @@ type Action =
   | { type: 'addManual'; text: string; note: string }
   | { type: 'review'; id: string; graded: Graded; exercise: ExerciseType; firstTry: boolean; said?: string; sentence?: number }
   | { type: 'practiceClosed' }
+  | { type: 'seedPractice' }
   | { type: 'deletePhrase'; id: string }
   | { type: 'updateSettings'; settings: Partial<Settings> }
   | { type: 'setConsent'; id: string; consent: boolean }
@@ -29,7 +31,11 @@ const KEY = 'epicenter-tutor-v1'
 const emptyAnalysis: AnalysisState = { status: 'idle', engine: 'rules', domains: [], rejected: [], skipped: [] }
 const empty: State = { settings: DEFAULT_SETTINGS, model: newModel(), analysis: emptyAnalysis, learner: '', transcripts: [], phrases: [] }
 // The bundled demo calls are AI-written, so they need no speaker consent.
-export const SAMPLE_FILES = ['call-1-weekly-sync.txt', 'call-2-risk-review.txt', 'call-3-go-no-go.txt']
+export const SAMPLE_FILES = [
+  'call-1-weekly-sync.txt', 'call-2-risk-review.txt', 'call-3-go-no-go.txt', 'call-4-onboarding-funnel.txt',
+  'call-5-support-sync.txt', 'call-6-provider-latency.txt', 'call-7-pricing.txt', 'call-8-retro.txt',
+  'call-9-legal.txt', 'call-10-launch-prep.txt', 'call-11-launch-day.txt', 'call-12-post-launch.txt',
+]
 
 function reducer(s: State, a: Action): State {
   const now = Date.now()
@@ -126,6 +132,8 @@ function reducer(s: State, a: Action): State {
       return { ...s, analysis: { ...s.analysis, status: a.unavailable ? 'unavailable' : 'error', error: a.error, skipped: a.skipped ?? s.analysis.skipped } }
     case 'practiceClosed':
       return { ...s, practiceClosedAt: now }
+    case 'seedPractice':
+      return seedPractice(s, now)
     case 'reset':
       return { ...empty, model: newModel(), settings: s.settings }
   }
@@ -156,6 +164,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!['min', 'hour'].includes(settings.unit)) settings.unit = 'hour'
       const analysis = { ...emptyAnalysis, ...saved.analysis }
       if (analysis.status === 'running') analysis.status = 'idle' // a reload interrupted it
+      analysis.engine = 'rules' // AI analysis is bypassed: the built-in phrase finder always runs
       const transcripts = saved.transcripts.map((t) => (t.consent === undefined && SAMPLE_FILES.includes(t.fileName) ? { ...t, consent: true } : t))
       // Before the study list, phrases waited in To review ('suggested') and Backlog ('backlog'): both are new now.
       const phrases = saved.phrases.map((p) => ((p.status as string) === 'suggested' || (p.status as string) === 'backlog' ? { ...p, status: 'new' as const } : p))
