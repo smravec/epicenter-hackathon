@@ -1,0 +1,6 @@
+# One phrase per line, optionally "phrase | hint" (shown in recall exercises).
+let me get back to you | reply later
+that's a fair point | acknowledge an argument
+we need to look into it | investigate
+the bottleneck is the provider | what slows things down
+by the end of the week | deadline
