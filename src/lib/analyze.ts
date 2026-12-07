@@ -30,8 +30,12 @@ export function manualPriority(text: string, transcripts: Transcript[]): Priorit
   return priority(fit, 0.3, 0.5)
 }
 
-/** Re-scan every call for the learner's weak spots and merge the result into the phrase list. */
-export function reanalyze(phrases: Phrase[], transcripts: Transcript[], learner: string, now: number): Phrase[] {
+/**
+ * Rule-based finder: re-scan every call for the learner's weak spots and merge
+ * the result into the phrase list. With rules off (the AI analysis has taken
+ * over) it only refreshes phrases the learner has started on or removed.
+ */
+export function reanalyze(phrases: Phrase[], transcripts: Transcript[], learner: string, now: number, rules = true): Phrase[] {
   const corpus = corpusText(transcripts)
   const found = new Map<string, Occurrence[]>()
   for (const t of transcripts) {
@@ -50,26 +54,30 @@ export function reanalyze(phrases: Phrase[], transcripts: Transcript[], learner:
   const byRule = new Map(phrases.filter((p) => p.ruleId).map((p) => [p.ruleId!, p]))
   const out: Phrase[] = []
   for (const p of phrases) {
+    if (p.source === 'ai') {
+      out.push(p) // owned by the AI analysis (src/lib/ai.ts)
+      continue
+    }
     if (p.source === 'manual') {
       out.push({ ...p, priority: manualPriority(p.text, transcripts) })
       continue
     }
     const occ = found.get(p.ruleId!) ?? []
-    // A pending suggestion with no evidence left (call removed, learner changed) disappears.
-    if (occ.length === 0 && (p.status === 'suggested' || p.status === 'rejected')) continue
+    // A phrase not practised yet with no evidence left (call removed, learner changed) disappears.
+    if ((occ.length === 0 || !rules) && (p.status === 'new' || p.status === 'rejected')) continue
     const r = RULES.find((x) => x.id === p.ruleId)!
     out.push({ ...p, occurrences: occ, priority: priority(domainFit(r.keywords, corpus), Math.min(1, occ.length / 4), r.weakness) })
   }
   for (const r of RULES) {
     const occ = found.get(r.id)
-    if (!occ || byRule.has(r.id)) continue
+    if (!rules || !occ || byRule.has(r.id)) continue
     out.push({
       id: crypto.randomUUID(),
       text: r.better,
       ruleId: r.id,
       why: r.why,
       source: 'auto',
-      status: 'suggested',
+      status: 'new',
       priority: priority(domainFit(r.keywords, corpus), Math.min(1, occ.length / 4), r.weakness),
       occurrences: occ,
       createdAt: now,
@@ -85,8 +93,9 @@ export function reanalyze(phrases: Phrase[], transcripts: Transcript[], learner:
 export function detectUsage(phrases: Phrase[], t: Transcript, learner: string, now: number): Phrase[] {
   const lines = t.lines.filter((l) => l.speaker === learner)
   return phrases.map((p) => {
-    if (!['backlog', 'active', 'learnt'].includes(p.status)) return p
-    if ((p.acceptedAt ?? Infinity) > t.uploadedAt) return p
+    if (p.status === 'rejected') return p
+    // Only calls uploaded after the phrase joined the list count as using it.
+    if ((p.acceptedAt ?? p.createdAt) > t.uploadedAt) return p
     const needle = normalize(p.text)
     const hit = lines.find((l) => normalize(l.text).includes(needle))
     if (!hit) return p

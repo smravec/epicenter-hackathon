@@ -23,7 +23,7 @@ export function PriorityMeter({ p, compact }: { p: Priority; compact?: boolean }
   const parts: [string, number, string][] = [
     ['Domain fit', p.domainFit, 'How well it fits the topics of all your calls'],
     ['Frequency', p.frequency, 'How often you could have used it'],
-    ['Weakness', p.weakness, 'How weak the wording you used was'],
+    ['Improvement', p.weakness, 'How much better it is than the wording you used'],
   ]
   return (
     <div className={compact ? 'priority compact' : 'priority'}>

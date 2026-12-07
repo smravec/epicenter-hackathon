@@ -12,10 +12,13 @@ export interface Transcript {
   date: string
   fileName: string
   uploadedAt: number
+  consent?: boolean // the speaker agreed to their call being analyzed; only consented calls go to the AI
   lines: Line[]
 }
 
-export type PhraseStatus = 'suggested' | 'rejected' | 'backlog' | 'active' | 'learnt'
+// new: in the study list, not practised yet · active: in spaced repetition
+// learnt: archived · rejected: removed from study (the finder won't suggest it again)
+export type PhraseStatus = 'new' | 'active' | 'learnt' | 'rejected'
 
 export interface Occurrence {
   transcriptId: string
@@ -37,12 +40,29 @@ export interface Attempt {
   said?: string // what speech-to-text heard (or what was typed)
 }
 
+/** Details the AI analysis returns for a suggestion (see shared/analysis-contract.ts). */
+export interface AiDetails {
+  sense: string
+  originalExpression: string
+  originalSentence: string
+  improvedSentence: string
+  improvementType: string
+  explanation: string
+  nativeMeaning: string
+  scores: { domain: number; frequency: number; improvement: number } // 0–10 each
+  rationales: { domain: string; frequency: string; improvement: string }
+  observed: number
+  confidence: 'high' | 'medium'
+  priority: number // 4D + 3.5F + 2.5W, unrounded
+}
+
 export interface Phrase {
   id: string
   text: string
   ruleId?: string
   why?: string
-  source: 'auto' | 'manual'
+  source: 'auto' | 'manual' | 'ai'
+  ai?: AiDetails
   status: PhraseStatus
   priority: Priority
   occurrences: Occurrence[]
@@ -74,7 +94,20 @@ export interface Settings {
   perSession: number // phrases per repetition session
 }
 
+export interface AnalysisState {
+  status: 'idle' | 'running' | 'done' | 'error' | 'unavailable'
+  engine: 'rules' | 'ai' // ai once an AI analysis has succeeded; rule suggestions stop then
+  signature?: string // inputs of the last successful run, so it doesn't repeat
+  runAt?: number
+  model?: string
+  domains: string[]
+  error?: string
+  rejected: { phrase: string; reason: string }[]
+  skipped: { title: string; reason: string }[]
+}
+
 export interface State {
+  analysis: AnalysisState
   settings: Settings
   practiceClosedAt?: number // when the practice pop-up was last closed; the schedule re-opens it only for newly due phrases
   model: ModelState // Duolingo-style memory model (HLR per word + Birdbrain), see learning-model/

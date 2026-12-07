@@ -11,12 +11,18 @@ const WEEK = [1, 2, 3, 4, 5, 6, 0]
 const clamp = (v: number, lo: number, hi: number) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo)
 
 export default function Settings() {
-  const { state, dispatch } = useStore()
+  const { state, dispatch, speakers } = useStore()
   const now = useNow(30_000)
   const s = state.settings
   const set = (settings: Partial<S>) => dispatch({ type: 'updateSettings', settings })
   const next = nextSession(now, s)
   const ladder = expectedGaps(s)
+  // How much each speaker talks across the uploaded calls, to tell similar names apart.
+  const stats = (name: string) => {
+    const calls = state.transcripts.filter((t) => t.lines.some((l) => l.speaker === name)).length
+    const turns = state.transcripts.reduce((n, t) => n + t.lines.filter((l) => l.speaker === name).length, 0)
+    return `${calls} call${calls === 1 ? '' : 's'}, ${turns} turn${turns === 1 ? '' : 's'}`
+  }
 
   return (
     <>
@@ -27,6 +33,34 @@ export default function Settings() {
       </PageHeader>
 
       <section className="panel settings">
+        <div className="field">
+          <div className="label">
+            <strong>Speaker to track</strong>
+            <span className="muted small">The person whose speech the app analyzes for phrases to learn. Everyone else in the calls is ignored.</span>
+          </div>
+          <div className="stack">
+            <select
+              id="learner"
+              className="auto"
+              value={state.learner}
+              disabled={!speakers.length}
+              onChange={(e) => dispatch({ type: 'setLearner', learner: e.target.value })}
+            >
+              {!speakers.length && <option value="">No speakers yet</option>}
+              {speakers.map((name) => (
+                <option key={name} value={name}>
+                  {name} · {stats(name)}
+                </option>
+              ))}
+            </select>
+            <span className="muted small">
+              {speakers.length
+                ? `${speakers.length} speaker${speakers.length === 1 ? '' : 's'} found in your ${state.transcripts.length} call${state.transcripts.length === 1 ? '' : 's'}. Changing it re-runs the analysis for that person.`
+                : 'Speakers appear here once you upload a call transcript.'}
+            </span>
+          </div>
+        </div>
+
         <div className="field">
           <div className="label">
             <strong>Status</strong>
