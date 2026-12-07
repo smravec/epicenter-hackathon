@@ -35,7 +35,7 @@ export default function Settings() {
 
   return (
     <>
-      <PageHeader title="Settings" sub="Your languages and study schedule. Changes save automatically.">
+      <PageHeader title="Settings" sub="Your languages and practice rhythm. Changes save automatically.">
         <button className="ghost" onClick={() => set(DEFAULT_SETTINGS)}>
           Restore defaults
         </button>

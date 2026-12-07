@@ -1,68 +1,111 @@
-import { HashRouter, NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { HashRouter, Link, NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { StoreProvider, useNow, useStore } from './store'
+import Home from './pages/Home'
 import Calls from './pages/Calls'
 import Study from './pages/Study'
 import Learnt from './pages/Learnt'
 import Settings from './pages/Settings'
 import { PracticeProvider, usePractice } from './practice'
 import { planSession } from './lib/session'
+import Memo from './Memo'
+import { Icon, type IconName } from './icons'
+
+function useDue() {
+  const { state } = useStore()
+  const now = useNow()
+  const plan = planSession(state.phrases, now, state.settings)
+  return Math.min(state.settings.perSession, plan.due.length)
+}
 
 function Sidebar() {
   const { state, dispatch } = useStore()
   const { open } = usePractice()
-  const now = useNow()
+  const due = useDue()
   const count = (s: string) => state.phrases.filter((p) => p.status === s).length
-  const plan = planSession(state.phrases, now, state.settings)
-  const due = Math.min(state.settings.perSession, plan.due.length)
 
-  const nav: [string, string, number | string, boolean?][] = [
-    ['/calls', 'Calls', state.transcripts.length],
-    ['/study', 'Study list', due ? `${due} due` : count('active') + count('new'), due > 0],
-    ['/learnt', 'Learnt', count('learnt')],
+  const nav: [string, string, IconName, number | null][] = [
+    ['/', 'Home', 'home', null],
+    ['/vocabulary', 'Vocabulary', 'layers', count('active') + count('new') || null],
+    ['/meetings', 'Meetings', 'video', state.transcripts.length || null],
+    ['/progress', 'Progress', 'chart', count('learnt') || null],
   ]
+  const link = ([to, label, icon, n]: (typeof nav)[number]) => (
+    <NavLink key={to} to={to} end={to === '/'}>
+      <Icon name={icon} size={22} />
+      <span className="grow">{label}</span>
+      {n !== null && <span className="count">{n}</span>}
+    </NavLink>
+  )
 
   return (
     <aside className="sidebar">
-      <div className="brand">
-        <span className="logo">↺</span>
-        <div>
-          <strong>Callback</strong>
-          <div className="muted small">phrases from your calls</div>
-        </div>
-      </div>
-      <button className="practice-btn" onClick={open}>
-        Practice now{due > 0 && <span className="count hot">{due}</span>}
-      </button>
-      <nav>
-        {nav.map(([to, label, n, hot]) => (
-          <NavLink key={to} to={to}>
-            <span>{label}</span>
-            <span className={hot ? 'count hot' : 'count'}>{n}</span>
-          </NavLink>
-        ))}
-      </nav>
-      <nav className="secondary">
+      <Link to="/" className="brand" aria-label="Speak It, Keep It: home">
+        <Memo mood="welcoming" size={64} title="Memo" />
+        <span className="brand-name">
+          Speak It,
+          <br />
+          Keep It
+        </span>
+      </Link>
+      <nav aria-label="Main">
+        {link(nav[0])}
+        <button className="nav-btn" onClick={open}>
+          <Icon name="mic" size={22} />
+          <span className="grow">Practice</span>
+          {due > 0 && <span className="count hot">{due}</span>}
+        </button>
+        {nav.slice(1).map(link)}
         <NavLink to="/settings">
-          <span>Settings</span>
-          <span className="count">{state.settings.paused ? 'paused' : state.settings.time}</span>
+          <Icon name="settings" size={22} />
+          <span className="grow">Settings</span>
+          {state.settings.paused && <span className="count">paused</span>}
         </NavLink>
       </nav>
       <div className="learner">
         {state.learner && (
-          <NavLink to="/settings" className="muted small tracking" title="Change in Settings">
+          <NavLink to="/settings" className="tracking" title="Change in Settings">
             Tracking <strong>{state.learner}</strong>
           </NavLink>
         )}
         <button
-          className="link muted small"
+          className="link"
           onClick={() => {
-            if (confirm('Clear all calls and phrases?')) dispatch({ type: 'reset' })
+            if (confirm('Clear all meetings and expressions?')) dispatch({ type: 'reset' })
           }}
         >
           Reset demo data
         </button>
       </div>
+      <div className="hills" aria-hidden="true" />
     </aside>
+  )
+}
+
+function TopBar() {
+  const { state } = useStore()
+  const { open } = usePractice()
+  const due = useDue()
+  const initials = state.learner
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join('')
+  return (
+    <header className="topbar">
+      <p className="tagline">Find your words. Make them yours.</p>
+      <div className="topbar-actions">
+        {due > 0 && (
+          <button className="due-chip" onClick={open} title="Expressions due for repetition">
+            <span className="dot" aria-hidden="true" />
+            {due} ready to practise
+          </button>
+        )}
+        <Link to="/settings" className="avatar" title={state.learner ? `Tracking ${state.learner} · Settings` : 'Settings'} aria-label="Settings">
+          {initials || <Icon name="settings" size={18} />}
+        </Link>
+      </div>
+    </header>
   )
 }
 
@@ -71,22 +114,27 @@ export default function App() {
     <StoreProvider>
       <HashRouter>
         <PracticeProvider>
-        <div className="layout">
-          <Sidebar />
-          <main>
-            <Routes>
-              <Route path="/calls" element={<Calls />} />
-              <Route path="/study" element={<Study />} />
-              {/* Old links from before the study list */}
-              <Route path="/review" element={<Navigate to="/study" replace />} />
-              <Route path="/backlog" element={<Navigate to="/study" replace />} />
-              <Route path="/studying" element={<Navigate to="/study" replace />} />
-              <Route path="/learnt" element={<Learnt />} />
-              <Route path="/settings" element={<Settings />} />
-              <Route path="*" element={<Navigate to="/calls" replace />} />
-            </Routes>
-          </main>
-        </div>
+          <div className="layout">
+            <Sidebar />
+            <main>
+              <TopBar />
+              <Routes>
+                <Route path="/" element={<Home />} />
+                <Route path="/vocabulary" element={<Study />} />
+                <Route path="/meetings" element={<Calls />} />
+                <Route path="/progress" element={<Learnt />} />
+                <Route path="/settings" element={<Settings />} />
+                {/* Old links */}
+                <Route path="/calls" element={<Navigate to="/meetings" replace />} />
+                <Route path="/study" element={<Navigate to="/vocabulary" replace />} />
+                <Route path="/learnt" element={<Navigate to="/progress" replace />} />
+                <Route path="/review" element={<Navigate to="/vocabulary" replace />} />
+                <Route path="/backlog" element={<Navigate to="/vocabulary" replace />} />
+                <Route path="/studying" element={<Navigate to="/vocabulary" replace />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </main>
+          </div>
         </PracticeProvider>
       </HashRouter>
     </StoreProvider>

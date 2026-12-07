@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
 import { SAMPLE_FILES, useStore } from '../store'
 import { callSpeakers, parseTranscript, trackedSpeaker } from '../lib/parse'
 import { Empty, PageHeader } from '../components'
@@ -12,7 +13,9 @@ const SAMPLES = SAMPLE_FILES
 
 export default function Calls() {
   const { state, dispatch } = useStore()
-  const [open, setOpen] = useState<string | null>(null)
+  // The dashboard links here with the meeting to open.
+  const location = useLocation() as { state?: { open?: string } | null }
+  const [open, setOpen] = useState<string | null>(location.state?.open ?? null)
   const [paste, setPaste] = useState('')
   const [error, setError] = useState('')
   const [consent, setConsent] = useState(false)
@@ -43,7 +46,7 @@ export default function Calls() {
 
   return (
     <>
-      <PageHeader title="Calls" sub="Read.ai transcripts of your Google Meet calls. Each upload is scanned for places where you could have used a stronger phrase." />
+      <PageHeader title="Meetings" sub="Your Google Meet calls. Memo reads each one for places where a stronger expression would have fit, and notices when you use one you’ve been practising." />
 
       <MeetBotPanel />
 
@@ -72,7 +75,7 @@ export default function Calls() {
           </span>
         </label>
         <div className="samples">
-          <span className="muted">Demo calls (AI-written):</span>
+          <span className="muted">Demo meetings (AI-written):</span>
           <button onClick={loadDemo} title="Loads all demo calls and gives the top phrases a simulated practice history">
             Load demo data
           </button>
@@ -87,7 +90,7 @@ export default function Calls() {
 
 
       {state.transcripts.length === 0 ? (
-        <Empty>No calls yet. Upload a transcript or load the demo calls.</Empty>
+        <Empty>No meetings yet. Upload a transcript or load the demo meetings.</Empty>
       ) : (
         <section className="panel">
           <table className="calls">

@@ -7,11 +7,13 @@ import { formatGap, isStudyDay, nextSession } from '../lib/schedule'
 import { MAX_NEW, planSession } from '../lib/session'
 import { memory } from '../lib/model'
 import type { Phrase } from '../types'
+import { JourneyCards } from './Home'
+import { Icon } from '../icons'
 
 // The analysis handoff's default: show the five highest-priority new phrases first.
 const TOP = 5
 
-const TYPE_LABEL: Record<string, string> = {
+const TYPE_LABEL_LOWER: Record<string, string> = {
   collocation: 'collocation',
   word_choice: 'word choice',
   precision: 'precision',
@@ -41,11 +43,15 @@ export default function Study() {
   return (
     <>
       <PageHeader
-        title="Study list"
-        sub={`Phrases found in your calls land here, ranked by priority. Each session practises the phrases that are due, then adds up to ${MAX_NEW} new ones from the top of the list. A memory model tracks every word, so a phrase comes back just before you'd forget it, and moves to Learnt once it sticks or you use it in a real call.`}
+        title="Vocabulary"
+        sub={`Words worth keeping, found in your meetings and ranked by priority. Each session practises what's due, then adds up to ${MAX_NEW} new expressions. Each one comes back just before you'd forget it, and becomes yours once it sticks or you use it in a real meeting.`}
       >
         {plan.due.length > 0 && <span className="pill accent">{plan.due.length} due now</span>}
-        {total > 0 && <button onClick={open}>Start session</button>}
+        {total > 0 && (
+          <button onClick={open}>
+            <Icon name="mic" size={18} /> Start session
+          </button>
+        )}
       </PageHeader>
 
       {total > 0 && (
@@ -55,6 +61,8 @@ export default function Study() {
           Up to {s.perSession} phrase{s.perSession === 1 ? '' : 's'} per session{s.paused && ' · paused'} · <Link to="/settings">change schedule</Link>
         </p>
       )}
+
+      <JourneyCards />
 
       <form
         className="panel add"
@@ -66,18 +74,20 @@ export default function Study() {
           setNote('')
         }}
       >
-        <input placeholder="Add a phrase by hand, e.g. “to be on the same page”" value={text} onChange={(e) => setText(e.target.value)} />
+        <input placeholder="Add an expression, e.g. “to be on the same page”" value={text} onChange={(e) => setText(e.target.value)} />
         <input placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
-        <button disabled={!text.trim()}>Add to list</button>
+        <button disabled={!text.trim()}>
+          <Icon name="plus" size={18} /> Keep it
+        </button>
       </form>
 
       {total === 0 ? (
         <Empty>
           {state.analysis.status === 'running'
-            ? 'Analyzing your calls…'
+            ? 'Memo is reading your meetings…'
             : state.transcripts.length
-              ? 'Nothing to study. Upload another call or add a phrase above.'
-              : 'Upload a call to find phrases to study.'}
+              ? 'Nothing to study. Add another meeting or an expression above.'
+              : 'Add a meeting to find expressions worth keeping.'}
         </Empty>
       ) : (
         <>
@@ -111,7 +121,7 @@ export default function Study() {
       {removed.length > 0 && (
         <section className="rejected">
           <button className="link" onClick={() => setShowRemoved(!showRemoved)}>
-            {showRemoved ? 'Hide' : 'Show'} {removed.length} removed
+            {showRemoved ? 'Hide' : 'Show'} {removed.length} set aside
           </button>
           {showRemoved && (
             <ul className="list">
@@ -177,7 +187,7 @@ function Row({ p, now }: { p: Phrase; now: number }) {
         <div className="grow">
           <div className="title-row">
             <strong>{p.text}</strong>
-            {p.ai && <span className="pill">{TYPE_LABEL[p.ai.improvementType] ?? p.ai.improvementType}</span>}
+            {p.ai && <span className="pill">{TYPE_LABEL_LOWER[p.ai.improvementType] ?? p.ai.improvementType}</span>}
             {p.source === 'manual' && <span className="pill">added by hand</span>}
           </div>
           <div className="muted small">
@@ -205,8 +215,8 @@ function Row({ p, now }: { p: Phrase; now: number }) {
             {open ? 'Less' : 'Details'}
           </button>
         )}
-        <button className="link danger" onClick={() => dispatch({ type: 'setStatus', id: p.id, status: 'rejected' })} title="Take this phrase out of your study list">
-          Remove
+        <button className="link danger" onClick={() => dispatch({ type: 'setStatus', id: p.id, status: 'rejected' })} title="Take this expression out of your study list">
+          Not for me
         </button>
       </div>
       {open && <Details p={p} />}
