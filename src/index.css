@@ -318,3 +318,4 @@ select.call-speaker.missing { border-color: var(--weak); color: var(--weak); }
 .phrase-table .nowrap { white-space: nowrap; }
 .phrase-table tr.editing td { background: #faf9f6; }
 .answer .reveal { margin-top: 4px; }
+.speaker-input { max-width: 320px; }
