@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useNow, useStore } from './store'
 import { NATIVE_LANGUAGES, TARGET_LANGUAGES, promptFor, type Prompt } from './lib/sentences'
 import { exerciseFor, gradeAnswer, type ExerciseType, type Graded } from './lib/model'
+import { planSession, sessionQueue } from './lib/session'
 import type { Phrase, Settings } from './types'
 
 // ---------- opening the pop-up: by button or by schedule ----------
@@ -27,33 +28,27 @@ function inStudyWindow(now: number, s: Settings) {
   return s.days.includes(new Date(now).getDay()) && now >= sessionStartToday(now, s)
 }
 
-function pickQueue(phrases: Phrase[], now: number, limit: number): string[] {
-  const active = phrases.filter((p) => p.status === 'active').sort((a, b) => (a.nextDue ?? 0) - (b.nextDue ?? 0))
-  const due = active.filter((p) => (p.nextDue ?? 0) <= now)
-  // Opened by hand with nothing due: practise the ones coming up next.
-  return (due.length ? due : active).slice(0, limit).map((p) => p.id)
-}
-
 export function PracticeProvider({ children }: { children: ReactNode }) {
   const { state, dispatch } = useStore()
   const now = useNow(10_000)
   const [queue, setQueue] = useState<string[] | null>(null)
 
-  const open = useCallback(() => setQueue(pickQueue(state.phrases, Date.now(), state.settings.perSession)), [state.phrases, state.settings.perSession])
+  const open = useCallback(() => setQueue(sessionQueue(state.phrases, Date.now(), state.settings)), [state.phrases, state.settings])
   const close = () => {
     setQueue(null)
     dispatch({ type: 'practiceClosed' })
   }
 
-  // Schedule: during the study window, open when phrases are due and either the
-  // session hasn't been opened today or a phrase came due since the last close.
+  // Schedule: during the study window, open when there is something to practise
+  // (phrases due, or new ones waiting) and either the session hasn't been opened
+  // today or a phrase came due since the last close.
   useEffect(() => {
     if (queue) return
     const s = state.settings
     if (s.paused) return
     if (!inStudyWindow(now, s)) return
-    const due = state.phrases.filter((p) => p.status === 'active' && (p.nextDue ?? 0) <= now)
-    if (!due.length) return
+    const { due, session } = planSession(state.phrases, now, s)
+    if (!session.length) return
     const closed = state.practiceClosedAt ?? 0
     if (closed < sessionStartToday(now, s) || due.some((p) => (p.nextDue ?? 0) > closed)) open()
   }, [now, queue, state.phrases, state.settings, state.practiceClosedAt, open])
@@ -172,13 +167,13 @@ function PracticeModal({ queue: initial, onClose }: { queue: string[]; onClose: 
 
         {queue.length === 0 ? (
           <div className="modal-body center">
-            <p>Nothing in study yet.</p>
+            <p>Nothing to study yet.</p>
             <p className="muted small">
-              Start phrases from the{' '}
-              <Link to="/backlog" onClick={onClose}>
-                backlog
-              </Link>{' '}
-              first.
+              Upload a call or add a phrase on the{' '}
+              <Link to="/study" onClick={onClose}>
+                study list
+              </Link>
+              .
             </p>
           </div>
         ) : done ? (

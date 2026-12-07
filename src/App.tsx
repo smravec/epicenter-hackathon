@@ -1,26 +1,24 @@
 import { HashRouter, NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { StoreProvider, useNow, useStore } from './store'
 import Calls from './pages/Calls'
-import Review from './pages/Review'
-import Backlog from './pages/Backlog'
-import Studying from './pages/Studying'
+import Study from './pages/Study'
 import Learnt from './pages/Learnt'
 import Settings from './pages/Settings'
 import { PracticeProvider, usePractice } from './practice'
 import { AnalysisProvider } from './analysis'
+import { planSession } from './lib/session'
 
 function Sidebar() {
   const { state, dispatch, speakers } = useStore()
   const { open } = usePractice()
   const now = useNow()
   const count = (s: string) => state.phrases.filter((p) => p.status === s).length
-  const due = Math.min(state.settings.perSession, state.phrases.filter((p) => p.status === 'active' && (p.nextDue ?? 0) <= now).length)
+  const plan = planSession(state.phrases, now, state.settings)
+  const due = Math.min(state.settings.perSession, plan.due.length)
 
   const nav: [string, string, number | string, boolean?][] = [
     ['/calls', 'Calls', state.transcripts.length],
-    ['/review', 'To review', count('suggested'), count('suggested') > 0],
-    ['/backlog', 'Backlog', count('backlog')],
-    ['/studying', 'Studying', due ? `${due} due` : count('active'), due > 0],
+    ['/study', 'Study list', due ? `${due} due` : count('active') + count('new'), due > 0],
     ['/learnt', 'Learnt', count('learnt')],
   ]
 
@@ -33,7 +31,7 @@ function Sidebar() {
           <div className="muted small">phrases from your calls</div>
         </div>
       </div>
-      <button className="practice-btn" onClick={open} disabled={!state.phrases.some((p) => p.status === 'active')}>
+      <button className="practice-btn" onClick={open} disabled={!state.phrases.some((p) => p.status === 'active' || p.status === 'new')}>
         Practice now{due > 0 && <span className="count hot">{due}</span>}
       </button>
       <nav>
@@ -84,9 +82,11 @@ export default function App() {
           <main>
             <Routes>
               <Route path="/calls" element={<Calls />} />
-              <Route path="/review" element={<Review />} />
-              <Route path="/backlog" element={<Backlog />} />
-              <Route path="/studying" element={<Studying />} />
+              <Route path="/study" element={<Study />} />
+              {/* Old links from before the study list */}
+              <Route path="/review" element={<Navigate to="/study" replace />} />
+              <Route path="/backlog" element={<Navigate to="/study" replace />} />
+              <Route path="/studying" element={<Navigate to="/study" replace />} />
               <Route path="/learnt" element={<Learnt />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="*" element={<Navigate to="/calls" replace />} />
