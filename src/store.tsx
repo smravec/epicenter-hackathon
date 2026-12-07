@@ -14,7 +14,8 @@ type Action =
   | { type: 'setLearner'; learner: string }
   | { type: 'setStatus'; id: string; status: Phrase['status'] }
   | { type: 'addManual'; text: string; note: string }
-  | { type: 'review'; id: string; correct: boolean }
+  | { type: 'review'; id: string; correct: boolean; said?: string; sentence?: number }
+  | { type: 'practiceClosed' }
   | { type: 'deletePhrase'; id: string }
   | { type: 'updateSettings'; settings: Partial<Settings> }
   | { type: 'reset' }
@@ -45,6 +46,7 @@ function reducer(s: State, a: Action): State {
           const next: Phrase = { ...p, status: a.status }
           if (a.status === 'backlog' && !p.acceptedAt) next.acceptedAt = now
           if (a.status === 'active') Object.assign(next, { startedAt: p.startedAt ?? now, nextDue: p.nextDue ?? now })
+          if (a.status === 'learnt' && p.status !== 'learnt') Object.assign(next, { learntAt: now, learntVia: 'marked', nextDue: undefined })
           return next
         }),
       }
@@ -70,7 +72,8 @@ function reducer(s: State, a: Action): State {
         ...s,
         phrases: s.phrases.map((p) => {
           if (p.id !== a.id) return p
-          const attempts = [...p.attempts, { at: now, correct: a.correct }]
+          const attempts = [...p.attempts, { at: now, correct: a.correct, said: a.said }]
+          p = { ...p, lastSentence: a.sentence ?? p.lastSentence }
           // A miss steps back one rung and comes back soon (a minute, or the first gap if shorter).
           const g = gaps(s.settings)
           if (!a.correct) return { ...p, attempts, stage: Math.max(0, p.stage - 1), nextDue: now + Math.min(MIN, g[0] ?? MIN) }
@@ -83,6 +86,8 @@ function reducer(s: State, a: Action): State {
       return { ...s, phrases: s.phrases.filter((p) => p.id !== a.id) }
     case 'updateSettings':
       return { ...s, settings: { ...s.settings, ...a.settings } }
+    case 'practiceClosed':
+      return { ...s, practiceClosedAt: now }
     case 'reset':
       return { ...empty, settings: s.settings }
   }

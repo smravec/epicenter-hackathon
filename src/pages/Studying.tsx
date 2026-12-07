@@ -1,11 +1,13 @@
 import { Link } from 'react-router-dom'
 import { useNow, useStore } from '../store'
+import { usePractice } from '../practice'
 import { Empty, PageHeader, relTime } from '../components'
 import { formatGap, gaps, isStudyDay, nextSession } from '../lib/schedule'
 import type { Phrase } from '../types'
 
 export default function Studying() {
   const { state } = useStore()
+  const { open } = usePractice()
   const now = useNow()
   const s = state.settings
   const items = state.phrases.filter((p) => p.status === 'active').sort((a, b) => (a.nextDue ?? 0) - (b.nextDue ?? 0))
@@ -23,6 +25,7 @@ export default function Studying() {
         sub={`Each correct answer pushes the next repetition further out (${gaps(s).map(formatGap).join(' → ')}). ${s.steps} correct in a row, or using the phrase in a real call, moves it to Learnt.`}
       >
         {items.length > 0 && <span className="pill accent">{due.length} due now</span>}
+        {items.length > 0 && <button onClick={open}>Start session</button>}
       </PageHeader>
 
       {items.length > 0 && (
@@ -94,6 +97,7 @@ function StudyCard({ p, now }: { p: Phrase; now: number }) {
         {p.attempts.length ? `${right}/${p.attempts.length} correct` : 'No attempts yet'}
         {p.attempts.length > 0 && ` · last ${p.attempts.at(-1)!.correct ? '✓' : '✗'}`}
       </p>
+      {p.attempts.at(-1)?.said && <p className="said small">“{p.attempts.at(-1)!.said}”</p>}
       <div className="actions row">
         {/* Placeholder until the spoken drill (sentence → native language → speech-to-text check) is wired in. */}
         <button onClick={() => dispatch({ type: 'review', id: p.id, correct: true })}>Said it right</button>
