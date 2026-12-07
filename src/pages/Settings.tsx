@@ -1,5 +1,6 @@
 import { useStore, useNow } from '../store'
 import { PageHeader } from '../components'
+import { Icon } from '../icons'
 import { DAY_NAMES, DEFAULT_SETTINGS, UNIT_LABEL, formatGap, nextSession } from '../lib/schedule'
 import { expectedGaps } from '../lib/model'
 import { NATIVE_LANGUAGES, TARGET_LANGUAGES } from '../lib/sentences'
@@ -20,17 +21,17 @@ export default function Settings() {
 
   return (
     <>
-      <PageHeader title="Settings" sub="Your languages and study schedule. Changes save automatically.">
-        <button className="ghost" onClick={() => set(DEFAULT_SETTINGS)}>
+      <PageHeader mood="reminding" title="Settings" sub="Your languages and study rhythm. Changes save automatically.">
+        <button className="btn ghost" onClick={() => set(DEFAULT_SETTINGS)}>
           Restore defaults
         </button>
       </PageHeader>
 
-      <section className="panel settings">
+      <section className="card settings">
         <div className="field">
           <div className="label">
             <strong>Status</strong>
-            <span className="muted small">While paused, the practice pop-up doesn't open on schedule. You can still practise by hand.</span>
+            <span className="muted small">While paused, practice doesn't open on schedule. You can still practise any time.</span>
           </div>
           <div className="segmented" role="radiogroup" aria-label="Study status">
             {([false, true] as const).map((paused) => (
@@ -148,7 +149,7 @@ export default function Settings() {
         </div>
       </section>
 
-      <section className="panel preview">
+      <section className="card preview">
         <h3>Your schedule</h3>
         <p>
           {s.paused ? (
@@ -169,8 +170,23 @@ export default function Settings() {
           {ladder.map((g, i) => (
             <li key={i}>{formatGap(g)}</li>
           ))}
-          <li className="done">learnt</li>
+          <li className="done">made yours</li>
         </ol>
+      </section>
+
+      <section className="card preview">
+        <h3>Demo data</h3>
+        <p className="muted small">Clears every meeting and expression on this device. Your settings stay.</p>
+        <div>
+          <button
+            className="btn ghost danger"
+            onClick={() => {
+              if (confirm('Clear all meetings and expressions?')) dispatch({ type: 'reset' })
+            }}
+          >
+            <Icon name="trash" size={18} /> Reset demo data
+          </button>
+        </div>
       </section>
     </>
   )

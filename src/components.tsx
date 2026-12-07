@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
 import type { Occurrence, Priority, Transcript } from './types'
+import { Memo, type MemoMood } from './memo'
 
-export function PageHeader({ title, sub, children }: { title: string; sub: string; children?: ReactNode }) {
+export function PageHeader({ title, sub, mood, children }: { title: string; sub: string; mood?: MemoMood; children?: ReactNode }) {
   return (
     <header className="page-header">
-      <div>
+      {mood && <Memo mood={mood} size={84} className="page-memo" />}
+      <div className="grow">
         <h1>{title}</h1>
         <p className="muted">{sub}</p>
       </div>
@@ -13,8 +15,13 @@ export function PageHeader({ title, sub, children }: { title: string; sub: strin
   )
 }
 
-export function Empty({ children }: { children: ReactNode }) {
-  return <div className="empty">{children}</div>
+export function Empty({ children, mood = 'thinking' }: { children: ReactNode; mood?: MemoMood }) {
+  return (
+    <div className="empty">
+      <Memo mood={mood} size={96} />
+      <div>{children}</div>
+    </div>
+  )
 }
 
 const pct = (n: number) => `${Math.round(n * 100)}%`

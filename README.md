@@ -14,12 +14,16 @@ Demo flow: load Call 1 and 2 â†’ the phrases found land on the **Study list** â†
 
 ## Dashboard pages
 
+Brand: **Speak It, Keep It** with Memo the elephant (`src/memo.tsx`, one SVG character in seven moods). The design tokens live at the top of `src/index.css`.
+
 | Page | What it shows |
 | --- | --- |
-| Calls | Uploaded transcripts; click a row to read it with weak spots (orange) and newly used phrases (green) marked |
-| Study list | Every phrase found in your calls or added by hand, in one list: the next session (due phrases, then up to 2 new ones), due after this session, coming up, and new phrases waiting their turn by priority (top 5, then "show all"). **Details** shows the evidence and scores; **Remove** takes a phrase out (restorable) |
-| Learnt | Active vocabulary: finished drills, or used in a new call |
-| Settings | Active/Paused, language to learn and mother tongue, study days, session time, repetition interval (minutes or hours + value), answers to learn, phrases per session |
+| Home | Welcome banner, the vocabulary journey (New discoveries / Backlog / Active study / Made yours, from real data), the top learning opportunities, next session, recent meetings and the latest "you used it" achievement |
+| Practice | The session plan: next session (due phrases, then up to 2 new ones), due after this session, coming up, and new phrases waiting their turn by priority |
+| Vocabulary | Every expression by journey stage. **Keep it** moves a discovery to Backlog (display only: sessions still pick new phrases by priority); **Not for me** sets it aside (restorable). Add your own expressions here |
+| Meetings | Uploaded transcripts; open one to read it with weak spots (orange) and newly used phrases (green) marked |
+| Progress | Made yours, expressions used in real meetings, accuracy |
+| Settings | Active/Paused, languages, study days, session time, repetition interval, answers to learn, phrases per session, reset demo data |
 
 ## Practice pop-up
 

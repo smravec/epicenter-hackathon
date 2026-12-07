@@ -68,6 +68,7 @@ export interface Phrase {
   occurrences: Occurrence[]
   createdAt: number
   acceptedAt?: number
+  keptAt?: number // "Keep it" on a new discovery: moves it from New discoveries to Backlog (display only; sessions are unchanged)
   startedAt?: number
   learntAt?: number
   learntVia?: 'call' | 'drills' | 'marked'

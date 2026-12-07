@@ -14,6 +14,7 @@ type Action =
   | { type: 'removeTranscript'; id: string }
   | { type: 'setLearner'; learner: string }
   | { type: 'setStatus'; id: string; status: Phrase['status'] }
+  | { type: 'keep'; id: string }
   | { type: 'addManual'; text: string; note: string }
   | { type: 'review'; id: string; graded: Graded; exercise: ExerciseType; firstTry: boolean; said?: string; sentence?: number }
   | { type: 'practiceClosed' }
@@ -57,6 +58,8 @@ function reducer(s: State, a: Action): State {
           return next
         }),
       }
+    case 'keep':
+      return { ...s, phrases: s.phrases.map((p) => (p.id === a.id ? { ...p, keptAt: p.keptAt ?? now } : p)) }
     case 'addManual': {
       const p: Phrase = {
         id: crypto.randomUUID(),
