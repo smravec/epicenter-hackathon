@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useReducer, useState, type ReactNode } from 'react'
-import type { AnalysisState, Phrase, Settings, State, Transcript } from './types'
+import type { AnalysisState, Phrase, Settings, State, Transcript, Translation } from './types'
 import { mergeAi, type AnalysisResult } from './lib/ai'
 import { seedPractice } from './lib/demo'
 import { detectUsage, manualPriority, reanalyze } from './lib/analyze'
@@ -20,6 +20,7 @@ type Action =
   | { type: 'review'; id: string; graded: Graded; exercise: ExerciseType; firstTry: boolean; said?: string; sentence?: number }
   | { type: 'practiceClosed' }
   | { type: 'seedPractice' }
+  | { type: 'addTranslations'; entries: Record<string, Translation> }
   | { type: 'deletePhrase'; id: string }
   | { type: 'updateSettings'; settings: Partial<Settings> }
   | { type: 'setConsent'; id: string; consent: boolean }
@@ -138,6 +139,8 @@ function reducer(s: State, a: Action): State {
       return { ...s, analysis: { ...s.analysis, status: a.unavailable ? 'unavailable' : 'error', error: a.error, skipped: a.skipped ?? s.analysis.skipped } }
     case 'practiceClosed':
       return { ...s, practiceClosedAt: now }
+    case 'addTranslations':
+      return { ...s, translations: { ...s.translations, ...a.entries } }
     case 'seedPractice':
       return seedPractice(s, now)
     case 'reset':
