@@ -7,7 +7,6 @@ import Studying from './pages/Studying'
 import Learnt from './pages/Learnt'
 import Settings from './pages/Settings'
 import { PracticeProvider, usePractice } from './practice'
-import { MeetBotPoller } from './meetbot'
 
 function Sidebar() {
   const { state, dispatch, speakers } = useStore()
@@ -76,7 +75,6 @@ function Sidebar() {
 export default function App() {
   return (
     <StoreProvider>
-      <MeetBotPoller />
       <HashRouter>
         <PracticeProvider>
         <div className="layout">

@@ -1,12 +1,12 @@
 import { existsSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
-import { createBot, getStatus, getBot, leave, downloadTranscript } from './google-meets-bot/src/baas.ts'
+import { createBot, getStatus, getBot, leave } from './google-meets-bot/src/baas.ts'
 
-// Dev/preview-server API for the "Record a Google Meet" panel on the Calls page.
+// Dev/preview-server API for the "Send bot to a Google Meet" box on the Calls page.
 // The Meeting BaaS key stays on this server (google-meets-bot/.env), never in the browser.
 //   POST /api/meet-bot            { url }  → { id }
-//   GET  /api/meet-bot/:id                 → { status, error?, utterances? }
+//   GET  /api/meet-bot/:id                 → { status, error? }
 //   POST /api/meet-bot/:id/leave           → { ok: true }
 
 const ENV = 'google-meets-bot/.env'
@@ -30,7 +30,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
     if (req.method === 'POST' && path === '') {
       const { url } = await readJson(req)
       if (typeof url !== 'string' || !MEET.test(url.trim())) return send(res, 400, { error: 'Paste a Google Meet link like https://meet.google.com/abc-defg-hij' })
-      return send(res, 200, { id: await createBot(url.trim(), 'Epicenter Notetaker') })
+      return send(res, 200, { id: await createBot(url.trim(), 'Epicenter Notetaker', false) })
     }
     const m = path.match(/^\/([\w-]+)(\/leave)?$/)
     if (m && req.method === 'POST' && m[2]) {
@@ -43,10 +43,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
         const d = await getBot(m[1]).catch(() => null)
         return send(res, 200, { status, error: [d?.error_code, d?.error_message].filter(Boolean).join(': ') || 'the bot failed' })
       }
-      if (status !== 'completed') return send(res, 200, { status })
-      const link = (await getBot(m[1])).transcription
-      if (!link) return send(res, 200, { status: 'transcribing' })
-      return send(res, 200, { status, utterances: await downloadTranscript(link) })
+      return send(res, 200, { status })
     }
     send(res, 404, { error: 'not found' })
   } catch (err) {

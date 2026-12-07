@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { parseTranscript } from '../lib/parse'
 import { Empty, PageHeader } from '../components'
 import type { Transcript } from '../types'
-import { dismissBot, leaveBot, sendBot, useMeetBots, type MeetBot } from '../meetbot'
+import { FINAL, dismissBot, leaveBot, sendBot, startPolling, useMeetBots, type MeetBot } from '../meetbot'
 
 const SAMPLES = ['call-1-weekly-sync.txt', 'call-2-risk-review.txt', 'call-3-go-no-go.txt']
 
@@ -167,12 +167,11 @@ const BOT_STATUS: Record<string, string> = {
   joining_call: 'Joining the call…',
   in_waiting_room: 'Waiting to be let in: click Admit for "Epicenter Notetaker" in Meet',
   in_call_not_recording: 'In the call',
-  in_call_recording: 'In the call, recording',
-  recording_paused: 'Recording paused',
-  recording_resumed: 'In the call, recording',
-  transcribing: 'Call ended, transcribing…',
-  completed: 'Call ended, fetching the transcript…',
-  done: 'Transcript added to Calls',
+  in_call_recording: 'In the call',
+  recording_paused: 'In the call',
+  recording_resumed: 'In the call',
+  transcribing: 'Left the call',
+  completed: 'Left the call',
   failed: 'Failed',
 }
 
@@ -181,6 +180,7 @@ function MeetBotPanel() {
   const [url, setUrl] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  useEffect(() => startPolling(), [])
 
   const submit = async () => {
     setBusy(true)
@@ -206,7 +206,7 @@ function MeetBotPanel() {
         <input type="url" placeholder="Paste a Google Meet link, e.g. https://meet.google.com/abc-defg-hij" value={url} onChange={(e) => setUrl(e.target.value)} />
         <button disabled={busy || !url.trim()}>{busy ? 'Sending…' : 'Send bot to call'}</button>
       </form>
-      <p className="muted small">A bot called “Epicenter Notetaker” asks to join. Admit it in Meet. When the call ends, its transcript shows up here as a new call.</p>
+      <p className="muted small">A bot called “Epicenter Notetaker” asks to join the call. Admit it in Meet.</p>
       {error && <p className="error">{error}</p>}
       {bots.length > 0 && (
         <ul className="bots">
@@ -220,24 +220,22 @@ function MeetBotPanel() {
 }
 
 function BotRow({ b }: { b: MeetBot }) {
-  const live = !['done', 'failed', 'transcribing', 'completed'].includes(b.status)
+  const done = FINAL.has(b.status)
   return (
     <li>
-      <span className={b.status === 'done' ? 'pill good' : b.status === 'failed' ? 'pill' : 'pill accent'}>{b.code}</span>
+      <span className={b.status === 'failed' ? 'pill' : done ? 'pill' : 'pill accent'}>{b.code}</span>
       <span>
         {BOT_STATUS[b.status] ?? b.status}
         {b.error && <span className="error"> {b.error}</span>}
       </span>
-      {live ? (
+      {done ? (
+        <button className="link muted" onClick={() => dismissBot(b.id)}>
+          Dismiss
+        </button>
+      ) : (
         <button className="link danger" onClick={() => void leaveBot(b.id).catch(() => {})}>
           Make it leave
         </button>
-      ) : (
-        ['done', 'failed'].includes(b.status) && (
-          <button className="link muted" onClick={() => dismissBot(b.id)}>
-            Dismiss
-          </button>
-        )
       )}
     </li>
   )

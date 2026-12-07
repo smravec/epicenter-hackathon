@@ -24,13 +24,13 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   return (json.data ?? json) as T
 }
 
-export async function createBot(meetingUrl: string, botName: string): Promise<string> {
+export async function createBot(meetingUrl: string, botName: string, transcribe = true): Promise<string> {
   const data = await call<{ bot_id: string }>('POST', '/bots', {
     meeting_url: meetingUrl,
     bot_name: botName,
     recording_mode: 'audio_only',
-    transcription_enabled: true,
-    transcription_config: { provider: 'gladia' },
+    transcription_enabled: transcribe,
+    ...(transcribe ? { transcription_config: { provider: 'gladia' } } : {}),
   })
   return data.bot_id
 }
