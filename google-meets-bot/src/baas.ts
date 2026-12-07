@@ -24,10 +24,15 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   return (json.data ?? json) as T
 }
 
+// The bot's picture in the call: Memo the elephant (public/memo-avatar.png, served by GitHub).
+// Meeting BaaS needs a public HTTPS image URL; MEETINGBAAS_BOT_IMAGE overrides it.
+const BOT_IMAGE = process.env.MEETINGBAAS_BOT_IMAGE || 'https://raw.githubusercontent.com/smravec/epicenter-hackathon/main/public/memo-avatar.png'
+
 export async function createBot(meetingUrl: string, botName: string, transcribe = true): Promise<string> {
   const data = await call<{ bot_id: string }>('POST', '/bots', {
     meeting_url: meetingUrl,
     bot_name: botName,
+    bot_image: BOT_IMAGE,
     recording_mode: 'audio_only',
     transcription_enabled: transcribe,
     ...(transcribe ? { transcription_config: { provider: 'gladia' } } : {}),

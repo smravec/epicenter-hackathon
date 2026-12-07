@@ -434,7 +434,7 @@ const BOT_STATUS: Record<string, string> = {
   queued: 'Starting the bot…',
   pickup_delayed: 'Starting the bot (delayed)…',
   joining_call: 'Joining the call…',
-  in_waiting_room: 'Waiting to be let in: click Admit for "Epicenter Notetaker" in Meet',
+  in_waiting_room: 'Waiting to be let in: click Admit for "Memo" in Meet',
   in_call_not_recording: 'In the call',
   in_call_recording: 'In the call',
   recording_paused: 'In the call',
@@ -475,7 +475,7 @@ function MeetBotPanel() {
         <input type="url" placeholder="Paste a Google Meet link, e.g. https://meet.google.com/abc-defg-hij" value={url} onChange={(e) => setUrl(e.target.value)} />
         <button disabled={busy || !url.trim()}>{busy ? 'Sending…' : 'Send bot to call'}</button>
       </form>
-      <p className="muted small">A bot called “Epicenter Notetaker” asks to join the call. Admit it in Meet.</p>
+      <p className="muted small">A bot called “Memo” asks to join the call. Admit it in Meet.</p>
       {error && <p className="error">{error}</p>}
       {bots.length > 0 && (
         <ul className="bots">

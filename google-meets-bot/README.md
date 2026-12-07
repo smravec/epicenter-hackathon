@@ -1,6 +1,6 @@
 # google-meets-bot
 
-Paste a Google Meet link and a bot ("Epicenter Notetaker") joins the call, records it, and saves an English transcript when the call ends.
+Paste a Google Meet link and a bot ("Memo") joins the call, records it, and saves an English transcript when the call ends.
 
 The bot is run by [Meeting BaaS](https://meetingbaas.com), a hosted meeting-bot API, so it joins like a normal participant. This script sends the bot, shows its status, and downloads the transcript.
 

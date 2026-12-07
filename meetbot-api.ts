@@ -38,7 +38,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
     if (req.method === 'POST' && path === '') {
       const { url } = await readJson(req)
       if (typeof url !== 'string' || !MEET.test(url.trim())) return send(res, 400, { error: 'Paste a Google Meet link like https://meet.google.com/abc-defg-hij' })
-      return send(res, 200, { id: await createBot(url.trim(), 'Epicenter Notetaker', false) })
+      return send(res, 200, { id: await createBot(url.trim(), 'Memo', false) })
     }
     const m = path.match(/^\/([\w-]+)(\/leave)?$/)
     if (m && req.method === 'POST' && m[2]) {

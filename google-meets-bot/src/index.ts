@@ -5,7 +5,7 @@ import { Transcript } from './transcript.ts'
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    name: { type: 'string', default: 'Epicenter Notetaker' },
+    name: { type: 'string', default: 'Memo' },
     help: { type: 'boolean', short: 'h', default: false },
   },
 })
@@ -13,7 +13,7 @@ const { values, positionals } = parseArgs({
 const url = positionals[0]
 const code = url?.match(/meet\.google\.com\/([a-z]{3}-[a-z]{4}-[a-z]{3})/i)?.[1]
 if (values.help || !url || !code) {
-  console.log(`Usage: npm start -- <https://meet.google.com/abc-defg-hij> [--name "Epicenter Notetaker"]`)
+  console.log(`Usage: npm start -- <https://meet.google.com/abc-defg-hij> [--name "Memo"]`)
   process.exit(values.help ? 0 : 1)
 }
 
