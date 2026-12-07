@@ -1,16 +1,18 @@
 import { useState } from 'react'
-import { useStore } from '../store'
+import { SAMPLE_FILES, useStore } from '../store'
+import { useAnalysis } from '../analysis'
 import { parseTranscript } from '../lib/parse'
 import { Empty, PageHeader } from '../components'
 import type { Transcript } from '../types'
 
-const SAMPLES = ['call-1-weekly-sync.txt', 'call-2-risk-review.txt', 'call-3-go-no-go.txt']
+const SAMPLES = SAMPLE_FILES
 
 export default function Calls() {
   const { state, dispatch } = useStore()
   const [open, setOpen] = useState<string | null>(null)
   const [paste, setPaste] = useState('')
   const [error, setError] = useState('')
+  const [consent, setConsent] = useState(false)
 
   const add = (raw: string, fileName: string) => {
     const parsed = parseTranscript(raw, fileName)
@@ -19,7 +21,8 @@ export default function Calls() {
       return
     }
     setError('')
-    dispatch({ type: 'addTranscript', transcript: { ...parsed, id: crypto.randomUUID(), uploadedAt: Date.now() } })
+    const isSample = SAMPLES.includes(fileName)
+    dispatch({ type: 'addTranscript', transcript: { ...parsed, id: crypto.randomUUID(), uploadedAt: Date.now(), consent: isSample || consent } })
   }
 
   const onFiles = async (files: FileList | null) => {
@@ -51,8 +54,14 @@ export default function Calls() {
             Add pasted transcript
           </button>
         </div>
+        <label className="consent">
+          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+          <span>
+            The speakers in these calls agreed to them being analyzed. <span className="muted">Calls without consent are never sent to the AI.</span>
+          </span>
+        </label>
         <div className="samples">
-          <span className="muted">Demo calls:</span>
+          <span className="muted">Demo calls (AI-written):</span>
           {SAMPLES.map((s, i) => (
             <button key={s} className="ghost" disabled={loaded.has(s)} onClick={() => loadSample(s)}>
               {loaded.has(s) ? '✓ ' : '+ '}Call {i + 1}
@@ -61,6 +70,8 @@ export default function Calls() {
         </div>
         {error && <p className="error">{error}</p>}
       </section>
+
+      {state.transcripts.length > 0 && <AnalysisPanel />}
 
       {state.transcripts.length === 0 ? (
         <Empty>No calls yet. Upload a transcript or load the demo calls.</Empty>
@@ -71,6 +82,7 @@ export default function Calls() {
               <tr>
                 <th>Call</th>
                 <th>Speakers</th>
+                <th>Consent</th>
                 <th className="num">Your turns</th>
                 <th className="num">Weak spots</th>
                 <th className="num">Phrases used</th>
@@ -104,6 +116,12 @@ function CallRow({ t, open, onToggle }: { t: Transcript; open: boolean; onToggle
           <div className="muted small">{t.date || t.fileName}</div>
         </td>
         <td className="small">{speakers.join(', ')}</td>
+        <td onClick={(e) => e.stopPropagation()}>
+          <label className="consent-toggle" title="The speakers agreed to this call being analyzed">
+            <input type="checkbox" checked={!!t.consent} onChange={(e) => dispatch({ type: 'setConsent', id: t.id, consent: e.target.checked })} />
+            <span className="small">{t.consent ? 'yes' : 'no'}</span>
+          </label>
+        </td>
         <td className="num">{mine.length}</td>
         <td className="num">{weak.length || '—'}</td>
         <td className="num">{used.length ? <span className="pill good">{used.length}</span> : '—'}</td>
@@ -121,7 +139,7 @@ function CallRow({ t, open, onToggle }: { t: Transcript; open: boolean; onToggle
       </tr>
       {open && (
         <tr className="detail">
-          <td colSpan={6}>
+          <td colSpan={7}>
             <div className="transcript">
               {t.lines.map((l, i) => {
                 const isMe = l.speaker === state.learner
@@ -156,4 +174,83 @@ function highlight(text: string, weak: string[], good: string[]) {
       part
     )
   })
+}
+
+function AnalysisPanel() {
+  const { state } = useStore()
+  const { configured, run } = useAnalysis()
+  const [showRejected, setShowRejected] = useState(false)
+  const a = state.analysis
+  const found = state.phrases.filter((p) => p.source === 'ai').length
+
+  if (configured === false || a.status === 'unavailable') {
+    return (
+      <section className="panel analysis">
+        <p>
+          <strong>Built-in phrase finder.</strong>{' '}
+          <span className="muted">
+            AI analysis is off: set <code>ANTHROPIC_API_KEY</code> on the server (for local dev, in <code>.env.local</code>) and restart to find phrases with Claude.
+          </span>
+        </p>
+      </section>
+    )
+  }
+  if (configured === null) return null
+
+  return (
+    <section className="panel analysis">
+      <div className="analysis-row">
+        <p>
+          {a.status === 'running' ? (
+            <>
+              <span className="spinner" /> <strong>Analyzing your calls with Claude…</strong>
+            </>
+          ) : a.status === 'error' ? (
+            <>
+              <strong className="error-text">Analysis didn't finish.</strong> <span className="muted">{a.error}</span>
+            </>
+          ) : a.status === 'done' ? (
+            <>
+              <strong>AI analysis</strong>{' '}
+              <span className="muted">
+                · {found} phrase{found === 1 ? '' : 's'} from your calls{a.runAt && ` · ${new Date(a.runAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
+              </span>
+            </>
+          ) : (
+            <span className="muted">Waiting to analyze…</span>
+          )}
+        </p>
+        <button className="ghost" disabled={a.status === 'running'} onClick={run}>
+          {a.status === 'error' ? 'Retry' : 'Re-analyze'}
+        </button>
+      </div>
+      {a.domains.length > 0 && (
+        <p className="small">
+          <span className="muted">Your domains:</span> {a.domains.map((d) => <span key={d} className="pill">{d}</span>)}
+        </p>
+      )}
+      {a.skipped.length > 0 && (
+        <p className="small muted">
+          Not analyzed: {a.skipped.map((s) => `${s.title} (${s.reason})`).join('; ')}
+        </p>
+      )}
+      {a.rejected.length > 0 && (
+        <p className="small muted">
+          {a.rejected.length} suggestion{a.rejected.length === 1 ? '' : 's'} failed the evidence check and {a.rejected.length === 1 ? 'is' : 'are'} hidden.{' '}
+          <button className="link inline-link" onClick={() => setShowRejected(!showRejected)}>
+            {showRejected ? 'hide' : 'why?'}
+          </button>
+        </p>
+      )}
+      {showRejected && (
+        <ul className="small muted rejected-list">
+          {a.rejected.map((r, i) => (
+            <li key={i}>
+              “{r.phrase}”: {r.reason}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
 }

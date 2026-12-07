@@ -7,6 +7,7 @@ import Studying from './pages/Studying'
 import Learnt from './pages/Learnt'
 import Settings from './pages/Settings'
 import { PracticeProvider, usePractice } from './practice'
+import { AnalysisProvider } from './analysis'
 
 function Sidebar() {
   const { state, dispatch, speakers } = useStore()
@@ -75,6 +76,7 @@ function Sidebar() {
 export default function App() {
   return (
     <StoreProvider>
+      <AnalysisProvider>
       <HashRouter>
         <PracticeProvider>
         <div className="layout">
@@ -93,6 +95,7 @@ export default function App() {
         </div>
         </PracticeProvider>
       </HashRouter>
+      </AnalysisProvider>
     </StoreProvider>
   )
 }

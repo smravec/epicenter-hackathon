@@ -31,9 +31,31 @@ Sentences come from a Finnish/Russian/English bank in `src/lib/sentences.ts` (3 
 
 The repetition interval is a number plus a unit, minutes or hours. It defaults to 1 minute, growing ×2.5 after each correct answer (1 → 2.5 → 6.3 → 15.6 min, 5 correct = learnt) so the demo fits the evening. Due dates that land on a day off move to the next study day at session time (`src/lib/schedule.ts`).
 
+## AI transcript analysis
+
+Study lists come from Claude reading your calls, following the team's prompt (`server/prompt.ts`, copied verbatim from *Transcript analysis prompt — Speak It, Keep It*).
+
+1. **Input:** only calls marked as consented (Consent column on **Calls**, or the checkbox before uploading) in which the selected learner speaks. Turns get positional IDs (`t1`, `t2`, …), and phrases you already accepted, rejected or learnt are sent as `excluded_phrases`.
+2. **Model call:** `POST /api/analyze` (`server/analyze.ts`) calls `claude-opus-5-5` with structured output matching `shared/analysis-contract.ts`, high effort, a cached system prompt, and server-side refusal fallbacks. The key never reaches the browser.
+3. **Validation:** the browser checks every suggestion again: score bounds, evidence turns that exist and belong to the learner, exact quotes, timestamps, `observed_opportunities` = distinct cited turns, W ≤ 2 dropped, excluded phrase/sense dropped. Failed suggestions are hidden and listed under "why?" on **Calls**.
+4. **Ranking:** priority = 4D + 3.5F + 2.5W, sorted by priority, then W, D and phrase ID. **To review** shows the top 5 by default.
+5. **Merging:** a phrase/sense you already decided on keeps its status and learning history; pending suggestions the new run no longer returns disappear.
+
+The analysis re-runs on its own when calls, consent, learner or languages change. Without a key the app falls back to the rule-based finder (`src/lib/rules.ts`).
+
+To turn it on locally, put the key in `.env.local` (gitignored) and restart `npm run dev`:
+
+```bash
+echo "ANTHROPIC_API_KEY=sk-ant-..." > .env.local
+```
+
+On Vercel, set `ANTHROPIC_API_KEY` in the project's environment variables; `api/analyze.ts` serves the endpoint. `npm run check:analysis` runs the validation against the review cases from the prompt draft.
+
+Not decided yet (from the draft): the handoff's display thresholds (only the top-5 default is applied), and whether the improvement types, English explanations and input envelope are final contracts.
+
 ## Where to plug in the rest
 
-- `src/lib/rules.ts` — rule-based stand-in for the LLM phrase finder. Replace with an API call that returns the same shape.
+- `src/lib/rules.ts` — rule-based fallback when no API key is configured.
 - `src/lib/sentences.ts` — replace `promptFor` with an LLM call to get a fresh sentence in the user's domain each time.
 - `src/lib/parse.ts` — Read.ai transcript parser; accepts `Name  00:01:02` blocks, `Name (00:01:02): text`, `[00:01:02] Name: text`, and `Name: text`.
 - State lives in `localStorage` (`src/store.tsx`); no backend yet.

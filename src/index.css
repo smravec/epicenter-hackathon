@@ -258,3 +258,24 @@ button.mic.on .dot { animation: pulse 1s infinite; }
 .segmented button { background: transparent; border: none; color: var(--muted); padding: 6px 16px; border-radius: 7px; }
 .segmented button.on { background: white; color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
 label.stacked { display: flex; flex-direction: column; gap: 4px; }
+
+/* AI analysis */
+.consent { grid-column: 1 / -1; display: flex; gap: 8px; align-items: flex-start; font-size: 14px; cursor: pointer; }
+.consent input, .consent-toggle input { width: auto; margin-top: 3px; }
+.consent-toggle { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.analysis { padding: 14px 18px; display: flex; flex-direction: column; gap: 8px; }
+.analysis code { font-size: 13px; background: #f0eee9; padding: 1px 5px; border-radius: 4px; }
+.analysis-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.analysis .pill { margin-right: 4px; }
+.error-text { color: var(--danger); }
+.rejected-list { margin: 0; padding-left: 18px; }
+.spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--accent-soft); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -1px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.title-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.rewrite { display: flex; flex-direction: column; gap: 4px; background: #faf9f6; border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+.rewrite .tag { display: inline-block; width: 70px; font-size: 12px; color: var(--muted); }
+.why-link { align-self: flex-start; padding: 0; }
+.rationales { margin: 0; display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; }
+.rationales dt { color: var(--muted); }
+.rationales dd { margin: 0; }
+.show-all { align-self: center; }

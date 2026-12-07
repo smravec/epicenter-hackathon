@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useReducer, useState, type ReactNode } from 'react'
-import type { Phrase, Settings, State, Transcript } from './types'
+import type { AnalysisState, Phrase, Settings, State, Transcript } from './types'
+import { mergeAi, type AnalysisResult } from './lib/ai'
 import { detectUsage, manualPriority, reanalyze } from './lib/analyze'
 import { speakersOf } from './lib/parse'
 import { DEFAULT_SETTINGS, fitToSchedule, gaps } from './lib/schedule'
@@ -18,10 +19,17 @@ type Action =
   | { type: 'practiceClosed' }
   | { type: 'deletePhrase'; id: string }
   | { type: 'updateSettings'; settings: Partial<Settings> }
+  | { type: 'setConsent'; id: string; consent: boolean }
+  | { type: 'analysisStarted' }
+  | { type: 'analysisDone'; result: AnalysisResult; signature: string; skipped: AnalysisState['skipped'] }
+  | { type: 'analysisFailed'; error: string; unavailable?: boolean; skipped?: AnalysisState['skipped'] }
   | { type: 'reset' }
 
 const KEY = 'epicenter-tutor-v1'
-const empty: State = { settings: DEFAULT_SETTINGS, learner: '', transcripts: [], phrases: [] }
+const emptyAnalysis: AnalysisState = { status: 'idle', engine: 'rules', domains: [], rejected: [], skipped: [] }
+const empty: State = { settings: DEFAULT_SETTINGS, analysis: emptyAnalysis, learner: '', transcripts: [], phrases: [] }
+// The bundled demo calls are AI-written, so they need no speaker consent.
+export const SAMPLE_FILES = ['call-1-weekly-sync.txt', 'call-2-risk-review.txt', 'call-3-go-no-go.txt']
 
 function reducer(s: State, a: Action): State {
   const now = Date.now()
@@ -30,14 +38,14 @@ function reducer(s: State, a: Action): State {
       const transcripts = [...s.transcripts, a.transcript]
       const learner = s.learner || guessLearner(transcripts)
       const phrases = detectUsage(s.phrases, a.transcript, learner, now)
-      return { ...s, learner, transcripts, phrases: reanalyze(phrases, transcripts, learner, now) }
+      return { ...s, learner, transcripts, phrases: reanalyze(phrases, transcripts, learner, now, s.analysis.engine !== 'ai') }
     }
     case 'removeTranscript': {
       const transcripts = s.transcripts.filter((t) => t.id !== a.id)
-      return { ...s, transcripts, phrases: reanalyze(s.phrases, transcripts, s.learner, now) }
+      return { ...s, transcripts, phrases: reanalyze(s.phrases, transcripts, s.learner, now, s.analysis.engine !== 'ai') }
     }
     case 'setLearner':
-      return { ...s, learner: a.learner, phrases: reanalyze(s.phrases, s.transcripts, a.learner, now) }
+      return { ...s, learner: a.learner, phrases: reanalyze(s.phrases, s.transcripts, a.learner, now, s.analysis.engine !== 'ai') }
     case 'setStatus':
       return {
         ...s,
@@ -86,6 +94,29 @@ function reducer(s: State, a: Action): State {
       return { ...s, phrases: s.phrases.filter((p) => p.id !== a.id) }
     case 'updateSettings':
       return { ...s, settings: { ...s.settings, ...a.settings } }
+    case 'setConsent':
+      return { ...s, transcripts: s.transcripts.map((t) => (t.id === a.id ? { ...t, consent: a.consent } : t)) }
+    case 'analysisStarted':
+      return { ...s, analysis: { ...s.analysis, status: 'running', error: undefined } }
+    case 'analysisDone':
+      return {
+        ...s,
+        phrases: mergeAi(s.phrases, a.result.valid, s, now),
+        analysis: {
+          ...s.analysis,
+          status: 'done',
+          engine: 'ai',
+          signature: a.signature,
+          runAt: now,
+          model: a.result.model,
+          domains: a.result.domains,
+          rejected: a.result.rejected,
+          skipped: a.skipped,
+          error: undefined,
+        },
+      }
+    case 'analysisFailed':
+      return { ...s, analysis: { ...s.analysis, status: a.unavailable ? 'unavailable' : 'error', error: a.error, skipped: a.skipped ?? s.analysis.skipped } }
     case 'practiceClosed':
       return { ...s, practiceClosedAt: now }
     case 'reset':
@@ -116,7 +147,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const settings = { ...DEFAULT_SETTINGS, ...saved.settings }
       // Older saves could hold a 'day' unit; only minutes and hours exist now.
       if (!['min', 'hour'].includes(settings.unit)) settings.unit = 'hour'
-      return { ...saved, settings }
+      const analysis = { ...emptyAnalysis, ...saved.analysis }
+      if (analysis.status === 'running') analysis.status = 'idle' // a reload interrupted it
+      const transcripts = saved.transcripts.map((t) => (t.consent === undefined && SAMPLE_FILES.includes(t.fileName) ? { ...t, consent: true } : t))
+      return { ...saved, settings, analysis, transcripts }
     } catch {
       return empty
     }

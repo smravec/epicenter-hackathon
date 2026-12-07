@@ -123,6 +123,15 @@ function split(s: string): [string, string, string] {
 /** A sentence for this phrase in the learner's mother tongue, never the same one twice in a row. */
 export function promptFor(p: Phrase, native: NativeLanguage): Prompt {
   const bank = (p.ruleId && BANK[p.ruleId]) || []
+  if (p.ai) {
+    // AI-found phrase: ask for it by its meaning in the mother tongue; the model
+    // answer is the improved sentence from the learner's own call.
+    const [before, after] = OWN_SENTENCE[native]
+    const s = p.ai.improvedSentence
+    const i = s.toLowerCase().indexOf(p.text.toLowerCase())
+    const english: Prompt['english'] = i >= 0 ? [s.slice(0, i), s.slice(i, i + p.text.length), s.slice(i + p.text.length)] : null
+    return { index: -1, native: [before, p.ai.nativeMeaning || p.text, after], english }
+  }
   if (bank.length === 0) {
     const [before, after] = OWN_SENTENCE[native]
     return { index: -1, native: [before, p.text, after], english: null }
