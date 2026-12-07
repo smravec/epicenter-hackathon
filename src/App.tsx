@@ -39,13 +39,9 @@ function Sidebar() {
 
   return (
     <aside className="sidebar">
-      <Link to="/" className="brand" aria-label="Speak It, Keep It: home">
+      <Link to="/" className="brand" aria-label="Memo: home">
         <Memo mood="welcoming" size={64} title="Memo" />
-        <span className="brand-name">
-          Speak It,
-          <br />
-          Keep It
-        </span>
+        <span className="brand-name">Memo</span>
       </Link>
       <nav aria-label="Main">
         {link(nav[0])}

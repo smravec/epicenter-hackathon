@@ -1,4 +1,4 @@
-// Memo, the Speak It, Keep It mascot: an original lavender elephant drawn in SVG.
+// Memo, the app's mascot and name: an original lavender elephant drawn in SVG.
 // One body, seven moods; accessories and expressions change, the character doesn't.
 import { useId } from 'react'
 

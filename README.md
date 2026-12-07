@@ -1,4 +1,4 @@
-# epicenter-hackathon — Callback
+# epicenter-hackathon — Memo
 
 A foreign-language tutor that finds better phrases in your real calls and drills them until you use them.
 
