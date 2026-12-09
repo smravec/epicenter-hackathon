@@ -232,6 +232,8 @@ function SkipMissing({ onSkip }: { onSkip: () => void }) {
 // listen to the model sentence and repeat it. A right answer gets five stars and moves on
 // by itself; after the third miss the sentence is played once more and the session moves on.
 type Step = 'recall' | 'hint' | 'listen'
+/** How long a right answer stays on screen before the next expression (Next skips the wait). */
+const PASS_MS = 6000
 const STEPS: Step[] = ['recall', 'hint', 'listen']
 type Finish = (solved: boolean, first: { graded: Graded; said: string }, exercise: ExerciseType, sentence?: number) => void
 
@@ -335,8 +337,15 @@ function Card({
       then?.()
     })
   }
-  const finish = useRef(onFinish)
-  finish.current = onFinish
+  // Calls onFinish once, whether from the timer or the Next button.
+  const onFinishRef = useRef(onFinish)
+  onFinishRef.current = onFinish
+  const finished = useRef(false)
+  const finish = useRef<Finish>((...args) => {
+    if (finished.current) return
+    finished.current = true
+    onFinishRef.current(...args)
+  })
 
   // Each answer is judged once: right moves on with five stars, wrong goes to the next step.
   useEffect(() => {
@@ -361,7 +370,7 @@ function Card({
   useEffect(() => {
     if (!result || !first) return
     if (result === 'pass') {
-      const t = setTimeout(() => finish.current(true, first, exerciseType, sentence), 2500)
+      const t = setTimeout(() => finish.current(true, first, exerciseType, sentence), PASS_MS)
       return () => clearTimeout(t)
     }
     let t: ReturnType<typeof setTimeout> | undefined
@@ -548,6 +557,13 @@ function Card({
             <Icon name="check" size={15} /> Mark as learnt
           </button>
         </div>
+        {result === 'pass' && first && (
+          <div className="primary-actions">
+            <button autoFocus className="next-timed" style={{ animationDuration: `${PASS_MS}ms` }} onClick={() => finish.current(true, first, exerciseType, sentence)}>
+              Next <Icon name="arrow" size={18} />
+            </button>
+          </div>
+        )}
         {!result && (
           <div className="primary-actions">
             <button

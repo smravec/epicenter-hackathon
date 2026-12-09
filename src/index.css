@@ -904,3 +904,8 @@ button.mic.on .ring.r2 { animation-delay: 0.8s; }
 /* Right answer: the English sentence with the expression highlighted. */
 .step-box.pass .pass-line { color: var(--navy); font-size: 19px; }
 .step-box.pass .pass-line .target { background: #fff2b3; color: #3d2a05; padding: 1px 6px; border-radius: 6px; text-decoration: none; }
+
+/* Next after a right answer fills up while the card waits, then moves on by itself. */
+button.next-timed { position: relative; overflow: hidden; isolation: isolate; }
+button.next-timed::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgba(255, 255, 255, 0.28); transform-origin: left; transform: scaleX(0); animation: next-fill linear forwards; animation-duration: inherit; }
+@keyframes next-fill { to { transform: scaleX(1); } }
