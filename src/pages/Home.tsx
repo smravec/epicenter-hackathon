@@ -332,10 +332,6 @@ function UseItCard({ className = '' }: { className?: string }) {
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <Memo mood="celebrating" size={96} className="corner" />
-      <p className="eyebrow">
-        <span className="use-badge">🎯 Meeting challenge</span>
-      </p>
       <div className="use-viewport">
         <div className="use-track-slides" style={{ transform: `translateX(-${i * 100}%)` }}>
           {slides.map((x, k) => (

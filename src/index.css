@@ -826,3 +826,15 @@ button.mic.on .ring.r2 { animation-delay: 0.8s; }
 .add-bar-cta { font-weight: 700; color: var(--indigo); white-space: nowrap; }
 .calls-count { margin: 0 0 10px 4px; }
 @media (max-width: 600px) { .add-bar-cta { display: none; } }
+
+/* Meeting challenge, compact: no badge or elephant, so the calendar fits on screen below it */
+.use-it { padding: 16px 18px; gap: 10px; }
+.use-it .use-slide { gap: 8px; }
+.use-it .use-phrase-box { padding: 16px 16px 12px; }
+.use-it .use-phrase-box .use-phrase { margin-top: 6px; font-size: 30px; }
+.use-it .use-cheer { font-size: 14px; line-height: 1.35; }
+.use-it-inline { padding-right: 18px !important; }
+.use-it-inline .use-phrase-box .use-phrase { font-size: 40px; }
+.home-side { gap: 18px; }
+.use-it .use-xp { top: auto; bottom: 10px; right: 10px; }
+.use-it .use-instead { padding-right: 60px; }
