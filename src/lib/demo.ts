@@ -10,6 +10,10 @@ import { sampleActivity } from './activity'
 
 export const DEMO_SAID = '(demo history)'
 
+/** The sample phrase the demo learns first and puts up as the meeting challenge on Home. */
+export const CHALLENGE_PHRASE = 'my take is that'
+const isChallenge = (p: Phrase) => p.text.trim().toLowerCase() === CHALLENGE_PHRASE
+
 // One answer pattern per phrase, best phrase first: ✓ right, ✗ missed one word.
 const PATTERNS = ['✓✓✓✓✓✓✓', '✓✓✓✓✓✓✓', '✓✗✓✓✓✓✓✓', '✓✓✓✓', '✓✗✓✓', '✓✓✓', '✓✓✗', '✗✓✓', '✓✓', '✗✓', '✓✗', '✗✗✓', '✓']
 
@@ -35,7 +39,11 @@ function replay(model: State['model'], picked: Phrase[], start: number[], dayMs:
 export function seedPractice(s: State, now: number): State {
   setClock(s.settings)
   const dayMs = s.settings.firstInterval * UNIT_MS[s.settings.unit] // one model day, as in setClock
-  const picked = s.phrases.filter((p) => p.status === 'new').sort(byPriority).slice(0, PATTERNS.length)
+  // The challenge phrase goes first, so it gets a fully learnt history.
+  const picked = s.phrases
+    .filter((p) => p.status === 'new')
+    .sort((a, b) => Number(isChallenge(b)) - Number(isChallenge(a)) || byPriority(a, b))
+    .slice(0, PATTERNS.length)
   // Place each history so it ends LAG half-lives before now. Phrases share words, so
   // replay the whole history a few times and nudge each start until the timing fits.
   const start = picked.map(() => now)

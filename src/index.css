@@ -708,3 +708,12 @@ button.mic.on .ring.r2 { animation-delay: 0.8s; }
 .use-track { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
 .use-track span { height: 9px; border-radius: 99px; background: #e6e1fa; }
 .use-track span.on { background: linear-gradient(90deg, var(--indigo), #9b8cf5); }
+
+/* Meeting challenge: the phrase, big and bright */
+.use-it .use-phrase-box { background: linear-gradient(135deg, #6259c9 0%, #8b5cf6 55%, #ec6aa8 100%); border: none; border-radius: 20px; padding: 22px 20px 18px; box-shadow: 0 14px 32px rgba(120, 80, 220, 0.38); animation: pop-in 0.35s ease-out, glow 2.6s ease-in-out 0.4s infinite; }
+.use-it .use-phrase-box .use-phrase { color: #fff; font-family: var(--font-head); font-size: 32px; font-weight: 800; line-height: 1.12; letter-spacing: -0.02em; padding-right: 0; margin-top: 10px; text-shadow: 0 2px 10px rgba(40, 20, 120, 0.3); }
+.use-instead { margin: 8px 0 0; color: rgba(255, 255, 255, 0.82); font-size: 13px; }
+.use-instead s { text-decoration-color: rgba(255, 255, 255, 0.7); }
+.use-it .use-xp { background: #ffd34d; color: #6b3d00; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15); }
+@keyframes glow { 0%, 100% { box-shadow: 0 14px 32px rgba(120, 80, 220, 0.38); } 50% { box-shadow: 0 16px 44px rgba(236, 106, 168, 0.5); } }
+@media (prefers-reduced-motion: reduce) { .use-it .use-phrase-box { animation: none; } }

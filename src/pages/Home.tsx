@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { loadSampleData } from '../lib/samples'
 import { activityByDay, dayKey } from '../lib/activity'
+import { CHALLENGE_PHRASE } from '../lib/demo'
 import { useNow, useStore } from '../store'
 import { usePractice } from '../practice'
 import { callStats, journey, kindOf, latestCall, originalOf, priorityLevel } from '../lib/journey'
@@ -286,7 +287,7 @@ function UseItCard() {
   const learnt = state.phrases.filter((p) => p.status === 'learnt')
   const used = learnt.filter((p) => p.learntVia === 'call' || p.usedIn.length > 0)
   // Multi-word expressions not yet heard in a real meeting come first; single words last.
-  const rank = (p: (typeof learnt)[number]) => (p.usedIn.length ? 2 : 0) + (p.text.trim().includes(' ') ? 0 : 1)
+  const rank = (p: (typeof learnt)[number]) => (p.text.trim().toLowerCase() === CHALLENGE_PHRASE ? -1 : 0) + (p.usedIn.length ? 2 : 0) + (p.text.trim().includes(' ') ? 0 : 1)
   const pool = [...learnt].sort((a, b) => rank(a) - rank(b))
   const [i, setI] = useState(0)
   if (pool.length === 0)
@@ -311,7 +312,7 @@ function UseItCard() {
       <div className="use-phrase-box" key={p.id}>
         <p className="use-phrase">“{p.text}”</p>
         {orig && (
-          <p className="muted small">
+          <p className="use-instead">
             instead of <s>{orig}</s>
           </p>
         )}
