@@ -454,15 +454,16 @@ export default function Landing() {
 
       <section className="landing-hero">
         <div className="landing-copy">
-          <p className="landing-eyebrow">English for the meetings you already have</p>
+          <p className="landing-eyebrow">A study plan that actually listens to you</p>
           <h1>
-            Find your words.
+            Turn words you know
             <br />
-            Make them yours.
+            into words you use.
           </h1>
           <p className="landing-sub">
-            BetterSaid listens to your calls, finds the phrases that would make you sound sharper, and brings each one back
-            in a new sentence just before you'd forget it, until it comes out on its own.
+            BetterSaid listens to your real meetings, spots where a sharper phrase would fit, and builds your study plan
+            from your own speech. A few minutes of practice a day turns passive vocabulary into words that come out on
+            their own.
           </p>
           <Link to="/home" className="landing-cta">
             Try it <Icon name="arrow" size={20} />

@@ -20,7 +20,7 @@
 }
 .landing-copy { display: flex; flex-direction: column; align-items: flex-start; gap: clamp(14px, 2.4vh, 22px); animation: rise 0.7s var(--ease) both; }
 .landing-eyebrow { font-weight: 600; font-size: 15px; color: var(--indigo-deep); background: var(--lavender-bg); padding: 6px 14px; border-radius: 99px; }
-.landing-copy h1 { font-size: clamp(40px, min(5.4vw, 8.5vh), 76px); line-height: 1.02; letter-spacing: -0.035em; }
+.landing-copy h1 { font-size: clamp(30px, min(4vw, 7vh), 58px); line-height: 1.02; letter-spacing: -0.035em; }
 .landing-sub { font-size: clamp(16px, min(1.5vw, 2.6vh), 20px); line-height: 1.55; color: #3d4766; max-width: 500px; }
 .landing-cta {
   display: inline-flex; align-items: center; gap: 10px; margin-top: 6px;
