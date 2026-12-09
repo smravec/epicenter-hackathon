@@ -125,6 +125,8 @@ export interface State {
   translations?: Record<string, Translation>
   /** When the learner finished the questionnaire behind Try it. */
   onboardedAt?: number
+  /** Sample answers per past day (YYYY-MM-DD), set with the sample data so the activity calendar isn't empty. */
+  demoActivity?: Record<string, number>
   /** Where meetings come from: Google Calendar, note-takers, an API key. Demo only: no real sign-in happens yet. */
   connections?: Connection[]
 }

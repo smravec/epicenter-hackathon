@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { loadSampleData } from '../lib/samples'
+import { activityByDay, dayKey } from '../lib/activity'
 import { useNow, useStore } from '../store'
 import { usePractice } from '../practice'
-import { planSession } from '../lib/session'
-import { callStats, journey, kindOf, latestCall, minutesFor, originalOf, priorityLevel } from '../lib/journey'
-import { relTime } from '../components'
+import { callStats, journey, kindOf, latestCall, originalOf, priorityLevel } from '../lib/journey'
 import Memo from '../Memo'
 import { Icon, type IconName } from '../icons'
 
@@ -19,7 +18,6 @@ export default function Home() {
   const { open, openWith } = usePractice()
   const now = useNow()
   const j = journey(state)
-  const plan = planSession(state.phrases, now, state.settings)
   const opportunities = j.fresh.slice(0, 3)
 
   return (
@@ -96,7 +94,7 @@ export default function Home() {
       </div>
 
       <aside className="home-side">
-        <NextUp plan={plan} now={now} onStart={open} />
+        <ActivityCard now={now} />
         <MeetingsCard />
         <Achievement />
         <UseItCard />
@@ -132,47 +130,74 @@ export function JourneyCards() {
   )
 }
 
-function NextUp({ plan, now, onStart }: { plan: ReturnType<typeof planSession>; now: number; onStart: () => void }) {
-  const n = plan.session.length
-  if (n === 0 && plan.later.length === 0)
-    return (
-      <section className="side-card next-up">
-        <p className="eyebrow muted">Next up</p>
-        <h3>Nothing to practise yet</h3>
-        <p className="muted">Add a meeting and Memo will line up your first expressions.</p>
-        <Link to="/meetings" className="btn-block">
-          <Icon name="video" size={20} /> Add a meeting
-        </Link>
-      </section>
-    )
-  if (n === 0)
-    return (
-      <section className="side-card next-up">
-        <Memo mood="reminding" size={96} className="corner" />
-        <p className="eyebrow muted">Next up</p>
-        <h3>All caught up</h3>
-        <p className="muted">Next repetition {relTime(plan.later[0].nextDue ?? now, now)}.</p>
-        <button className="btn-block" onClick={onStart}>
-          <Icon name="mic" size={20} /> Practise ahead
-        </button>
-      </section>
-    )
+/** How actively you study: the last five weeks, each day's circle bigger and brighter the more you practised. */
+function ActivityCard({ now }: { now: number }) {
+  const { state } = useStore()
+  const byDay = activityByDay(state)
+  const today = new Date(now)
+  const y = today.getFullYear()
+  const m = today.getMonth()
+  // Five whole weeks, Monday first, ending with this week.
+  const weekday = (today.getDay() + 6) % 7
+  const first = new Date(y, m, today.getDate() - weekday - 28)
+  const cells = Array.from({ length: 35 }, (_, i) => new Date(first.getFullYear(), first.getMonth(), first.getDate() + i))
+  const max = Math.max(8, ...byDay.values())
+  const count = (d: Date) => byDay.get(dayKey(d.getTime())) ?? 0
+  const past = cells.filter((d) => d <= today)
+  const studied = past.filter((d) => count(d) > 0).length
+  const answers = past.reduce((a, d) => a + count(d), 0)
+  const fmt = (d: Date) => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  // Streak: days in a row with practice, ending today (or yesterday, if today hasn't started yet).
+  let streak = 0
+  for (let i = byDay.get(dayKey(now)) ? 0 : 1; ; i++) {
+    if (!byDay.get(dayKey(new Date(y, m, today.getDate() - i).getTime()))) break
+    streak++
+  }
   return (
-    <section className="side-card next-up">
-      <Memo mood="encouraging" size={96} className="corner" />
-      <p className="eyebrow muted">Next up</p>
-      <h3>Let’s make it stick</h3>
-      <p className="muted">
-        {n} expression{n === 1 ? '' : 's'} · about {minutesFor(n)} minute{minutesFor(n) === 1 ? '' : 's'}
-      </p>
-      <ol className="dots" aria-label={`${n} expressions in the next session`}>
-        {plan.session.slice(0, 8).map((p, i) => (
-          <li key={p.id} className={i === 0 ? 'on' : ''} title={p.text} />
+    <section className="side-card activity">
+      <div className="activity-head">
+        <div>
+          <p className="eyebrow muted">Your practice</p>
+          <h3>Last 5 weeks</h3>
+          <p className="muted small">
+            {fmt(cells[0])} – {fmt(cells[34])}
+          </p>
+        </div>
+        {streak > 1 && (
+          <span className="streak" title={`${streak} days in a row`}>
+            🔥 {streak}-day streak
+          </span>
+        )}
+      </div>
+      <div className="cal" role="grid" aria-label="Practice per day this month">
+        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
+          <span key={`h${i}`} className="cal-h" aria-hidden="true">
+            {d}
+          </span>
         ))}
-      </ol>
-      <button className="btn-block" onClick={onStart}>
-        <Icon name="mic" size={20} /> Continue practice
-      </button>
+        {cells.map((d) => {
+          const n = count(d)
+          const future = d > today
+          const isToday = dayKey(d.getTime()) === dayKey(now)
+          const t = Math.min(1, n / max)
+          const size = n ? 12 + 18 * Math.sqrt(t) : 6
+          const label = `${fmt(d)}: ${n ? `${n} answer${n === 1 ? '' : 's'}` : future ? 'not yet' : 'no practice'}`
+          return (
+            <span key={d.getTime()} className={`cal-day${isToday ? ' today' : ''}${future ? ' future' : ''}`} title={label} aria-label={label} role="gridcell">
+              <span className="cal-dot" style={{ width: size, height: size, opacity: n ? 0.35 + 0.65 * t : 1 }} data-on={n > 0 || undefined} />
+            </span>
+          )
+        })}
+      </div>
+      <p className="muted small">
+        {studied ? (
+          <>
+            Practised on <strong>{studied}</strong> day{studied === 1 ? '' : 's'} · {answers} answers
+          </>
+        ) : (
+          'No practice yet. Your first session will light up today.'
+        )}
+      </p>
     </section>
   )
 }

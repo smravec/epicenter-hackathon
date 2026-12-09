@@ -6,6 +6,7 @@ import { byPriority } from './session'
 import { exerciseFor, gradeAnswer, isLearnt, nextDue, record, setClock } from './model'
 import { UNIT_MS, fitToSchedule } from './schedule'
 import type { Phrase, State } from '../types'
+import { sampleActivity } from './activity'
 
 export const DEMO_SAID = '(demo history)'
 
@@ -50,6 +51,7 @@ export function seedPractice(s: State, now: number): State {
 
   return {
     ...s,
+    demoActivity: sampleActivity(now, s.settings.days),
     model,
     phrases: s.phrases.map((p) => {
       const a = attempts.get(p.id)
