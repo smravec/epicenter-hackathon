@@ -5,7 +5,7 @@ import { usePractice } from '../practice'
 import { Empty, Evidence, PageHeader, PriorityMeter, Quote, relTime } from '../components'
 import { formatGap, isStudyDay, nextPopup } from '../lib/schedule'
 import { MAX_NEW, planSession } from '../lib/session'
-import { memory } from '../lib/model'
+import { memory, learnProgress } from '../lib/model'
 import type { Phrase } from '../types'
 import { JourneyCards } from './Home'
 import { Icon } from '../icons'
@@ -169,25 +169,24 @@ function Row({ p, now }: { p: Phrase; now: number }) {
   const [open, setOpen] = useState(false)
   const isNew = p.status === 'new'
   const isDue = !isNew && (p.nextDue ?? 0) <= now
-  const goal = state.settings.steps
   const mem = isNew ? null : memory(state.model, p.text, now)
   const right = p.attempts.filter((a) => a.correct).length
+  // Only a learnt phrase shows 100%; one still in study tops out at 99%.
+  const pct = isNew ? 0 : Math.min(99, Math.round(learnProgress(state.model, p.text, state.settings) * 100))
 
   return (
     <li className="study-row">
       <div className="row-main">
-        {isNew ? (
-          <PriorityMeter p={p.priority} compact />
-        ) : (
-          <div className="ladder" title={`${Math.min(p.stage, goal)} right in a row of ${goal}`}>
-            {Array.from({ length: goal }, (_, i) => (
-              <span key={i} className={i < p.stage ? 'on' : ''} />
-            ))}
-          </div>
-        )}
+        {isNew ? <PriorityMeter p={p.priority} compact /> : <span className="row-spacer" aria-hidden="true" />}
         <div className="grow">
           <div className="title-row">
             <strong>{p.text}</strong>
+            <span className={`phrase-progress${pct >= 100 ? ' done' : ''}`} title={`${pct}% of the way to learnt`} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${p.text}: ${pct}% learnt`}>
+              <span className="track">
+                <span className="fill" style={{ width: `${Math.max(pct, isNew ? 0 : 4)}%` }} />
+              </span>
+              <span className="pct">{pct}%</span>
+            </span>
             {p.ai && <span className="pill">{TYPE_LABEL_LOWER[p.ai.improvementType] ?? p.ai.improvementType}</span>}
             {p.source === 'manual' && <span className="pill">added by hand</span>}
           </div>

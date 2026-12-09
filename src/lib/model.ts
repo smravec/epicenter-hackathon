@@ -66,6 +66,18 @@ export function isLearnt(model: ModelState, phrase: string, s: Settings) {
     .every((w) => model.words[w] && halfLife(model.hlr, w, model.words[w]) >= target)
 }
 
+/**
+ * How far a phrase is on the way to learnt, 0…1: the weakest word's half-life on a log scale,
+ * from where a new phrase starts to the half-life isLearnt asks for.
+ */
+export function learnProgress(model: ModelState, phrase: string, s: Settings) {
+  const start = PRIOR.bias + PRIOR.right + PRIOR.wrong // log2 half-life before any right answer
+  const target = PRIOR.bias + PRIOR.right * Math.sqrt(1 + s.steps) + PRIOR.wrong
+  const words = item(phrase).text.split(' ')
+  const each = words.map((w) => (model.words[w] ? (Math.log2(halfLife(model.hlr, w, model.words[w])) - start) / (target - start) : 0))
+  return Math.min(1, Math.max(0, Math.min(...each)))
+}
+
 /** Half-life (ms) after 0, 1, … steps−1 clean right answers under the starting weights: the expected ladder for a new phrase. */
 export function expectedGaps(s: Settings): number[] {
   const dayMs = s.firstInterval * UNIT_MS[s.unit]

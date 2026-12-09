@@ -605,3 +605,11 @@ button.mic.on .ring.r2 { animation-delay: 0.8s; }
 .use-it h3 { padding-right: 84px; line-height: 1.25; }
 .use-phrase { font-family: var(--font-head); font-size: 22px; font-weight: 800; color: var(--indigo-deep); line-height: 1.25; margin: 4px 0 2px; animation: rise 0.4s var(--ease) both; }
 .use-next { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 4px 0 !important; margin-top: 2px; }
+
+/* Vocabulary: progress toward learnt, right next to each phrase */
+.study-row .row-spacer { width: 38px; flex-shrink: 0; }
+.phrase-progress { display: inline-flex; align-items: center; gap: 7px; }
+.phrase-progress .track { width: 96px; height: 8px; border-radius: 99px; background: var(--lavender-bg); overflow: hidden; }
+.phrase-progress .fill { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #8c84e6, var(--indigo)); transition: width 0.5s var(--ease); }
+.phrase-progress.done .fill { background: linear-gradient(90deg, #5ec2ae, #2a8f80); }
+.phrase-progress .pct { font-size: 12px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 30px; }

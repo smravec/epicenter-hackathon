@@ -24,6 +24,8 @@ The built-in practice sentences exist in Finnish and Russian. With any other mot
 
 ## Dashboard pages
 
+On **Vocabulary**, each expression has a progress bar right after it: how far it is toward learnt (the weakest word's memory half-life on a log scale, from a new phrase to the learnt threshold; `learnProgress` in `src/lib/model.ts`). New phrases show 0%, and a phrase still in study tops out at 99%.
+
 A new dashboard fills itself with the 12 sample meetings and a simulated practice history (`src/lib/samples.ts`, `src/lib/demo.ts`), so several phrases are already learnt. If the name given in the questionnaire isn't a speaker in the samples, each sample call tracks the demo's main speaker instead. **Reset demo data** starts again from fresh sample data. The lower right card on Home suggests a learnt phrase to use in the next meeting (multi-word expressions not yet used in a meeting first), with **Another phrase** to cycle.
 
 | Page | What it shows |
