@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useNow, useStore } from '../store'
-import { Empty, PageHeader, PriorityMeter, Quote, relTime } from '../components'
+import { ConfirmDialog, Empty, PageHeader, PriorityMeter, Quote, relTime } from '../components'
 import { applyFix, sentenceWith } from '../lib/improvements'
 import { formatGap } from '../lib/schedule'
 import { MAX_NEW, planSession } from '../lib/session'
@@ -102,7 +102,7 @@ export default function Study() {
       {removed.length > 0 && (
         <section className="rejected">
           <button className="link" onClick={() => setShowRemoved(!showRemoved)}>
-            {showRemoved ? 'Hide' : 'Show'} {removed.length} set aside
+            {showRemoved ? 'Hide' : 'Show'} {removed.length} removed from study plan
           </button>
           {showRemoved && (
             <ul className="list">
@@ -147,6 +147,7 @@ function Group({ title, hint, items, now, empty, footer }: { title: string; hint
 function Row({ p, now }: { p: Phrase; now: number }) {
   const { state, dispatch } = useStore()
   const [open, setOpen] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const isNew = p.status === 'new'
   const isDue = !isNew && (p.nextDue ?? 0) <= now
   const mem = isNew ? null : memory(state.model, p.text, now)
@@ -203,10 +204,29 @@ function Row({ p, now }: { p: Phrase; now: number }) {
         ) : (
           <span />
         )}
-        <button className="link danger" onClick={() => dispatch({ type: 'setStatus', id: p.id, status: 'rejected' })} title="Take this expression out of your study list">
-          Not for me
+        <button className="link danger remove-btn" onClick={() => setConfirming(true)}>
+          <Icon name="trash" size={16} /> Remove from study plan
         </button>
       </div>
+      {confirming && (
+        <ConfirmDialog
+          title="Remove from your study plan?"
+          body={
+            <>
+              <p>
+                “<strong>{p.text}</strong>” won’t come up in practice any more.
+              </p>
+              <p className="small">You can bring it back from “Removed from study plan” at the bottom of this page.</p>
+            </>
+          }
+          confirm="Remove"
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => {
+            setConfirming(false)
+            dispatch({ type: 'setStatus', id: p.id, status: 'rejected' })
+          }}
+        />
+      )}
       {open && <Details p={p} />}
     </li>
   )

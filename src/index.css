@@ -638,3 +638,16 @@ button.mic.on .ring.r2 { animation-delay: 0.8s; }
 /* Vocabulary: the expression in the mother tongue, next to it */
 .phrase-native { color: var(--muted); font-weight: 500; }
 .phrase-native::before { content: '·'; margin-right: 8px; color: var(--line); }
+
+/* Vocabulary: remove from study plan, with a confirmation pop-up */
+.remove-btn { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.confirm-overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: rgba(25, 43, 73, 0.45); backdrop-filter: blur(3px); animation: fade 0.2s both; }
+.confirm { width: min(100%, 420px); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 26px 26px 22px; border-radius: 22px; background: #fff; box-shadow: var(--shadow-lg); animation: pop 0.25s var(--ease) both; }
+.confirm h2 { font-size: 20px; }
+.confirm .muted p { margin: 0 0 6px; }
+.confirm .muted strong { color: var(--navy); }
+.confirm-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #fdecec; color: var(--danger); }
+.confirm-actions { display: flex; gap: 10px; margin-top: 8px; width: 100%; }
+.confirm-actions button { flex: 1; justify-content: center; }
+.danger-btn { background: var(--danger); border-color: var(--danger); color: #fff; }
+.danger-btn:hover { filter: brightness(0.95); background: var(--danger) !important; }

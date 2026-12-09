@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { Icon } from './icons'
 import type { Occurrence, Priority, Transcript } from './types'
 import { LANGUAGES, languageLabel } from './lib/languages'
 
@@ -99,5 +101,34 @@ export function LanguageSelect({ value, onChange, id, className = 'auto' }: { va
         </option>
       ))}
     </select>
+  )
+}
+
+/** A small confirmation pop-up: Escape or the backdrop cancels. */
+export function ConfirmDialog({ title, body, confirm, onConfirm, onCancel }: { title: string; body: ReactNode; confirm: string; onConfirm: () => void; onCancel: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onCancel()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onCancel])
+  return createPortal(
+    <div className="confirm-overlay" onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
+      <div className="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+        <span className="confirm-icon" aria-hidden="true">
+          <Icon name="trash" size={22} />
+        </span>
+        <h2 id="confirm-title">{title}</h2>
+        <div className="muted">{body}</div>
+        <div className="confirm-actions">
+          <button className="ghost" onClick={onCancel} autoFocus>
+            Cancel
+          </button>
+          <button className="danger-btn" onClick={onConfirm}>
+            {confirm}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
   )
 }
