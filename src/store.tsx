@@ -17,7 +17,7 @@ type Action =
   | { type: 'setLearner'; learner: string }
   | { type: 'setCallSpeaker'; id: string; speaker: string }
   | { type: 'setStatus'; id: string; status: Phrase['status'] }
-  | { type: 'addManual'; text: string; note: string }
+  | { type: 'addManual'; text: string; note?: string; translation?: string; examples?: { english: string; native: string }[] }
   | { type: 'review'; id: string; graded: Graded; exercise: ExerciseType; firstTry: boolean; said?: string; sentence?: number }
   | { type: 'practiceClosed' }
   | { type: 'seedPractice' }
@@ -77,7 +77,7 @@ function reducer(s: State, a: Action): State {
       const p: Phrase = {
         id: crypto.randomUUID(),
         text: a.text.trim(),
-        why: a.note.trim() || undefined,
+        why: a.note?.trim() || undefined,
         source: 'manual',
         status: 'new',
         priority: manualPriority(a.text, s.transcripts),
@@ -87,6 +87,8 @@ function reducer(s: State, a: Action): State {
         stage: 0,
         attempts: [],
         usedIn: [],
+        native: a.translation ? { [s.settings.native]: a.translation } : undefined,
+        examples: a.examples?.length ? a.examples : undefined,
       }
       return { ...s, phrases: [...s.phrases, p] }
     }

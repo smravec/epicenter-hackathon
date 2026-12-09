@@ -79,6 +79,7 @@ export interface Phrase {
   usedIn: { transcriptId: string; time: string; quote: string }[]
   edited?: { from: string } // the English phrase was changed by hand (from = the found wording)
   native?: Partial<Record<NativeLanguage, string>> // the phrase in the mother tongue, set by hand
+  examples?: { english: string; native: string }[] // examples of use, from the lookup when added by hand
 }
 
 export type IntervalUnit = 'min' | 'hour'

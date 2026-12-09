@@ -5,6 +5,7 @@ import { ConfirmDialog, Empty, PageHeader, Quote, relTime } from '../components'
 import { applyFix, sentenceWith } from '../lib/improvements'
 import { formatGap } from '../lib/schedule'
 import { journey } from '../lib/journey'
+import { lookupPhrase, type Lookup } from '../lib/lookup'
 import { memory, learnProgress } from '../lib/model'
 import type { Phrase } from '../types'
 import { phraseInNative } from '../lib/sentences'
@@ -33,8 +34,6 @@ export default function Study() {
   const j = journey(state)
   const removed = state.phrases.filter((p) => p.status === 'rejected')
   const [showRemoved, setShowRemoved] = useState(false)
-  const [text, setText] = useState('')
-  const [note, setNote] = useState('')
 
   const tabs: { id: Tab; label: string; icon: IconName; items: Phrase[]; empty: string }[] = [
     {
@@ -54,22 +53,7 @@ export default function Study() {
     <>
       <PageHeader title="Vocabulary" />
 
-      <form
-        className="panel add"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (!text.trim()) return
-          dispatch({ type: 'addManual', text, note })
-          setText('')
-          setNote('')
-        }}
-      >
-        <input placeholder="Add an expression, e.g. “to be on the same page”" value={text} onChange={(e) => setText(e.target.value)} />
-        <input placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
-        <button disabled={!text.trim()}>
-          <Icon name="plus" size={18} /> Keep it
-        </button>
-      </form>
+      <AddExpression />
 
       <div className="vocab-tabs" role="tablist" aria-label="Vocabulary">
         {tabs.map((t) => (
@@ -167,9 +151,9 @@ export function Row({ p, now }: { p: Phrase; now: number }) {
             )}
           </div>
         </div>
-        <span className="noticed" title={`Memo noticed ${noticed} time${noticed === 1 ? '' : 's'} in your meetings where this expression would have fit`}>
+        <span className="noticed" title={`In your meetings, this expression might have been used ${noticed} time${noticed === 1 ? '' : 's'} instead of a weaker wording`}>
           <strong>{noticed}×</strong>
-          <span>{noticed === 1 ? 'time' : 'times'} it fit</span>
+          <span>might have been used</span>
         </span>
         <span className={`phrase-progress${pct >= 100 ? ' done' : ''}`} title={`${pct}% of the way to learnt`} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${p.text}: ${pct}% learnt`}>
           <span className="track">
@@ -268,7 +252,17 @@ function Details({ p }: { p: Phrase }) {
           {all ? 'Show fewer' : `Show all ${p.occurrences.length} times you said it`}
         </button>
       )}
-      {a ? <p className="small">{a.explanation}</p> : p.why && p.source !== 'manual' && <p className="small muted">{p.why}</p>}
+      {a ? <p className="small">{a.explanation}</p> : p.why && <p className="small muted">{p.why}</p>}
+      {p.examples && (
+        <ul className="lookup-examples small">
+          {p.examples.map((e, k) => (
+            <li key={k}>
+              <span>{e.english}</span>
+              {e.native && <span className="muted">{e.native}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
       {a && (
         <dl className="rationales small">
           <dt>Domain {a.scores.domain}/10</dt>
@@ -285,5 +279,118 @@ function Details({ p }: { p: Phrase }) {
         </p>
       )}
     </div>
+  )
+}
+
+/** Type an expression, look it up (translation, meaning, examples), then add it to the study plan. */
+function AddExpression() {
+  const { state, dispatch } = useStore()
+  const native = state.settings.native
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [found, setFound] = useState<Lookup | null>(null)
+  const exists = state.phrases.find((p) => p.status !== 'rejected' && p.text.trim().toLowerCase() === (found?.phrase ?? text).trim().toLowerCase())
+
+  const look = async () => {
+    if (!text.trim()) return
+    setBusy(true)
+    setError('')
+    setFound(null)
+    try {
+      setFound(await lookupPhrase(text, native))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const add = (withLookup: boolean) => {
+    const phrase = (withLookup && found?.phrase) || text.trim()
+    dispatch({ type: 'addManual', text: phrase, note: withLookup ? found?.meaning : undefined, translation: withLookup ? found?.translation || undefined : undefined, examples: withLookup ? found?.examples : undefined })
+    setText('')
+    setFound(null)
+    setError('')
+  }
+
+  return (
+    <section className="panel add-expression">
+      <form
+        className="add"
+        onSubmit={(e) => {
+          e.preventDefault()
+          look()
+        }}
+      >
+        <input
+          placeholder="Add an expression, e.g. “to be on the same page”"
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value)
+            setFound(null)
+            setError('')
+          }}
+        />
+        <button disabled={!text.trim() || busy}>
+          <Icon name="eye" size={18} /> {busy ? 'Looking up…' : 'Look up'}
+        </button>
+      </form>
+
+      {error && (
+        <div className="lookup-card lookup-error">
+          <p className="muted small">Couldn’t look it up: {error}</p>
+          <div className="lookup-actions">
+            <button className="ghost" onClick={() => setError('')}>
+              Cancel
+            </button>
+            <button onClick={() => add(false)}>
+              <Icon name="plus" size={18} /> Add to study plan anyway
+            </button>
+          </div>
+        </div>
+      )}
+
+      {found && (
+        <div className="lookup-card" aria-live="polite">
+          <div className="lookup-head">
+            <div>
+              <h3>{found.phrase}</h3>
+              {found.translation && (
+                <p className="lookup-tr" lang={native}>
+                  {found.translation}
+                </p>
+              )}
+            </div>
+            <span className="pill">{found.source === 'ai' ? 'by Claude' : 'dictionary'}</span>
+          </div>
+          {found.meaning && <p className="muted">{found.meaning}</p>}
+          {found.examples.length > 0 && (
+            <>
+              <p className="eyebrow lookup-ex-title">Examples</p>
+              <ul className="lookup-examples">
+                {found.examples.map((e, k) => (
+                  <li key={k}>
+                    <span>{e.english}</span>
+                    {e.native && (
+                      <span className="muted small" lang={native}>
+                        {e.native}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <div className="lookup-actions">
+            <button className="ghost" onClick={() => setFound(null)}>
+              Cancel
+            </button>
+            <button onClick={() => add(true)} disabled={!!exists}>
+              <Icon name="plus" size={18} /> {exists ? 'Already in your study plan' : 'Add to study plan'}
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
   )
 }
