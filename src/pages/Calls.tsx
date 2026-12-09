@@ -23,6 +23,7 @@ export default function Calls() {
   const [error, setError] = useState('')
   const [consent, setConsent] = useState(false)
   const [adding, setAdding] = useState(false)
+  const [dragging, setDragging] = useState(false)
 
   const add = (raw: string, fileName: string) => {
     const parsed = parseTranscript(raw, fileName)
@@ -52,14 +53,37 @@ export default function Calls() {
     <>
       <PageHeader title="Meetings" />
 
-      <div className="calls-toolbar">
-        <span className="muted small">
-          {state.transcripts.length} meeting{state.transcripts.length === 1 ? '' : 's'} · Memo reads each one for places where a stronger expression would have fit
+      {/* Adding a transcript by hand: click for the dialog, or drop .txt files straight onto the bar. */}
+      <div
+        className={dragging ? 'add-bar dragging' : 'add-bar'}
+        role="button"
+        tabIndex={0}
+        onClick={() => setAdding(true)}
+        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setAdding(true))}
+        onDragOver={(e) => {
+          e.preventDefault()
+          setDragging(true)
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault()
+          setDragging(false)
+          onFiles(e.dataTransfer.files)
+        }}
+      >
+        <span className="add-bar-icon" aria-hidden="true">
+          <Icon name="plus" size={22} />
         </span>
-        <button onClick={() => setAdding(true)}>
-          <Icon name="plus" size={18} /> Add meeting transcript
-        </button>
+        <span className="add-bar-text">
+          <strong>Add a meeting transcript manually</strong>
+          <span className="muted small">Drop a .txt export here, or click to upload or paste one</span>
+        </span>
+        <span className="add-bar-cta">Add transcript</span>
       </div>
+
+      <p className="calls-count muted small">
+        {state.transcripts.length} meeting{state.transcripts.length === 1 ? '' : 's'} · Memo reads each one for places where a stronger expression would have fit
+      </p>
 
       {adding && (
         <Modal title="Add a meeting transcript" onClose={() => setAdding(false)}>
@@ -110,12 +134,14 @@ export default function Calls() {
           <table className="calls">
             <thead>
               <tr>
+                <th className="expand-col" aria-label="Details" />
                 <th>Call</th>
-                <th>Speakers</th>
-                <th>Consent</th>
-                <th className="num">Turns analyzed</th>
+                <th>Speaker to track</th>
+                <th className="num">Your turns</th>
                 <th className="num">Weak spots</th>
-                <th className="num">Phrases used</th>
+                <th className="num" title="Expressions from your study plan that you used in this meeting">
+                  Study phrases used
+                </th>
                 <th />
               </tr>
             </thead>
@@ -167,7 +193,20 @@ function CallRow({ t, open, onToggle }: { t: Transcript; open: boolean; onToggle
 
   return (
     <>
-      <tr className="row" onClick={onToggle}>
+      <tr className={open ? 'row open' : 'row'} onClick={onToggle}>
+        <td className="expand-col">
+          <button
+            className="expand-btn"
+            aria-expanded={open}
+            aria-label={open ? `Hide details of ${t.title}` : `Show details of ${t.title}`}
+            onClick={(e) => {
+              e.stopPropagation()
+              onToggle()
+            }}
+          >
+            <Icon name="chevron" size={18} />
+          </button>
+        </td>
         <td>
           <strong>{t.title}</strong>
           <div className="muted small">{t.date || t.fileName}</div>
@@ -188,29 +227,21 @@ function CallRow({ t, open, onToggle }: { t: Transcript; open: boolean; onToggle
               </option>
             ))}
           </select>
-          <div className="muted small">
-            {t.speaker && speakers.includes(t.speaker) && t.speaker !== state.learner ? 'chosen for this call · ' : ''}
-            {speakers.length} speaker{speakers.length === 1 ? '' : 's'}
-          </div>
-        </td>
-        <td onClick={(e) => e.stopPropagation()}>
-          <label className="consent-toggle" title="The speakers agreed to this call being analyzed">
-            <input type="checkbox" checked={!!t.consent} onChange={(e) => dispatch({ type: 'setConsent', id: t.id, consent: e.target.checked })} />
-            <span className="small">{t.consent ? 'yes' : 'no'}</span>
-          </label>
         </td>
         <td className="num">{mine.length}</td>
         <td className="num">{weak.length || '—'}</td>
-        <td className="num">{used.length ? <span className="pill good">{used.length}</span> : '—'}</td>
+        <td className="num" title={used.length ? `Used in this meeting: ${used.join(', ')}` : 'None of your study phrases yet'}>
+          {used.length ? <span className="pill good">{used.length}</span> : '—'}
+        </td>
         <td className="num">
           <button
-            className="link danger"
+            className="link danger remove-btn"
             onClick={(e) => {
               e.stopPropagation()
               if (confirm(`Remove "${t.title}"?`)) dispatch({ type: 'removeTranscript', id: t.id })
             }}
           >
-            Remove
+            <Icon name="trash" size={16} /> Remove
           </button>
         </td>
       </tr>

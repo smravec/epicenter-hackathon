@@ -811,3 +811,18 @@ button.mic.on .ring.r2 { animation-delay: 0.8s; }
 .use-dots button { width: 8px; height: 8px; padding: 0; border-radius: 99px; background: #d6d0f5; border: none; box-shadow: none; transition: width 0.2s; }
 .use-dots button.on { width: 22px; background: var(--indigo); }
 .use-it-side > .eyebrow { min-height: 64px; }
+
+/* Meetings list: expand chevron, trash, and the add-transcript bar */
+.calls .expand-col { width: 44px; padding-right: 0; }
+.expand-btn { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: var(--lavender-bg) !important; color: var(--indigo-deep); border: none; box-shadow: none; transition: transform 0.2s; }
+.expand-btn:hover:not(:disabled) { background: #dcd7f7 !important; }
+.calls tr.row.open .expand-btn { transform: rotate(90deg); }
+.calls .remove-btn { display: inline-flex; align-items: center; gap: 5px; }
+.add-bar { display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin-bottom: 14px; border: 2px dashed #cfc8f5; border-radius: 18px; background: #fbfaff; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.add-bar:hover, .add-bar:focus-visible, .add-bar.dragging { border-color: var(--indigo); background: var(--lavender-bg); outline: none; }
+.add-bar-icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--indigo); color: #fff; flex-shrink: 0; }
+.add-bar-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.add-bar-text strong { color: var(--navy); }
+.add-bar-cta { font-weight: 700; color: var(--indigo); white-space: nowrap; }
+.calls-count { margin: 0 0 10px 4px; }
+@media (max-width: 600px) { .add-bar-cta { display: none; } }
