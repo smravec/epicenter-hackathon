@@ -5,6 +5,7 @@ import { Icon } from './icons'
 import { relTime } from './components'
 import { useNow, useStore } from './store'
 import { NATIVE_LANGUAGES, TARGET_LANGUAGES, promptFor, type Prompt } from './lib/sentences'
+import { speechLocale } from './lib/languages'
 import { exerciseFor, gradeAnswer, type ExerciseType, type Graded } from './lib/model'
 import { acceptAll, askJudge, type Verdict } from './lib/judge'
 import { planSession, sessionQueue } from './lib/session'
@@ -84,7 +85,6 @@ const SR: RecognitionCtor | undefined =
   (window as unknown as { SpeechRecognition?: RecognitionCtor }).SpeechRecognition ??
   (window as unknown as { webkitSpeechRecognition?: RecognitionCtor }).webkitSpeechRecognition
 
-const SPEECH_LANG = { en: 'en-US' } as const
 
 function useSpeech(lang: string, onFinal: (text: string) => void) {
   const [listening, setListening] = useState(false)
@@ -227,13 +227,13 @@ function Card({
   const [prompt] = useState<Prompt>(() => promptFor(phrase, settings.native))
   // Birdbrain picks how much help to give: the phrase shown, shown with a gap, or hidden.
   const [exercise] = useState(() => exerciseFor(model, phrase.text, Date.now()))
-  const targetName = TARGET_LANGUAGES[settings.target]
+  const targetName = TARGET_LANGUAGES[settings.target] ?? settings.target
   const [said, setSaid] = useState<string | null>(null)
   const [typing, setTyping] = useState(false)
   const [typed, setTyped] = useState('')
   const [hint, setHint] = useState(false) // asked for the phrase: counts as the easiest exercise
   const [revealed, setRevealed] = useState(false) // couldn't recall it: the answer is shown and the card counts as missed
-  const speech = useSpeech(SPEECH_LANG[settings.target], (t) => setSaid(t))
+  const speech = useSpeech(speechLocale(settings.target), (t) => setSaid(t))
 
   const strict = said === null ? null : gradeAnswer(phrase.text, said)
   // Strict miss: ask Claude whether the phrase is there in a close-enough form ("go over this" for "go over it").
@@ -281,14 +281,14 @@ function Card({
         </div>
 
         <p className="eyebrow">
-          {NATIVE_LANGUAGES[settings.native]} → {targetName}
+          {prompt.gap ? `Fill the gap in ${targetName}` : `${NATIVE_LANGUAGES[settings.native] ?? settings.native} → ${targetName}`}
         </p>
-        <p className="native" lang={settings.native}>
+        <p className="native" lang={prompt.gap ? settings.target : settings.native}>
           {nb}
           <u>{np}</u>
           {na}
         </p>
-        <p className="muted small">The underlined part is the expression you're learning.</p>
+        <p className="muted small">{prompt.gap ? 'Say the whole sentence with the missing expression.' : "The underlined part is the expression you're learning."}</p>
 
         {(hint || exercise.shown) && !revealed && (
           <p className="hint-chip">

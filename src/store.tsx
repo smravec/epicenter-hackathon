@@ -29,6 +29,7 @@ type Action =
   | { type: 'analysisDone'; result: AnalysisResult; signature: string; skipped: AnalysisState['skipped'] }
   | { type: 'analysisFailed'; error: string; unavailable?: boolean; skipped?: AnalysisState['skipped'] }
   | { type: 'reset' }
+  | { type: 'completeOnboarding'; settings: Partial<Settings> }
 
 const KEY = 'epicenter-tutor-v1'
 const emptyAnalysis: AnalysisState = { status: 'idle', engine: 'rules', domains: [], rejected: [], skipped: [] }
@@ -158,6 +159,8 @@ function reducer(s: State, a: Action): State {
       return seedPractice(s, now)
     case 'reset':
       return { ...empty, model: newModel(), settings: s.settings }
+    case 'completeOnboarding':
+      return { ...s, settings: { ...s.settings, ...a.settings }, onboardedAt: now }
   }
 }
 

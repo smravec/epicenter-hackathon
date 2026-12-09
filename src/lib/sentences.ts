@@ -1,9 +1,12 @@
 import type { NativeLanguage, Phrase } from '../types'
+import { LANGUAGES } from './languages'
 
-export const NATIVE_LANGUAGES: Record<NativeLanguage, string> = { fi: 'Finnish', ru: 'Russian' }
-export const TARGET_LANGUAGES = { en: 'English' } as const
+/** Language names by code, for both the mother tongue and the language to learn. */
+export const NATIVE_LANGUAGES: Record<string, string> = Object.fromEntries(LANGUAGES.map((l) => [l.code, l.name]))
+export const TARGET_LANGUAGES = NATIVE_LANGUAGES
 
-type Entry = Record<NativeLanguage | 'en', string>
+// The sentence bank is written in English with Finnish and Russian versions.
+type Entry = { fi: string; ru: string; en: string } & Record<string, string | undefined>
 
 // Sentence bank: stand-in for generating a fresh sentence with an LLM each time.
 // Braces mark the studied phrase: in the mother tongue it's underlined for the
@@ -102,13 +105,18 @@ const BANK: Record<string, Entry[]> = {
 }
 
 // Prompt for hand-added phrases, which have no translated sentences yet.
-const OWN_SENTENCE: Record<NativeLanguage, [string, string]> = {
+const OWN_SENTENCE: Record<string, [string, string]> = {
   fi: ['Sano englanniksi oma lause, jossa käytät ilmausta ', '.'],
   ru: ['Скажи по-английски своё предложение с выражением ', '.'],
 }
 
+// Any other mother tongue: the instruction in English.
+const ownSentence = (native: NativeLanguage): [string, string] => OWN_SENTENCE[native] ?? ['Say your own sentence in English with ', '.']
+
 export interface Prompt {
   index: number
+  /** The sentence is in the language being learnt with the phrase left out (no version in the mother tongue yet). */
+  gap?: boolean
   /** Mother-tongue sentence split around the studied phrase: [before, phrase, after]. */
   native: [string, string, string]
   /** English model answer split the same way, or null when there is no fixed sentence (hand-added phrases). */
@@ -125,7 +133,8 @@ export function phraseInNative(p: Phrase, native: NativeLanguage): string | null
   if (p.native?.[native]) return p.native[native]!
   if (p.ai?.nativeMeaning) return p.ai.nativeMeaning
   const entry = p.ruleId ? BANK[p.ruleId]?.[0] : undefined
-  return entry ? split(entry[native])[1] || null : null
+  const sentence = entry?.[native]
+  return sentence ? split(sentence)[1] || null : null
 }
 
 /** A sentence for this phrase in the learner's mother tongue, never the same one twice in a row. */
@@ -134,23 +143,27 @@ export function promptFor(p: Phrase, native: NativeLanguage): Prompt {
   if (p.edited) {
     // The English phrase was changed by hand, so the stored sentences no longer contain it:
     // ask for it by its mother-tongue form in a sentence of the learner's own.
-    const [before, after] = OWN_SENTENCE[native]
+    const [before, after] = ownSentence(native)
     return { index: -1, native: [before, p.native?.[native] ?? phraseInNative(p, native) ?? p.text, after], english: null }
   }
   if (p.ai) {
     // AI-found phrase: ask for it by its meaning in the mother tongue; the model
     // answer is the improved sentence from the learner's own call.
-    const [before, after] = OWN_SENTENCE[native]
+    const [before, after] = ownSentence(native)
     const s = p.ai.improvedSentence
     const i = s.toLowerCase().indexOf(p.text.toLowerCase())
     const english: Prompt['english'] = i >= 0 ? [s.slice(0, i), s.slice(i, i + p.text.length), s.slice(i + p.text.length)] : null
     return { index: -1, native: [before, p.ai.nativeMeaning || p.text, after], english }
   }
   if (bank.length === 0) {
-    const [before, after] = OWN_SENTENCE[native]
+    const [before, after] = ownSentence(native)
     return { index: -1, native: [before, p.text, after], english: null }
   }
   const options = bank.map((_, i) => i).filter((i) => bank.length === 1 || i !== p.lastSentence)
   const index = options[Math.floor(Math.random() * options.length)]
-  return { index, native: split(bank[index][native]), english: split(bank[index].en) }
+  const english = split(bank[index].en)
+  const translated = bank[index][native]
+  // No version in this mother tongue yet: fill the gap in the language being learnt.
+  if (!translated) return { index, gap: true, native: [english[0], '…', english[2]], english }
+  return { index, native: split(translated), english }
 }

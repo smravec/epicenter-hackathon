@@ -6,6 +6,7 @@ import Study from './pages/Study'
 import Learnt from './pages/Learnt'
 import Settings from './pages/Settings'
 import Landing from './pages/Landing'
+import Onboarding from './pages/Onboarding'
 import { PracticeProvider, usePractice } from './practice'
 import { planSession } from './lib/session'
 import Memo from './Memo'
@@ -141,6 +142,8 @@ export default function App() {
         <Routes>
           {/* The main address opens the landing page, outside the app shell; Try it opens the dashboard at /home. */}
           <Route path="/" element={<Landing />} />
+          {/* Try it opens the questionnaire; finishing it opens the dashboard. */}
+          <Route path="/start" element={<Onboarding />} />
           <Route path="/welcome" element={<Navigate to="/" replace />} />
           <Route path="/*" element={<AppShell />} />
         </Routes>

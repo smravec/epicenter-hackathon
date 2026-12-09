@@ -82,11 +82,12 @@ export interface Phrase {
 }
 
 export type IntervalUnit = 'min' | 'hour'
-export type NativeLanguage = 'fi' | 'ru'
+/** ISO 639-1 code, e.g. 'fi'. Any language from src/lib/languages.ts. */
+export type NativeLanguage = string
 
 export interface Settings {
   native: NativeLanguage // mother tongue: practice sentences are shown in it
-  target: 'en' // language being learnt: answers are spoken in it
+  target: string // language being learnt (ISO 639-1): answers are spoken in it
   paused: boolean // paused: the schedule no longer opens the practice pop-up
   days: number[] // study days, 0 = Sunday … 6 = Saturday
   time: string // session start, "HH:MM"
@@ -119,6 +120,8 @@ export interface State {
   phrases: Phrase[]
   /** Mother-tongue translations of improved sentences, keyed by translationKey() in src/lib/improvements.ts. */
   translations?: Record<string, Translation>
+  /** When the learner finished the questionnaire behind Try it. */
+  onboardedAt?: number
 }
 
 export interface Translation {

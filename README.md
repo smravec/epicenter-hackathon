@@ -14,7 +14,13 @@ Demo flow: load Call 1 and 2 → the phrases found land on the **Study list** �
 
 ## Landing page
 
-The main address (`#/`) opens a one-screen hero (no scrolling, no sidebar): the pitch and a **Try it** button on the left, which opens the dashboard at `#/home`, and a looping three-scene story on the right. **1 · In your meeting:** in a video call you say something clumsily; Memo the elephant highlights it, suggests a better way to say it, and adds the expression to your study plan. **2 · Practice:** two of the four repetitions are shown, today and day 21 (the path below still marks day 3 and day 8), each in a new sentence and a different construction (*what's your take on…*, *she shared her take on…*); a **Hint** button reveals the English expression the first time only, and the voice comes in word by word. "Added to your study plan" and "Marked as learnt" appear inside Memo's speech bubble. **3 · Next meeting:** weeks later you use the expression on your own; Memo says "Well said!" and marks it learnt. Code: `src/pages/Landing.tsx`, styles in `src/landing.css`.
+The main address (`#/`) opens a one-screen hero (no scrolling, no sidebar): the pitch and a **Try it** button on the left, which opens the questionnaire (see Onboarding) and then the dashboard at `#/home`, and a looping three-scene story on the right. **1 · In your meeting:** in a video call you say something clumsily; Memo the elephant highlights it, suggests a better way to say it, and adds the expression to your study plan. **2 · Practice:** two of the four repetitions are shown, today and day 21 (the path below still marks day 3 and day 8), each in a new sentence and a different construction (*what's your take on…*, *she shared her take on…*); a **Hint** button reveals the English expression the first time only, and the voice comes in word by word. "Added to your study plan" and "Marked as learnt" appear inside Memo's speech bubble. **3 · Next meeting:** weeks later you use the expression on your own; Memo says "Well said!" and marks it learnt. Code: `src/pages/Landing.tsx`, styles in `src/landing.css`.
+
+## Onboarding
+
+**Try it** opens a questionnaire at `#/start`: one question per screen, with Memo asking and a progress bar. Question 1 asks for the language to improve (English by default) and the mother tongue (Finnish by default), each a dropdown of 48 languages (`src/lib/languages.ts`). **Start learning** saves both to Settings and opens the dashboard; after that the page offers **Skip to dashboard**. Add questions in the `STEPS` list in `src/pages/Onboarding.tsx`.
+
+The built-in practice sentences exist in Finnish and Russian. With any other mother tongue, practice shows the English sentence with the expression left out ("Fill the gap in English"). Phrase finding works in English only, so the questionnaire says so when another language to learn is picked.
 
 ## Dashboard pages
 

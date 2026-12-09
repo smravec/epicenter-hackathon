@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Occurrence, Priority, Transcript } from './types'
+import { LANGUAGES, languageLabel } from './lib/languages'
 
 export function PageHeader({ title, sub, children }: { title: string; sub: string; children?: ReactNode }) {
   return (
@@ -86,4 +87,17 @@ export function relTime(ts: number, now: number) {
 
 export function dateTime(ts: number) {
   return new Date(ts).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+
+/** Every language BetterSaid offers, by English name, with the language's own name beside it. */
+export function LanguageSelect({ value, onChange, id, className = 'auto' }: { value: string; onChange: (code: string) => void; id?: string; className?: string }) {
+  return (
+    <select id={id} className={className} value={value} onChange={(e) => onChange(e.target.value)}>
+      {LANGUAGES.map((l) => (
+        <option key={l.code} value={l.code}>
+          {languageLabel(l)}
+        </option>
+      ))}
+    </select>
+  )
 }

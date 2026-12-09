@@ -461,7 +461,7 @@ export default function Landing() {
             BetterSaid listens to your real meetings, spots where a sharper phrase would fit, and builds your study plan
             from your own speech.
           </p>
-          <Link to="/home" className="landing-cta">
+          <Link to="/start" className="landing-cta">
             Try it <Icon name="arrow" size={20} />
           </Link>
         </div>

@@ -3,8 +3,8 @@ import { useStore, useNow } from '../store'
 import { PageHeader } from '../components'
 import { DAY_NAMES, DEFAULT_SETTINGS, UNIT_LABEL, formatGap, nextSession } from '../lib/schedule'
 import { expectedGaps } from '../lib/model'
-import { NATIVE_LANGUAGES, TARGET_LANGUAGES } from '../lib/sentences'
-import type { IntervalUnit, NativeLanguage, Settings as S } from '../types'
+import { LanguageSelect } from '../components'
+import type { IntervalUnit, Settings as S } from '../types'
 
 // Monday-first order for the day picker; values stay JS getDay() numbers.
 const WEEK = [1, 2, 3, 4, 5, 6, 0]
@@ -94,23 +94,11 @@ export default function Settings() {
           <div className="inline">
             <label className="stacked">
               <span className="muted small">Language to learn</span>
-              <select className="auto" value={s.target} onChange={(e) => set({ target: e.target.value as S['target'] })}>
-                {Object.entries(TARGET_LANGUAGES).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
+              <LanguageSelect value={s.target} onChange={(target) => set({ target })} />
             </label>
             <label className="stacked">
               <span className="muted small">Mother tongue</span>
-              <select className="auto" value={s.native} onChange={(e) => set({ native: e.target.value as NativeLanguage })}>
-                {Object.entries(NATIVE_LANGUAGES).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
+              <LanguageSelect value={s.native} onChange={(native) => set({ native })} />
             </label>
           </div>
         </div>
