@@ -14,7 +14,7 @@ Demo flow: load Call 1 and 2 → the phrases found land on the **Study list** �
 
 ## Landing page
 
-The main address (`#/`) opens a one-screen hero (no scrolling, no sidebar): the pitch and a **Try it** button on the left, which opens the dashboard at `#/home`, and a looping copy of the practice pop-up on the right. The expression to learn and its translation stay pinned while each repetition (today, day 3, day 8, day 21) asks for a new sentence built around it; the voice comes in word by word, then "Well said!", until the expression is learnt. Code: `src/pages/Landing.tsx`, styles in `src/landing.css`.
+The main address (`#/`) opens a one-screen hero (no scrolling, no sidebar): the pitch and a **Try it** button on the left, which opens the dashboard at `#/home`, and a looping copy of the practice pop-up on the right. One expression comes back today, on day 3, day 8 and day 21, each time in a new sentence and a different construction (*what's your take on…*, *she shared her take on…*, *my take is that…*). The pop-up never shows the English expression: a **Hint** button reveals it, used on the first two repetitions and not needed after that. The voice comes in word by word, then "Well said!", until the expression is learnt. Code: `src/pages/Landing.tsx`, styles in `src/landing.css`.
 
 ## Dashboard pages
 

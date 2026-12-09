@@ -5,35 +5,36 @@ import { Icon } from '../icons'
 import '../landing.css'
 
 // The landing hero. One screen, no scrolling: the pitch on the left and, on the right,
-// a looping demo of the practice pop-up. The expression to learn (and its translation)
-// stays pinned while every repetition asks for a new sentence built around it.
+// a looping demo of the practice pop-up. One expression comes back again and again,
+// each time in a new sentence and a different construction. The pop-up never shows the
+// English expression; a Hint button reveals it, and Memo needs it less with every repetition.
 
 type Card = { fi: string; en: string }
-type Expression = { en: string; fi: string; cards: Card[] }
+type Expression = { hint: string; cards: Card[] }
 const EXPRESSIONS: Expression[] = [
   {
-    en: 'My take is that',
-    fi: 'Minun näkemykseni on, että',
+    hint: 'take on (something)',
     cards: [
+      { fi: 'Mikä on {sinun näkemyksesi} uudesta hinnoittelusta?', en: 'What’s {your take} on the new pricing?' },
+      { fi: 'Anna kertoi {oman näkemyksensä} julkaisuaikataulusta.', en: 'Anna shared {her take} on the release schedule.' },
       { fi: '{Minun näkemykseni on, että} meidän pitäisi lykätä julkaisua viikolla.', en: '{My take is that} we should push the release back by a week.' },
-      { fi: '{Minun näkemykseni on, että} KYC-tarkistus on edelleen suurin riski.', en: '{My take is that} the KYC check is still the biggest risk.' },
-      { fi: '{Minun näkemykseni on, että} tukitiimi tarvitsee lisää koulutusta.', en: '{My take is that} the support team needs more training.' },
-      { fi: '{Minun näkemykseni on, että} meidän pitäisi palkata toinen kehittäjä.', en: '{My take is that} we should hire another developer.' },
+      { fi: 'Haluaisin kuulla {tiimin näkemyksen} tästä.', en: 'I’d love to hear {the team’s take} on this.' },
     ],
   },
   {
-    en: 'a top priority',
-    fi: 'ensisijainen prioriteetti',
+    hint: 'a top priority',
     cards: [
       { fi: 'Korttimaksut ovat {ensisijainen prioriteetti} tällä kvartaalilla.', en: 'Card payments are {a top priority} this quarter.' },
-      { fi: 'Konversion parantaminen on meille {ensisijainen prioriteetti}.', en: 'Improving conversion is {a top priority} for us.' },
-      { fi: 'Ohjeartikkelien päivittäminen on {ensisijainen prioriteetti} ennen julkaisua.', en: 'Updating the help articles is {a top priority} before the release.' },
-      { fi: 'Asiakastuki on {ensisijainen prioriteetti} tänä vuonna.', en: 'Customer support is {a top priority} this year.' },
+      { fi: 'Mikä on {tärkein prioriteettimme} tällä kvartaalilla?', en: 'What’s {our top priority} this quarter?' },
+      { fi: 'Turvallisuus ei ole heille {ensisijainen prioriteetti}.', en: 'Security isn’t {a top priority} for them.' },
+      { fi: 'Teimme käyttöönotosta {ensisijaisen prioriteetin}.', en: 'We made onboarding {a top priority}.' },
     ],
   },
 ]
 
 const REPS = 4
+// The first repetitions need a hint; later ones don't.
+const HINTED = 2
 // When the expression comes back. The gaps grow because each repetition makes it fade more slowly.
 const STOPS = [
   { at: 0, label: 'Today' },
@@ -43,8 +44,8 @@ const STOPS = [
   { at: 100, label: 'Learnt' },
 ]
 
-type Phase = 'prompt' | 'listen' | 'praise' | 'advance' | 'learnt'
-const DURATION: Record<Exclude<Phase, 'listen'>, number> = { prompt: 1700, praise: 1900, advance: 550, learnt: 4200 }
+type Phase = 'prompt' | 'hint' | 'listen' | 'praise' | 'advance' | 'learnt'
+const DURATION: Record<Exclude<Phase, 'listen'>, number> = { prompt: 1700, hint: 1800, praise: 1900, advance: 550, learnt: 4200 }
 const WORD_MS = 230
 
 const split = (text: string) => {
@@ -73,7 +74,8 @@ function useLoop() {
     const t = setTimeout(() => {
       setWords(0)
       setStep((s) => {
-        if (s.phase === 'prompt') return { ...s, phase: 'listen' }
+        if (s.phase === 'prompt') return { ...s, phase: s.rep < HINTED ? 'hint' : 'listen' }
+        if (s.phase === 'hint') return { ...s, phase: 'listen' }
         if (s.phase === 'praise') return { ...s, phase: 'advance' }
         if (s.phase === 'advance') return s.rep + 1 < REPS ? { ...s, rep: s.rep + 1, phase: 'prompt' } : { ...s, phase: 'learnt' }
         return { loop: s.loop + 1, rep: 0, phase: 'prompt' }
@@ -90,14 +92,18 @@ function RepetitionDemo() {
   const learnt = phase === 'learnt'
   const answered = phase === 'praise' || phase === 'advance'
   const done = learnt ? REPS : rep + (answered ? 1 : 0)
+  const hinted = rep < HINTED
+  const hintShown = hinted && phase !== 'prompt'
 
   const [mood, line]: [MemoMood, string] = learnt
     ? ['celebrating', 'It’s yours now!']
-    : phase === 'listen'
-      ? ['listening', 'I’m listening…']
-      : answered
-        ? ['encouraging', rep + 1 < REPS ? `Well said! See you on ${STOPS[rep + 1].label.toLowerCase()}.` : 'Well said!']
-        : ['practising', 'Say it in English. Take your time.']
+    : phase === 'hint'
+      ? ['thinking', 'Hmm… let me peek at the hint.']
+      : phase === 'listen'
+        ? ['listening', 'I’m listening…']
+        : answered
+          ? ['encouraging', !hinted ? 'Well said! No hint needed.' : `Well said! See you on ${STOPS[rep + 1].label.toLowerCase()}.`]
+          : ['practising', 'Say it in English. Take your time.']
 
   const [nb, np, na] = split(card.fi)
   const [eb, ep, ea] = split(card.en)
@@ -106,19 +112,8 @@ function RepetitionDemo() {
     <div
       className="demo"
       role="img"
-      aria-label={`How Memo works: you learn one expression, “${expression.en}”. Each repetition gives you a new sentence in your mother tongue to say in English with it: today, on day 3, day 8 and day 21, until the expression is yours.`}
+      aria-label={`How Memo works: one expression, “${expression.hint}”, comes back today, on day 3, day 8 and day 21, each time in a new sentence in your mother tongue that you say in English. The first times you can peek at a hint; later you don't need it, and the expression is yours.`}
     >
-      <div className="demo-pin" key={`pin-${loop}`}>
-        <span className="demo-label">Expression to learn</span>
-        <p className="demo-pair">
-          <strong>{expression.en}</strong>
-          <span className="demo-eq" aria-hidden="true">
-            =
-          </span>
-          <span lang="fi">{expression.fi}</span>
-        </p>
-      </div>
-
       <div className="demo-pop">
         <div className="pop-head">
           <div className="pop-progress">
@@ -136,7 +131,9 @@ function RepetitionDemo() {
 
         {learnt ? (
           <div className="pop-learnt" key={`learnt-${loop}`}>
-            <p className="demo-label">One expression, {REPS} sentences</p>
+            <p className="pop-eyebrow">
+              One expression, {REPS} ways to use it: <span className="pop-hint-word">{expression.hint}</span>
+            </p>
             <ul>
               {expression.cards.map((c, i) => {
                 const [b, p, a] = split(c.en)
@@ -161,6 +158,22 @@ function RepetitionDemo() {
               <u>{np}</u>
               {na}
             </p>
+
+            <div className="pop-hint-row">
+              {hintShown ? (
+                <p className="pop-hint-chip">
+                  <Icon name="bulb" size={15} />
+                  <strong>{expression.hint}</strong>
+                </p>
+              ) : (
+                !answered && (
+                  <span className="pop-hint-btn">
+                    <Icon name="bulb" size={15} /> Hint
+                  </span>
+                )
+              )}
+              {phase === 'hint' && <span className="pop-tap" aria-hidden="true" />}
+            </div>
 
             {answered ? (
               <div className="pop-result">
