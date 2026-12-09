@@ -1,4 +1,5 @@
 import { parseTranscript } from './parse'
+import { isAnalysisConfigured } from './ai'
 import type { State } from '../types'
 
 // The bundled demo meetings (AI-written, so they need no speaker consent) and a
@@ -36,6 +37,11 @@ export function loadSampleData(state: State, dispatch: (a: never) => void): Prom
       if (!p.lines.length) continue
       const transcript = { ...p, id: crypto.randomUUID(), uploadedAt: Date.now(), consent: true, speaker: override }
       dispatch({ type: 'addTranscript', transcript } as never)
+    }
+    // With an Anthropic key the vocabulary comes from Claude reading the calls; otherwise from the rule-based finder plus sample phrases.
+    if (await isAnalysisConfigured()) {
+      dispatch({ type: 'useAiVocabulary' } as never)
+      return
     }
     dispatch({ type: 'seedPractice' } as never)
     dispatch({ type: 'seedExtras' } as never)

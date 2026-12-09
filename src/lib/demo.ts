@@ -47,6 +47,17 @@ export function seedPractice(s: State, now: number): State {
   return { ...simulate(s, now, picked, PATTERNS, LAG), demoActivity: sampleActivity(now, s.settings.days) }
 }
 
+// For Claude's phrases: two learnt, then a mix still in study (a third learnt further down).
+const AI_PATTERNS = ['✓✓✓✓✓✓✓', '✓✗✓✓✓✓✓✓', '✓✓✗', '✗✓', '✓✗', '✓✓', '✗✗✓', '✓', '✓✓✓✓✓✓✓', '✓✗✓']
+const AI_LAG = [0.4, 0.4, 0.5, 1.6, 0.9, 0.3, 1.1, 0.25, 0.4, 0.8]
+
+/** Sample history for phrases Claude found: the top ones practised (some learnt), the last few left as new discoveries. */
+export function seedAi(s: State, now: number): State {
+  const found = s.phrases.filter((p) => p.status === 'new' && p.ai).sort(byPriority)
+  const picked = found.slice(0, Math.min(AI_PATTERNS.length, Math.max(0, found.length - 3)))
+  return { ...simulate(s, now, picked, AI_PATTERNS, AI_LAG), demoActivity: s.demoActivity ?? sampleActivity(now, s.settings.days) }
+}
+
 /** Sample uses in meetings: most learnt phrases were used 1–3 times, a few phrases still in study once. The quote is the meeting sentence with the phrase put in. */
 export function seedUsage(s: State): State {
   if (!s.transcripts.length) return { ...s, usageSeeded: true }

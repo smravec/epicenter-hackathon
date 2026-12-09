@@ -11,6 +11,8 @@ import { acceptAll, askJudge, type Verdict } from './lib/judge'
 import { planSession, sessionQueue } from './lib/session'
 import { nextPopup } from './lib/schedule'
 import type { Phrase } from './types'
+import { useAnalysis } from './analysis'
+import { fetchPractice } from './practiceSentences'
 
 // ---------- opening the pop-up: by button or by schedule ----------
 
@@ -119,6 +121,10 @@ function PracticeModal({ queue: initial, onClose }: { queue: string[]; onClose: 
   const [i, setI] = useState(0)
   const [outcomes, setOutcomes] = useState<Outcome[]>([])
   const phrase = state.phrases.find((p) => p.id === queue[i])
+  // A phrase without a sentence of its own yet gets one written before its card shows.
+  const { configured } = useAnalysis()
+  const [writtenFor, setWrittenFor] = useState<Set<string>>(() => new Set())
+  const needsSentence = !!phrase && configured === true && !phrase.practice?.[state.settings.native]?.length && !writtenFor.has(phrase.id)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -164,6 +170,8 @@ function PracticeModal({ queue: initial, onClose }: { queue: string[]; onClose: 
           </div>
         ) : done ? (
           <Summary outcomes={outcomes} onClose={onClose} />
+        ) : phrase && needsSentence ? (
+          <Writing key={phrase.id} phrase={phrase} onDone={() => setWrittenFor((x) => new Set(x).add(phrase.id))} />
         ) : phrase ? (
           <Card
             key={`${phrase.id}-${i}`}
@@ -189,6 +197,28 @@ function PracticeModal({ queue: initial, onClose }: { queue: string[]; onClose: 
           <SkipMissing onSkip={() => setI((x) => x + 1)} />
         )}
       </div>
+    </div>
+  )
+}
+
+function Writing({ phrase, onDone }: { phrase: Phrase; onDone: () => void }) {
+  const { state, dispatch } = useStore()
+  useEffect(() => {
+    let alive = true
+    fetchPractice(state, [phrase]).then((entries) => {
+      if (!alive) return
+      if (entries) dispatch({ type: 'addPractice', native: state.settings.native, entries })
+      onDone()
+    })
+    return () => {
+      alive = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phrase.id])
+  return (
+    <div className="modal-body center">
+      <Memo mood="thinking" size={90} />
+      <p className="muted">Writing a sentence from your meetings…</p>
     </div>
   )
 }

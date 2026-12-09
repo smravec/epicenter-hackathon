@@ -134,6 +134,8 @@ export interface State {
   extrasSeeded?: boolean
   /** Sample uses in meetings were added to some phrases (seedUsage in src/lib/demo.ts). */
   usageSeeded?: boolean
+  /** The vocabulary is being rebuilt from Claude's meeting analysis: the next analysis gives its phrases a sample history. */
+  aiSeedPending?: boolean
   /** Where meetings come from: Google Calendar, note-takers, an API key. Demo only: no real sign-in happens yet. */
   connections?: Connection[]
 }

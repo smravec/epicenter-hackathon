@@ -71,10 +71,13 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!configured || !state.transcripts.length) return
     if (state.analysis.status === 'running') return
-    if (signature === state.analysis.signature || signature === attempted.current) return
+    if (state.aiSeedPending) {
+      // Rebuilding the vocabulary: run even if these calls were analysed before, but don't loop on a failure.
+      if (state.analysis.status === 'error' && signature === attempted.current) return
+    } else if (signature === state.analysis.signature || signature === attempted.current) return
     const t = setTimeout(run, 1200) // let several uploads land first
     return () => clearTimeout(t)
-  }, [configured, signature, state.analysis.status, state.analysis.signature, state.transcripts.length, run])
+  }, [configured, signature, state.analysis.status, state.analysis.signature, state.aiSeedPending, state.transcripts.length, run])
 
   return <AnalysisCtx.Provider value={{ configured, run }}>{children}</AnalysisCtx.Provider>
 }

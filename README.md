@@ -99,3 +99,5 @@ Practice shows a sentence **only in your mother tongue**, with the expression un
 
 In a session the hint is hidden until you press **Show the hint** (first part of the phrase, then **show all**), separately for each sentence; a sentence answered without a hint counts as full recall. **Next** skips a sentence without counting it. The practice card is sized to fit the screen without scrolling.
 
+With an Anthropic key, **Load demo data / Reset demo data** builds the vocabulary from Claude's analysis of the 12 sample meetings instead of the rule-based finder and the hand-written sample phrases: every expression is one Claude found in something you said (e.g. "do a decision" → *make a decision*). The first analysis after a reset gives them a sample history (`seedAi` in `src/lib/demo.ts`): two learnt, a few in active study, the rest new. Hand-added expressions are kept. Practice sentences are written for them in the background, retried if a request fails, and a practice card whose phrase has none yet waits for Claude to write one ("Writing a sentence from your meetings…"), so the generic "say your own sentence" prompt only appears when there is no API key.
+
