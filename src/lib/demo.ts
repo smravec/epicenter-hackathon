@@ -8,7 +8,7 @@ import { UNIT_MS, fitToSchedule } from './schedule'
 import type { Phrase, State } from '../types'
 import { sampleActivity } from './activity'
 import { extraPhrases } from './extraSamples'
-import { applyFix } from './improvements'
+import { fixSentence, weakIn } from './improvements'
 
 export const DEMO_SAID = '(demo history)'
 
@@ -69,7 +69,7 @@ export function seedUsage(s: State): State {
     const n = p.status === 'learnt' ? [2, 1, 3, 0, 1, 2][li++ % 6] : [1, 0, 0][ai++ % 3]
     if (!n) return p
     const o = p.occurrences[0]
-    const quote = (o && applyFix(o.quote, o.weak, p.text)) || `So ${p.text}, as we discussed.`
+    const quote = (o && fixSentence(p, o.quote, weakIn(p, o.quote, o.weak))) || p.ai?.improvedSentence || `So ${p.text}, as we discussed.`
     const usedIn = Array.from({ length: n }, (_, k) => {
       const t = latest[(k + li + ai) % latest.length]
       return { transcriptId: t.id, time: `00:${String(10 + k * 7).padStart(2, '0')}:${String((li * 11 + k * 23) % 60).padStart(2, '0')}`, quote }

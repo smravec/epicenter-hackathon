@@ -314,11 +314,7 @@ function CallImprovements({ t, speaker, view }: { t: Transcript; speaker: string
                 </p>
                 <p>
                   <span className="tag">Better</span>
-                  {i.improved ? (
-                    <q>{highlight(i.improved, [], i.fixes.map((f) => f.phrase.text))}</q>
-                  ) : (
-                    <span className="muted">Use {i.fixes.map((f) => `“${f.phrase.text}”`).join(', ')} here.</span>
-                  )}
+                  <q>{highlight(i.improved, [], i.fixes.map((f) => f.phrase.text))}</q>
                 </p>
               </li>
             )

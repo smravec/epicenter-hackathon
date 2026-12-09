@@ -13,7 +13,7 @@ export interface Improvement {
   id: string
   time: string
   original: string // the sentence as said
-  improved: string | null // with every fix applied; null when no fix could be applied in place
+  improved: string // with every fix that applies; sentences with none are left out
   fixes: Fix[]
 }
 
@@ -40,33 +40,101 @@ export function applyFix(sentence: string, weak: string, phrase: string): string
   return sentence.slice(0, m.index) + text + (keepNext ? m[1] : '') + sentence.slice(m.index + m[0].length)
 }
 
+/**
+ * The wording change Claude made in its own rewrite, word by word: "discuss about it" →
+ * "discuss it" gives { from: "discuss about", to: "discuss" }. Reused on the phrase's other
+ * sentences, so "discuss (something)" is never pasted in literally.
+ */
+export function aiSwap(p: Phrase): { from: string; to: string } | null {
+  const a = p.ai
+  if (!a || p.edited) return null
+  const x = a.originalSentence.split(/\s+/)
+  const y = a.improvedSentence.split(/\s+/)
+  let start = 0
+  while (start < x.length && start < y.length && x[start].toLowerCase() === y[start].toLowerCase()) start++
+  let end = 0
+  while (end < x.length - start && end < y.length - start && x[x.length - 1 - end].toLowerCase() === y[y.length - 1 - end].toLowerCase()) end++
+  const strip = (w: string[]) => w.join(' ').replace(/^[^\w']+|[^\w']+$/g, '')
+  const from = strip(x.slice(start, x.length - end))
+  const to = strip(y.slice(start, y.length - end))
+  // Widen a bare insertion or deletion with the word before it, so there is something to find.
+  if (!from || !to) {
+    if (start === 0) return null
+    return { from: strip(x.slice(start - 1, x.length - end)), to: strip(y.slice(start - 1, y.length - end)) }
+  }
+  return { from, to }
+}
+
+// A phrase written as a pattern ("discuss (something)") can't be pasted into a sentence as is.
+const isPattern = (text: string) => /[()]|\b(something|someone|somebody)\b/i.test(text)
+
+function swapIn(sentence: string, from: string, to: string): string | null {
+  const re = new RegExp(`(^|[^\\w])(${escape(from)})(?=$|[^\\w])`, 'i')
+  const m = sentence.match(re)
+  if (!m || m.index === undefined) return null
+  const at = m.index + m[1].length
+  const atStart = sentence.slice(0, at).trim() === ''
+  const text = atStart ? to[0].toUpperCase() + to.slice(1) : /^[A-Z]/.test(m[2]) && !/^I\b/.test(to) ? to : to[0].toLowerCase() + to.slice(1)
+  return sentence.slice(0, at) + text + sentence.slice(at + m[2].length)
+}
+
+/** The weak wording of a phrase as found in this sentence. */
+export function weakIn(p: Phrase, sentence: string, fallback: string): string {
+  const swap = aiSwap(p)
+  if (swap && sentence.toLowerCase().includes(swap.from.toLowerCase())) return swap.from
+  return p.ai ? p.ai.originalExpression : fallback
+}
+
+/** The sentence with the phrase's fix applied, or null when it can't be applied cleanly. */
+export function fixSentence(p: Phrase, sentence: string, weak: string): string | null {
+  const a = p.ai
+  if (a && !p.edited && sentence.trim() === a.originalSentence.trim()) return a.improvedSentence
+  const swap = aiSwap(p)
+  const swapped = swap && swapIn(sentence, swap.from, swap.to)
+  if (swapped) return swapped
+  if (isPattern(p.text)) return null
+  return applyFix(sentence, weak, p.text)
+}
+
+const norm = (s: string) => s.toLowerCase().replace(/[^\w\s']/g, '').replace(/\s+/g, ' ').trim()
+
+/**
+ * The tracked speaker's sentences worth improving in one call: each sentence once, with every
+ * fix that applies to it. Sentences with no clean correction are left out.
+ */
 export function improvementsFor(t: Transcript, state: State): Improvement[] {
-  const bySentence = new Map<string, { time: string; original: string; fixes: Fix[]; aiImproved?: string }>()
+  const entries: { time: string; original: string; fixes: Fix[] }[] = []
   for (const p of state.phrases) {
     if (p.status === 'rejected') continue
     for (const o of p.occurrences) {
       if (o.transcriptId !== t.id) continue
-      const weak = p.ai ? p.ai.originalExpression : o.weak
-      const original = p.ai && o.quote.includes(p.ai.originalSentence) ? p.ai.originalSentence : sentenceWith(o.quote, weak)
-      const key = `${o.time}|${original}`
-      const entry = bySentence.get(key) ?? { time: o.time, original, fixes: [] }
-      if (!entry.fixes.some((f) => f.phrase.id === p.id)) entry.fixes.push({ phrase: p, weak })
-      // The AI's own rewrite holds the phrase as found; after a hand edit the fix is applied in place instead.
-      if (p.ai && !p.edited && original === p.ai.originalSentence) entry.aiImproved = p.ai.improvedSentence
-      bySentence.set(key, entry)
+      const guess = p.ai ? p.ai.originalExpression : o.weak
+      const original = p.ai && o.quote.includes(p.ai.originalSentence) ? p.ai.originalSentence : sentenceWith(o.quote, weakIn(p, o.quote, guess))
+      const weak = weakIn(p, original, guess)
+      // The same sentence found twice (once with the words before it) is one entry.
+      const same = entries.find((e) => e.time === o.time && (norm(e.original).includes(norm(original)) || norm(original).includes(norm(e.original))))
+      if (same) {
+        if (original.length < same.original.length) same.original = original
+        if (!same.fixes.some((f) => f.phrase.id === p.id)) same.fixes.push({ phrase: p, weak })
+      } else entries.push({ time: o.time, original, fixes: [{ phrase: p, weak }] })
     }
   }
   const out: Improvement[] = []
-  for (const [id, e] of bySentence) {
-    let improved: string | null = e.original
-    if (e.aiImproved && e.fixes.length === 1) improved = e.aiImproved // the AI's own rewrite
-    else
-      for (const f of e.fixes) {
-        const next: string | null = improved && applyFix(improved, f.weak, f.phrase.text)
-        if (next) improved = next
+  const seen = new Set<string>()
+  for (const e of entries) {
+    let improved = e.original
+    const applied: Fix[] = []
+    for (const f of e.fixes) {
+      const next = fixSentence(f.phrase, improved, f.weak)
+      if (next && next !== improved) {
+        improved = next
+        applied.push(f)
       }
-    if (improved === e.original) improved = null
-    out.push({ id, time: e.time, original: e.original, improved, fixes: e.fixes })
+    }
+    const key = norm(e.original)
+    if (!applied.length || improved === e.original || seen.has(key)) continue
+    seen.add(key)
+    out.push({ id: `${e.time}|${e.original}`, time: e.time, original: e.original, improved, fixes: applied })
   }
   return out.sort((a, b) => a.time.localeCompare(b.time))
 }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useNow, useStore } from '../store'
 import { ConfirmDialog, Empty, PageHeader, Quote } from '../components'
-import { applyFix, sentenceWith } from '../lib/improvements'
+import { fixSentence, sentenceWith, weakIn } from '../lib/improvements'
 import { formatGap } from '../lib/schedule'
 import { journey } from '../lib/journey'
 import { lookupPhrase, type Lookup } from '../lib/lookup'
@@ -83,6 +83,14 @@ export function Row({ p, now }: { p: Phrase; now: number }) {
   return (
     <li className="study-row">
       <div className="row-main">
+        {/* Unfolds where the expression was heard, its examples and practice history. */}
+        {p.ai || p.occurrences.length > 0 || p.attempts.length > 0 || p.examples?.length ? (
+          <button className={`expand-btn${open ? ' open' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} details of “${p.text}”`}>
+            <Icon name="chevron" size={16} />
+          </button>
+        ) : (
+          <span />
+        )}
         <div className="grow">
           <div className="title-row">
             <strong>{p.text}</strong>
@@ -127,13 +135,6 @@ export function Row({ p, now }: { p: Phrase; now: number }) {
           </span>
           <span className="pct">{pct}%</span>
         </span>
-        {p.ai || p.occurrences.length > 0 || p.attempts.length > 0 ? (
-          <button className="link" onClick={() => setOpen(!open)} aria-expanded={open}>
-            {open ? 'Less' : 'Details'}
-          </button>
-        ) : (
-          <span />
-        )}
         <button className="link danger remove-btn" onClick={() => setConfirming(true)} hidden={learnt}>
           <Icon name="trash" size={16} /> Remove from study plan
         </button>
@@ -174,9 +175,10 @@ function Details({ p }: { p: Phrase }) {
       {p.occurrences.length === 0 && <p className="small muted">{p.source === 'manual' ? 'Added by hand, not found in a meeting yet.' : 'Not found in a meeting.'}</p>}
       {shown.map((o, i) => {
         const t = state.transcripts.find((x) => x.id === o.transcriptId)
-        const weak = a ? a.originalExpression : o.weak
-        const said = a && o.quote.includes(a.originalSentence) ? a.originalSentence : sentenceWith(o.quote, weak)
-        const better = a && said === a.originalSentence && !p.edited ? a.improvedSentence : applyFix(said, weak, p.text)
+        const guess = a ? a.originalExpression : o.weak
+        const said = a && o.quote.includes(a.originalSentence) ? a.originalSentence : sentenceWith(o.quote, weakIn(p, o.quote, guess))
+        const weak = weakIn(p, said, guess)
+        const better = fixSentence(p, said, weak)
         return (
           <div className="said-card" key={`${o.transcriptId}-${o.time}-${i}`}>
             <div className="said-meta">

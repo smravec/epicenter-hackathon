@@ -113,3 +113,5 @@ A right answer at any attempt gets five stars and moves on. After the third miss
 
 At the end of a session the summary shows the results of that session: how many expressions you said right on the first try, right with a hint (the expression shown, or after listening), and missed, each with the expressions listed, plus an encouraging line that depends on your first-try share. Skipped, removed and marked-as-learnt ones are listed in one line below.
 
+A meeting's **Improvements** tab lists each of your sentences once, with every correction that applies to it. Sentences without a clean correction are left out, and the same sentence caught twice (once with the words before it) shows once. Corrections reuse the exact wording change from Claude's own rewrite (`aiSwap` in `src/lib/improvements.ts`), so a pattern like "discuss (something)" is never pasted in literally: "discuss about it" becomes "discuss it". On the Vocabulary page the unfold icon to the left of each expression opens its details (where it was heard, examples, practice history); the Details link is gone.
+
