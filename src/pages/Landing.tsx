@@ -9,7 +9,9 @@ import '../landing.css'
 //   1. In a video call you say something clumsily; Memo, the elephant, suggests a better way
 //      and adds the expression to your study plan.
 //   2. Practice: the expression comes back at growing intervals, each time in a new sentence
-//      and a different construction. A Hint button reveals it; you need it less every time.
+//      and a different construction. "Show the hint" reveals it; you need it less every time.
+//      A right answer shows the same success state as the app: five stars, Correct!, the sentence
+//      with the expression highlighted and a Next button that fills up.
 //   3. In a later call you use the expression on your own; Memo says "Well said!" and marks it learnt.
 
 type Card = { fi: string; en: string }
@@ -72,7 +74,7 @@ type Step = { loop: number; scene: Scene; rep: number; phase: Phase }
 // How long each phase stays on screen. Talking and listening go word by word instead.
 const DURATION: Partial<Record<Phase, number>> = {
   flag: 1300, suggest: 2400, added: 2200,
-  prompt: 1600, hint: 1800, praise: 1800, advance: 550,
+  prompt: 1600, hint: 1800, praise: 3200, advance: 550,
   cheer: 2000, learnt: 3000,
 }
 const WORD_MS = 230
@@ -236,7 +238,7 @@ function Practice({ step, expression, words }: { step: Step; expression: Express
       : phase === 'listen'
         ? ['listening', 'I’m listening…']
         : answered
-          ? ['encouraging', !hinted ? 'Well said! No hint needed.' : `Well said! See you on ${STOPS[rep + 1].label.toLowerCase()}.`]
+          ? ['celebrating', !hinted ? 'Correct! No hint needed.' : 'Correct! Five stars.']
           : ['practising', 'Say it in English. Take your time.']
 
   return (
@@ -272,7 +274,7 @@ function Practice({ step, expression, words }: { step: Step; expression: Express
           ) : (
             !answered && (
               <span className="pop-hint-btn">
-                <Icon name="bulb" size={15} /> Hint
+                <Icon name="bulb" size={15} /> Show the hint
               </span>
             )
           )}
@@ -280,15 +282,25 @@ function Practice({ step, expression, words }: { step: Step; expression: Express
         </div>
 
         {answered ? (
+          // The same success state as the practice card in the app: five stars, Correct!,
+          // the English sentence with the expression highlighted, and a Next button that fills up.
           <div className="pop-result">
-            <p className="pop-verdict">
-              <Icon name="check" size={18} /> Well said!
-            </p>
+            <div className="pop-stars" aria-label="Five stars">
+              {Array.from({ length: 5 }, (_, k) => (
+                <span key={k} style={{ animationDelay: `${k * 0.07}s` }}>
+                  ★
+                </span>
+              ))}
+            </div>
+            <p className="pop-verdict">Correct!</p>
             <p className="pop-said">
               {eb}
-              <strong className="target">{ep}</strong>
+              <mark className="pop-target">{ep}</mark>
               {ea}
             </p>
+            <span className="pop-next" style={{ animationDuration: `${DURATION.praise}ms` }}>
+              Next <Icon name="arrow" size={15} />
+            </span>
           </div>
         ) : (
           <div className="pop-answer">

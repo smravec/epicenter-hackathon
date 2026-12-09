@@ -93,9 +93,15 @@
 .pop-label { font-weight: 600; color: var(--muted); font-size: 14px; }
 .pop-interim { font-style: italic; color: var(--navy); font-size: 16px; text-align: center; line-height: 1.4; }
 
-.pop-result { margin-top: 6px; border-radius: 18px; padding: 14px 16px; background: var(--good-soft); animation: pop 0.4s var(--ease) both; }
-.pop-verdict { display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--good); font-size: 16px; margin-bottom: 6px; }
-.pop-said { font-size: 17px; line-height: 1.45; color: var(--navy); }
+.pop-result { margin-top: 6px; border-radius: 18px; padding: 14px 16px 12px; background: var(--good-soft); display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; animation: pop 0.4s var(--ease) both; }
+.pop-stars { display: flex; gap: 5px; font-size: 28px; line-height: 1; color: #f5b301; }
+.pop-stars span { display: inline-block; animation: pop 0.4s var(--ease) both; }
+.pop-verdict { font-weight: 700; color: var(--good); font-size: 18px; }
+.pop-said { font-size: 16px; line-height: 1.45; color: var(--navy); }
+.pop-target { background: #fff2b3; color: #3d2a05; padding: 1px 6px; border-radius: 6px; font-weight: 700; }
+.pop-next { position: relative; overflow: hidden; isolation: isolate; align-self: flex-end; display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 7px 16px; border-radius: 12px; background: var(--indigo); color: #fff; font-weight: 700; font-size: 14px; }
+.pop-next::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgba(255, 255, 255, 0.28); transform-origin: left; transform: scaleX(0); animation: next-fill linear forwards; animation-duration: inherit; }
+@keyframes next-fill { to { transform: scaleX(1); } }
 
 .pop-learnt ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .pop-learnt li { display: flex; gap: 8px; align-items: flex-start; font-size: 15px; line-height: 1.4; color: var(--navy); animation: rise 0.4s var(--ease) both; }
