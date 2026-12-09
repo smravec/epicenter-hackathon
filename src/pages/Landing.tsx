@@ -30,8 +30,6 @@ const EXPRESSIONS: Expression[] = [
     cards: [
       { fi: 'Mikä on {sinun näkemyksesi} uudesta hinnoittelusta?', en: 'What’s {your take} on the new pricing?' },
       { fi: 'Anna kertoi {oman näkemyksensä} julkaisuaikataulusta.', en: 'Anna shared {her take} on the release schedule.' },
-      { fi: '{Minun näkemykseni on, että} meidän pitäisi lykätä julkaisua viikolla.', en: '{My take is that} we should push the release back by a week.' },
-      { fi: 'Haluaisin kuulla {tiimin näkemyksen} tästä.', en: 'I’d love to hear {the team’s take} on this.' },
     ],
     outro: { title: 'Hiring plan · 3 weeks later', said: '{My take is that} we should hire another developer.' },
   },
@@ -45,16 +43,16 @@ const EXPRESSIONS: Expression[] = [
     cards: [
       { fi: 'Korttimaksut ovat {ensisijainen prioriteetti} tällä kvartaalilla.', en: 'Card payments are {a top priority} this quarter.' },
       { fi: 'Mikä on {tärkein prioriteettimme} tällä kvartaalilla?', en: 'What’s {our top priority} this quarter?' },
-      { fi: 'Turvallisuus ei ole heille {ensisijainen prioriteetti}.', en: 'Security isn’t {a top priority} for them.' },
-      { fi: 'Teimme käyttöönotosta {ensisijaisen prioriteetin}.', en: 'We made onboarding {a top priority}.' },
     ],
     outro: { title: 'Q3 planning · 3 weeks later', said: 'Let’s make the KYC fix {a top priority}.' },
   },
 ]
 
 const REPS = 4
-// The first repetitions need a hint; later ones don't.
-const HINTED = 2
+// The demo shows two of the four repetitions: today (with a hint) and day 21 (no hint needed).
+// Day 3 and day 8 still fill in on the path below.
+const SHOWN = [0, 3]
+const cardFor = (expression: Expression, rep: number) => expression.cards[SHOWN.indexOf(rep)]
 // When the expression comes back. The gaps grow because each repetition makes it fade more slowly.
 const STOPS = [
   { at: 0, label: 'Today' },
@@ -85,11 +83,11 @@ function next(s: Step): Step {
     case 'flag': return { ...s, phase: 'suggest' }
     case 'suggest': return { ...s, phase: 'added' }
     case 'added': return { ...s, scene: 'practice', rep: 0, phase: 'prompt' }
-    case 'prompt': return { ...s, phase: s.rep < HINTED ? 'hint' : 'listen' }
+    case 'prompt': return { ...s, phase: s.rep === SHOWN[0] ? 'hint' : 'listen' }
     case 'hint': return { ...s, phase: 'listen' }
     case 'listen': return { ...s, phase: 'praise' }
     case 'praise': return { ...s, phase: 'advance' }
-    case 'advance': return s.rep + 1 < REPS ? { ...s, rep: s.rep + 1, phase: 'prompt' } : { ...s, scene: 'outro', phase: 'talk' }
+    case 'advance': return s.rep === SHOWN[0] ? { ...s, rep: SHOWN[1], phase: 'prompt' } : { ...s, scene: 'outro', phase: 'talk' }
     case 'cheer': return { ...s, phase: 'learnt' }
     case 'learnt': return { loop: s.loop + 1, scene: 'intro', rep: 0, phase: 'talk' }
   }
@@ -107,7 +105,7 @@ function useStory() {
   const [words, setWords] = useState(0)
   const expression = EXPRESSIONS[step.loop % EXPRESSIONS.length]
   const spoken =
-    step.scene === 'intro' ? expression.intro.said : step.scene === 'outro' ? expression.outro.said : expression.cards[step.rep].en
+    step.scene === 'intro' ? expression.intro.said : step.scene === 'outro' ? expression.outro.said : cardFor(expression, step.rep).en
   const total = plain(spoken).split(' ').length
   const wordByWord = step.phase === 'talk' || step.phase === 'listen'
 
@@ -154,7 +152,6 @@ function Meeting({
   memoMood,
   memoActive,
   card,
-  toast,
 }: {
   title: string
   time: string
@@ -165,7 +162,6 @@ function Meeting({
   memoMood: MemoMood
   memoActive: boolean
   card: ReactNode
-  toast: ReactNode
 }) {
   return (
     <div className="meet">
@@ -220,17 +216,16 @@ function Meeting({
       </div>
 
       {card}
-      {toast}
     </div>
   )
 }
 
 function Practice({ step, expression, words }: { step: Step; expression: Expression; words: number }) {
   const { loop, rep, phase } = step
-  const card = expression.cards[rep]
+  const card = cardFor(expression, rep)
   const answered = phase === 'praise' || phase === 'advance'
   const done = rep + (answered ? 1 : 0)
-  const hinted = rep < HINTED
+  const hinted = rep === SHOWN[0]
   const hintShown = hinted && phase !== 'prompt'
   const [nb, np, na] = split(card.fi)
   const [eb, ep, ea] = split(card.en)
@@ -250,7 +245,7 @@ function Practice({ step, expression, words }: { step: Step; expression: Express
         <div className="pop-progress">
           <span style={{ width: `${(done / REPS) * 100}%` }} />
         </div>
-        <span className="pop-count">{`${rep + 1} / ${REPS}`}</span>
+        <span className="pop-count">{STOPS[rep].label}</span>
       </div>
 
       <div className="pop-coach">
@@ -352,14 +347,15 @@ function Story() {
               <p className="meet-card-text">
                 <Phrase text={better} tone="said" />
               </p>
+              {phase === 'added' && (
+                <p className="meet-card-note">
+                  <Icon name="plus" size={15} />
+                  <span>
+                    Added to your study plan: <strong>{expression.hint}</strong>
+                  </span>
+                </p>
+              )}
             </div>
-          )
-        }
-        toast={
-          phase === 'added' && (
-            <p className="meet-toast">
-              <Icon name="plus" size={15} /> Added to your study plan: <strong>{expression.hint}</strong>
-            </p>
           )
         }
       />
@@ -385,14 +381,15 @@ function Story() {
               <p className="meet-card-text">
                 You used <strong>{expression.hint}</strong> on your own, in a real meeting.
               </p>
+              {learnt && (
+                <p className="meet-card-note learnt">
+                  <Icon name="check" size={15} />
+                  <span>
+                    Marked as learnt: <strong>{expression.hint}</strong>
+                  </span>
+                </p>
+              )}
             </div>
-          )
-        }
-        toast={
-          learnt && (
-            <p className="meet-toast learnt">
-              <Icon name="check" size={15} /> Marked as learnt: <strong>{expression.hint}</strong>
-            </p>
           )
         }
       />
@@ -411,7 +408,7 @@ function Story() {
     <div
       className="demo"
       role="img"
-      aria-label={`How BetterSaid works: in a video call you say something clumsily, and Memo the elephant suggests a better way and adds “${expression.hint}” to your study plan. The expression then comes back for practice today, on day 3, day 8 and day 21, each time in a new sentence, with a hint at first. Weeks later you use it on your own in a meeting; Memo says “Well said!” and marks it learnt.`}
+      aria-label={`How BetterSaid works: in a video call you say something clumsily, and Memo the elephant suggests a better way and adds “${expression.hint}” to your study plan. The expression then comes back for practice today and again on day 21, after day 3 and day 8, each time in a new sentence; a hint helps the first time and isn't needed later. Weeks later you use it on your own in a meeting; Memo says “Well said!” and marks it learnt.`}
     >
       <ol className="demo-chapters" aria-hidden="true">
         {chapters.map(([key, label], i) => (
