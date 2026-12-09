@@ -27,6 +27,9 @@ export const API: Source = { id: 'api', name: SOURCE_NAMES.api, blurb: 'Send tra
 const SOURCES = [GOOGLE, ...ASSISTANTS, API]
 export const sourceOf = (id: ConnectionSource) => SOURCES.find((s) => s.id === id)!
 
+export const API_ENDPOINT = 'https://bettersaid.app/api/v1/transcripts'
+export const newApiKey = () => `bs_demo_${Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')}`
+
 export function SourceBadge({ source }: { source: Source }) {
   return <span className={`onb-badge src-${source.id}`}>{source.icon ? <Icon name={source.icon} size={18} /> : source.name[0]}</span>
 }
@@ -46,12 +49,13 @@ const SCOPES: Record<ConnectionSource, [string, string][]> = {
   api: [],
 }
 
-export function ConnectDialog({ source, onCancel, onConnected }: { source: Source; onCancel: () => void; onConnected: (tool?: string) => void }) {
+export function ConnectDialog({ source, onCancel, onConnected }: { source: Source; onCancel: () => void; onConnected: (tool?: string, key?: string) => void }) {
+  const isApi = source.id === 'api'
   const [busy, setBusy] = useState(false)
   const [tool, setTool] = useState('')
   const [copied, setCopied] = useState<string | null>(null)
-  const key = useMemo(() => `bs_demo_${Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')}`, [])
-  const endpoint = 'https://bettersaid.app/api/v1/transcripts'
+  const key = useMemo(newApiKey, [])
+  const endpoint = API_ENDPOINT
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !busy && onCancel()
@@ -61,13 +65,12 @@ export function ConnectDialog({ source, onCancel, onConnected }: { source: Sourc
 
   const allow = () => {
     setBusy(true)
-    setTimeout(() => onConnected(tool.trim() || undefined), 1100)
+    setTimeout(() => onConnected(tool.trim() || undefined, isApi ? key : undefined), 1100)
   }
   const copy = (text: string) => {
     navigator.clipboard?.writeText(text).catch(() => {})
     setCopied(text)
   }
-  const isApi = source.id === 'api'
 
   // Rendered on <body>: the card's entrance animation would otherwise trap the fixed overlay inside the card.
   return createPortal(

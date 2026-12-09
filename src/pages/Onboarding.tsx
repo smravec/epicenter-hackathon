@@ -52,7 +52,7 @@ export default function Onboarding() {
   const navigate = useNavigate()
   const [i, setI] = useState(0)
   const { target, native, days, time, endTime, popupEvery, popupUnit, perSession } = state.settings
-  const [draft, setDraft] = useState<Draft>({ target, native, days, time, endTime, popupEvery, popupUnit, perSession, connection: state.connection, learner: state.learner })
+  const [draft, setDraft] = useState<Draft>({ target, native, days, time, endTime, popupEvery, popupUnit, perSession, connection: state.connections?.find((c) => c.source !== 'api'), learner: state.learner })
   const step = STEPS[i]
   const last = i === STEPS.length - 1
 
@@ -204,7 +204,7 @@ function ConnectStep({ draft, set, next, back, last }: StepProps) {
         <p className="onb-hint">
           <Icon name="code" size={15} />
           <span>
-            Using another tool? You can connect it by API later in <strong>Settings</strong>.
+            Using another tool? You can connect it by API later in <strong>Integrations</strong>.
           </span>
         </p>
       )}

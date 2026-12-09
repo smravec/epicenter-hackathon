@@ -7,6 +7,7 @@ import Learnt from './pages/Learnt'
 import Settings from './pages/Settings'
 import Landing from './pages/Landing'
 import Onboarding from './pages/Onboarding'
+import Integrations from './pages/Integrations'
 import { PracticeProvider, usePractice } from './practice'
 import { planSession } from './lib/session'
 import Memo from './Memo'
@@ -21,8 +22,6 @@ function useDue() {
 
 function Sidebar() {
   const { state, dispatch } = useStore()
-  const { open } = usePractice()
-  const due = useDue()
   const count = (s: string) => state.phrases.filter((p) => p.status === s).length
 
   const nav: [string, string, IconName, number | null][] = [
@@ -46,13 +45,12 @@ function Sidebar() {
         <span className="brand-name">BetterSaid</span>
       </Link>
       <nav aria-label="Main">
-        {link(nav[0])}
-        <button className="nav-btn" onClick={open}>
-          <Icon name="mic" size={22} />
-          <span className="grow">Practice</span>
-          {due > 0 && <span className="count hot">{due}</span>}
-        </button>
-        {nav.slice(1).map(link)}
+        {nav.map(link)}
+        <NavLink to="/integrations">
+          <Icon name="plug" size={22} />
+          <span className="grow">Integrations</span>
+          {(state.connections?.length ?? 0) > 0 && <span className="count">{state.connections!.length}</span>}
+        </NavLink>
         <NavLink to="/settings">
           <Icon name="settings" size={22} />
           <span className="grow">Settings</span>
@@ -68,7 +66,7 @@ function Sidebar() {
         <button
           className="link"
           onClick={() => {
-            if (confirm('Clear all meetings and expressions?')) dispatch({ type: 'reset' })
+            if (confirm('Clear all meetings and expressions and start again from fresh sample data?')) dispatch({ type: 'reset' })
           }}
         >
           Reset demo data
@@ -119,6 +117,7 @@ function AppShell() {
             <Route path="/vocabulary" element={<Study />} />
             <Route path="/meetings" element={<Calls />} />
             <Route path="/progress" element={<Learnt />} />
+            <Route path="/integrations" element={<Integrations />} />
             <Route path="/settings" element={<Settings />} />
             {/* Old links */}
             <Route path="/calls" element={<Navigate to="/meetings" replace />} />

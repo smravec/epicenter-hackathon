@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useReducer, useState, type ReactNode } from 'react'
-import type { AnalysisState, Phrase, Settings, State, Transcript, Translation, Connection } from './types'
+import type { AnalysisState, Phrase, Settings, State, Transcript, Translation, Connection, ConnectionSource } from './types'
 import { mergeAi, type AnalysisResult } from './lib/ai'
 import { seedPractice } from './lib/demo'
 import { detectUsage, manualPriority, reanalyze } from './lib/analyze'
@@ -30,18 +30,14 @@ type Action =
   | { type: 'analysisFailed'; error: string; unavailable?: boolean; skipped?: AnalysisState['skipped'] }
   | { type: 'reset' }
   | { type: 'completeOnboarding'; settings: Partial<Settings>; connection?: Connection }
-  | { type: 'disconnect' }
+  | { type: 'disconnect'; source: ConnectionSource }
   | { type: 'connect'; connection: Connection }
 
 const KEY = 'epicenter-tutor-v1'
 const emptyAnalysis: AnalysisState = { status: 'idle', engine: 'rules', domains: [], rejected: [], skipped: [] }
 const empty: State = { settings: DEFAULT_SETTINGS, model: newModel(), analysis: emptyAnalysis, learner: '', transcripts: [], phrases: [] }
-// The bundled demo calls are AI-written, so they need no speaker consent.
-export const SAMPLE_FILES = [
-  'call-1-weekly-sync.txt', 'call-2-risk-review.txt', 'call-3-go-no-go.txt', 'call-4-onboarding-funnel.txt',
-  'call-5-support-sync.txt', 'call-6-provider-latency.txt', 'call-7-pricing.txt', 'call-8-retro.txt',
-  'call-9-legal.txt', 'call-10-launch-prep.txt', 'call-11-launch-day.txt', 'call-12-post-launch.txt',
-]
+import { SAMPLE_FILES } from './lib/samples'
+export { SAMPLE_FILES }
 
 function reducer(s: State, a: Action): State {
   const now = Date.now()
@@ -162,13 +158,16 @@ function reducer(s: State, a: Action): State {
     case 'reset':
       return { ...empty, model: newModel(), settings: s.settings }
     case 'connect':
-      return { ...s, connection: a.connection }
+      return { ...s, connections: upsert(s.connections, a.connection) }
     case 'disconnect':
-      return { ...s, connection: undefined }
+      return { ...s, connections: (s.connections ?? []).filter((c) => c.source !== a.source) }
     case 'completeOnboarding':
-      return { ...s, settings: { ...s.settings, ...a.settings }, connection: a.connection ?? s.connection, onboardedAt: now }
+      return { ...s, settings: { ...s.settings, ...a.settings }, connections: a.connection ? upsert(s.connections, a.connection) : s.connections, onboardedAt: now }
   }
 }
+
+/** Add a connection, replacing an older one from the same source. */
+const upsert = (list: Connection[] | undefined, c: Connection) => [...(list ?? []).filter((x) => x.source !== c.source), c]
 
 function guessLearner(transcripts: Transcript[]) {
   // The learner is the person present in every call; ties go to whoever speaks most.
@@ -199,7 +198,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const transcripts = saved.transcripts.map((t) => (t.consent === undefined && SAMPLE_FILES.includes(t.fileName) ? { ...t, consent: true } : t))
       // Before the study list, phrases waited in To review ('suggested') and Backlog ('backlog'): both are new now.
       const phrases = saved.phrases.map((p) => ((p.status as string) === 'suggested' || (p.status as string) === 'backlog' ? { ...p, status: 'new' as const } : p))
-      return { ...saved, model: saved.model ?? newModel(), settings, analysis, transcripts, phrases }
+      // One connection became a list (several note-takers can be connected).
+      const old = (saved as { connection?: Connection }).connection
+      const connections = saved.connections ?? (old ? [old] : undefined)
+      return { ...saved, connection: undefined, connections, model: saved.model ?? newModel(), settings, analysis, transcripts, phrases } as State
     } catch {
       return empty
     }

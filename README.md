@@ -10,7 +10,7 @@ npm run dev
 ```
 
 Open the printed URL, go to **Calls** and load the three demo calls (or upload Read.ai `.txt` transcripts).
-Demo flow: load Call 1 and 2 → the phrases found land on the **Study list** → run a session with **Practice now** → load Call 3 → the phrases Anna used in that call jump to **Learnt**.
+Demo flow: load Call 1 and 2 → the phrases found land on the **Study list** → run a session with **Start today's practice** on Home → load Call 3 → the phrases Anna used in that call jump to **Learnt**.
 
 ## Landing page
 
@@ -24,16 +24,19 @@ The built-in practice sentences exist in Finnish and Russian. With any other mot
 
 ## Dashboard pages
 
+A new dashboard fills itself with the 12 sample meetings and a simulated practice history (`src/lib/samples.ts`, `src/lib/demo.ts`), so several phrases are already learnt. If the name given in the questionnaire isn't a speaker in the samples, each sample call tracks the demo's main speaker instead. **Reset demo data** starts again from fresh sample data. The lower right card on Home suggests a learnt phrase to use in the next meeting (multi-word expressions not yet used in a meeting first), with **Another phrase** to cycle.
+
 | Page | What it shows |
 | --- | --- |
 | Calls | Uploaded transcripts; click a row to read it with weak spots (orange) and newly used phrases (green) marked. The **Speakers** dropdown picks whose speech to analyze in each call: the speaker from Settings by default, or anyone else in that call. Only that person's turns feed the study list. Opening a call shows **Improvements**: each sentence worth improving once (as said, with every fix applied, and in the mother tongue), and the phrases to learn from that call in English and the mother tongue with their study status; **Edit** changes a phrase's English wording and its mother-tongue form, **Remove** takes it out of study. **Transcript** shows the whole call |
 | Study list | Every phrase found in your calls or added by hand, in one list: the next session (due phrases, then up to 2 new ones), due after this session, coming up, and new phrases waiting their turn by priority (top 5, then "show all"). **Details** shows the evidence and scores; **Remove** takes a phrase out (restorable) |
 | Learnt | Active vocabulary: finished drills, or used in a new call |
-| Settings | Default speaker to track (typed name; the speakers found in your calls are listed under it, and each call can override it on Calls), Active/Paused, language to learn and mother tongue, Meetings connection (Change/Disconnect), study days, study schedule (from–to hours and how often the pop-up comes back), phrases per session |
+| Integrations | Google Calendar and the AI note-takers (Read AI, Fireflies.ai, Granola, Otter.ai), each with Connect/Disconnect, and an API section: endpoint, Bearer key (create, copy, regenerate, revoke), JSON fields, example body and cURL. All connections are demos (`src/pages/Integrations.tsx`) |
+| Settings | Default speaker to track (typed name; the speakers found in your calls are listed under it, and each call can override it on Calls), Active/Paused, language to learn and mother tongue, Meetings (what's connected, with a link to Integrations), study days, study schedule (from–to hours and how often the pop-up comes back), phrases per session |
 
 ## Practice pop-up
 
-Opens on its own on study days within the study schedule (default 09:00–18:00), every set interval (default 30 minutes, counted from when it was last closed), whenever there is something to practise (not while Paused), or by hand from **Practice now** in the sidebar or **Start session** on the Study list. A session follows `learning-model/lesson.ts`: phrases that are due, most overdue first, then up to 2 new phrases from the top of the list, capped by phrases per session (`src/lib/session.ts`). Answering a new phrase starts it in spaced repetition; there is no separate accept or start step. Each card shows a sentence in your mother tongue with the studied phrase underlined; you say it in English (Web Speech API, Chrome/Safari; typing works everywhere). The answer counts as correct when it contains the phrase; the correct version is shown either way. Can't recall it? **Show the correct answer** reveals the English sentence; the card then counts as missed and comes back at the end of the session. Each card can also **Remove from study** or **Mark as learnt**.
+Opens on its own on study days within the study schedule (default 09:00–18:00), every set interval (default 30 minutes, counted from when it was last closed), whenever there is something to practise (not while Paused), or by hand from **Start today's practice** on Home, the "ready to practise" chip in the top bar, or **Start session** on the Study list. A session follows `learning-model/lesson.ts`: phrases that are due, most overdue first, then up to 2 new phrases from the top of the list, capped by phrases per session (`src/lib/session.ts`). Answering a new phrase starts it in spaced repetition; there is no separate accept or start step. Each card shows a sentence in your mother tongue with the studied phrase underlined; you say it in English (Web Speech API, Chrome/Safari; typing works everywhere). The answer counts as correct when it contains the phrase; the correct version is shown either way. Can't recall it? **Show the correct answer** reveals the English sentence; the card then counts as missed and comes back at the end of the session. Each card can also **Remove from study** or **Mark as learnt**.
 
 Sentences come from a Finnish/Russian/English bank in `src/lib/sentences.ts` (3 per phrase), a stand-in for generating a new sentence with an LLM each time. Hand-added phrases get an "use it in your own sentence" prompt.
 

@@ -10,10 +10,10 @@ import type { Phrase, State } from '../types'
 export const DEMO_SAID = '(demo history)'
 
 // One answer pattern per phrase, best phrase first: ✓ right, ✗ missed one word.
-const PATTERNS = ['✓✓✓✓✓✓✓', '✓✓✓✓', '✓✗✓✓', '✓✓✗', '✗✓', '✗✗✓', '✓']
+const PATTERNS = ['✓✓✓✓✓✓✓', '✓✓✓✓✓✓✓', '✓✗✓✓✓✓✓✓', '✓✓✓✓', '✓✗✓✓', '✓✓✗', '✗✓', '✗✗✓', '✓']
 
 // How far into its next half-life each phrase is today: > 1 means it is already due.
-const LAG = [0.4, 0.7, 1.3, 0.5, 1.6, 1.1, 0.25]
+const LAG = [0.4, 0.4, 0.4, 0.7, 1.3, 0.5, 1.6, 1.1, 0.25]
 
 /** Replays answer patterns through the model, each phrase practised whenever the model says it is due. Mutates `model`. */
 function replay(model: State['model'], picked: Phrase[], start: number[], dayMs: number, until: number) {

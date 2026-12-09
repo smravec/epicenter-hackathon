@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { loadSampleData } from '../lib/samples'
 import { useNow, useStore } from '../store'
 import { usePractice } from '../practice'
 import { planSession } from '../lib/session'
@@ -8,7 +10,12 @@ import Memo from '../Memo'
 import { Icon, type IconName } from '../icons'
 
 export default function Home() {
-  const { state } = useStore()
+  const { state, dispatch } = useStore()
+  // A new dashboard starts with the sample meetings, so there's something to explore right away.
+  useEffect(() => {
+    if (state.transcripts.length === 0) loadSampleData(state, dispatch)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.transcripts.length])
   const { open, openWith } = usePractice()
   const now = useNow()
   const j = journey(state)
@@ -92,6 +99,7 @@ export default function Home() {
         <NextUp plan={plan} now={now} onStart={open} />
         <MeetingsCard />
         <Achievement />
+        <UseItCard />
       </aside>
     </div>
   )
@@ -241,10 +249,43 @@ function Achievement() {
       </Link>
     )
   }
+  return null
+}
+
+/** Bottom right of the dashboard: a learnt phrase to try out in the next meeting. */
+function UseItCard() {
+  const { state } = useStore()
+  const learnt = state.phrases.filter((p) => p.status === 'learnt')
+  // Multi-word expressions not yet heard in a real meeting come first; single words last.
+  const rank = (p: (typeof learnt)[number]) => (p.usedIn.length ? 2 : 0) + (p.text.trim().includes(' ') ? 0 : 1)
+  const pool = [...learnt].sort((a, b) => rank(a) - rank(b))
+  const [i, setI] = useState(0)
+  if (pool.length === 0)
+    return (
+      <section className="side-card use-it">
+        <p className="eyebrow">For your next meeting</p>
+        <p className="muted">Once you learn a phrase, I’ll suggest one here to try out in a real meeting.</p>
+      </section>
+    )
+  const p = pool[i % pool.length]
+  const orig = originalOf(p)
   return (
-    <section className="side-card achievement">
-      <Memo mood="reminding" size={120} />
-      <p>Try one of your expressions in your next meeting. I’ll spot it when you do.</p>
+    <section className="side-card use-it" aria-live="polite">
+      <Memo mood="encouraging" size={84} className="corner" />
+      <p className="eyebrow">For your next meeting</p>
+      <h3>Use this phrase in your next meeting</h3>
+      <p className="use-phrase" key={p.id}>“{p.text}”</p>
+      {orig && (
+        <p className="muted small">
+          Instead of <s>{orig}</s>
+        </p>
+      )}
+      <p className="muted small">You’ve learnt it. Say it once in a real meeting and I’ll mark it as yours.</p>
+      {pool.length > 1 && (
+        <button className="link use-next" onClick={() => setI(i + 1)}>
+          <Icon name="refresh" size={15} /> Another phrase
+        </button>
+      )}
     </section>
   )
 }

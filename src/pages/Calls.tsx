@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 import { SAMPLE_FILES, useStore } from '../store'
+import { loadSampleData } from '../lib/samples'
 import { callSpeakers, parseTranscript, trackedSpeaker } from '../lib/parse'
 import { Empty, PageHeader } from '../components'
 import type { Phrase, Transcript } from '../types'
@@ -37,11 +38,7 @@ export default function Calls() {
 
   const loadSample = async (name: string) => add(await (await fetch(`samples/${name}`)).text(), name)
   // All demo calls, then a simulated practice history for the top phrases so the Study list isn't empty.
-  const loadDemo = async () => {
-    const texts = await Promise.all(SAMPLES.filter((s) => !loaded.has(s)).map(async (s) => [s, await (await fetch(`samples/${s}`)).text()] as const))
-    for (const [name, raw] of texts) add(raw, name)
-    dispatch({ type: 'seedPractice' })
-  }
+  const loadDemo = () => loadSampleData(state, dispatch)
   const loaded = new Set(state.transcripts.map((t) => t.fileName))
 
   return (

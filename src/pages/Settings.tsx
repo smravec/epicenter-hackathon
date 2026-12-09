@@ -5,7 +5,6 @@ import { DAY_NAMES, DEFAULT_SETTINGS, UNIT_LABEL } from '../lib/schedule'
 import { LanguageSelect } from '../components'
 import { Link } from 'react-router-dom'
 import { connectionLabel } from '../lib/connections'
-import { API, ConnectDialog } from '../connect'
 import type { IntervalUnit, Settings as S } from '../types'
 
 // Monday-first order for the day picker; values stay JS getDay() numbers.
@@ -26,7 +25,6 @@ export default function Settings() {
     else setSpeakerDraft(name)
   }
   const overnight = s.endTime <= s.time
-  const [apiOpen, setApiOpen] = useState(false)
   // How much each speaker talks across the uploaded calls, to tell similar names apart.
   const stats = (name: string) => {
     const calls = state.transcripts.filter((t) => t.lines.some((l) => l.speaker === name)).length
@@ -46,38 +44,19 @@ export default function Settings() {
         <div className="field">
           <div className="label">
             <strong>Meetings</strong>
-            <span className="muted small">Where BetterSaid hears your meetings. Demo: no real account is connected yet.</span>
+            <span className="muted small">Where BetterSaid hears your meetings.</span>
           </div>
           <div className="inline">
-            {state.connection ? (
-              <>
-                <span className="pill good">{connectionLabel(state.connection)} · connected</span>
-                <Link to="/start">Change</Link>
-                <button className="link danger" onClick={() => dispatch({ type: 'disconnect' })}>
-                  Disconnect
-                </button>
-              </>
+            {state.connections?.length ? (
+              state.connections.map((c) => (
+                <span key={c.source} className="pill good">
+                  {connectionLabel(c)}
+                </span>
+              ))
             ) : (
-              <>
-                <span className="pill">Not connected</span>
-                <Link to="/start">Connect</Link>
-              </>
+              <span className="pill">Nothing connected</span>
             )}
-            {state.connection?.source !== 'api' && (
-              <button className="link" onClick={() => setApiOpen(true)}>
-                Connect another tool by API
-              </button>
-            )}
-            {apiOpen && (
-              <ConnectDialog
-                source={API}
-                onCancel={() => setApiOpen(false)}
-                onConnected={(tool) => {
-                  dispatch({ type: 'connect', connection: { source: 'api', connectedAt: Date.now(), demo: true, tool } })
-                  setApiOpen(false)
-                }}
-              />
-            )}
+            <Link to="/integrations">Manage integrations</Link>
           </div>
         </div>
         <div className="field">

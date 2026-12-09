@@ -597,3 +597,11 @@ button.mic.on .ring.r2 { animation-delay: 0.8s; }
 
 /* Settings: speaker to track */
 .speaker-input { max-width: 320px; }
+
+/* Dashboard: a learnt phrase to use in the next meeting */
+.use-it { display: flex; flex-direction: column; gap: 8px; overflow: hidden; background: linear-gradient(160deg, #f3f1ff 0%, #fff 70%); }
+.use-it .memo.corner { position: absolute; top: 6px; right: 4px; }
+.use-it .eyebrow { color: var(--indigo); font-weight: 700; padding-right: 84px; }
+.use-it h3 { padding-right: 84px; line-height: 1.25; }
+.use-phrase { font-family: var(--font-head); font-size: 22px; font-weight: 800; color: var(--indigo-deep); line-height: 1.25; margin: 4px 0 2px; animation: rise 0.4s var(--ease) both; }
+.use-next { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 4px 0 !important; margin-top: 2px; }
