@@ -1,19 +1,17 @@
-import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { useNow, useStore } from '../store'
 import { ConfirmDialog, Empty, PageHeader, Quote, relTime } from '../components'
 import { applyFix, sentenceWith } from '../lib/improvements'
 import { formatGap } from '../lib/schedule'
-import { MAX_NEW, planSession } from '../lib/session'
+import { journey } from '../lib/journey'
 import { memory, learnProgress } from '../lib/model'
 import type { Phrase } from '../types'
-import { JourneyCards } from './Home'
 import { phraseInNative } from '../lib/sentences'
 import { languageName } from '../lib/languages'
-import { Icon } from '../icons'
+import { Icon, type IconName } from '../icons'
 
 // The analysis handoff's default: show the five highest-priority new phrases first.
-const TOP = 5
 
 const TYPE_LABEL_LOWER: Record<string, string> = {
   collocation: 'collocation',
@@ -24,26 +22,37 @@ const TYPE_LABEL_LOWER: Record<string, string> = {
   naturalness: 'naturalness',
 }
 
+type Tab = 'active' | 'discoveries' | 'backlog' | 'learnt'
+
 export default function Study() {
   const { state, dispatch } = useStore()
   const now = useNow()
-  const s = state.settings
-  const plan = planSession(state.phrases, now, s)
-  const inSession = new Set(plan.session.map((p) => p.id))
-  const queued = plan.fresh.filter((p) => !inSession.has(p.id))
-  const waiting = plan.due.filter((p) => !inSession.has(p.id))
+  // The Home cards link here with the tab to open.
+  const location = useLocation() as { state?: { tab?: Tab } | null }
+  const [tab, setTab] = useState<Tab>(location.state?.tab ?? 'active')
+  const j = journey(state)
   const removed = state.phrases.filter((p) => p.status === 'rejected')
-  const [showAll, setShowAll] = useState(false)
   const [showRemoved, setShowRemoved] = useState(false)
   const [text, setText] = useState('')
   const [note, setNote] = useState('')
-  const total = plan.due.length + plan.later.length + plan.fresh.length
+
+  const tabs: { id: Tab; label: string; icon: IconName; items: Phrase[]; empty: string }[] = [
+    {
+      id: 'active',
+      label: 'In active study',
+      icon: 'refresh',
+      items: [...j.active].sort((a, b) => (a.nextDue ?? 0) - (b.nextDue ?? 0)),
+      empty: 'Nothing in study yet. Start a session and the top new expressions join.',
+    },
+    { id: 'discoveries', label: 'New discoveries', icon: 'sparkle', items: j.discoveries, empty: j.latest ? 'Nothing new in your latest meeting.' : 'Add a meeting and Memo will find expressions worth keeping.' },
+    { id: 'backlog', label: 'Backlog', icon: 'bookmark', items: j.backlog, empty: 'Your backlog is empty.' },
+    { id: 'learnt', label: 'Learnt', icon: 'check', items: [...j.learnt].sort((a, b) => (b.learntAt ?? 0) - (a.learntAt ?? 0)), empty: 'No learnt expressions yet. Keep practising!' },
+  ]
+  const current = tabs.find((t) => t.id === tab)!
 
   return (
     <>
       <PageHeader title="Vocabulary" />
-
-      <JourneyCards />
 
       <form
         className="panel add"
@@ -62,42 +71,29 @@ export default function Study() {
         </button>
       </form>
 
-      {total === 0 ? (
-        <Empty>
-          {state.analysis.status === 'running'
-            ? 'Memo is reading your meetings…'
-            : state.transcripts.length
-              ? 'Nothing to study. Add another meeting or an expression above.'
-              : 'Add a meeting to find expressions worth keeping.'}
-        </Empty>
-      ) : (
-        <>
-          <Group
-            title="Next session"
-            hint={plan.session.length ? `${plan.session.length} of up to ${s.perSession}` : undefined}
-            empty={plan.later.length ? `All caught up. Next phrase comes due ${relTime(plan.later[0].nextDue ?? now, now)}.` : 'All caught up.'}
-            items={plan.session}
-            now={now}
-          />
-          {waiting.length > 0 && <Group title="Due, after this session" hint={`over the ${s.perSession}-phrase limit`} items={waiting} now={now} />}
-          {plan.later.length > 0 && <Group title="Coming up" items={plan.later} now={now} />}
-          {queued.length > 0 && (
-            <Group
-              title="New, waiting their turn"
-              hint={`highest priority first · ${MAX_NEW} join each session`}
-              items={showAll ? queued : queued.slice(0, TOP)}
-              now={now}
-              footer={
-                queued.length > TOP && (
-                  <button className="link show-all" onClick={() => setShowAll(!showAll)}>
-                    {showAll ? `Show top ${TOP} only` : `Show all ${queued.length}`}
-                  </button>
-                )
-              }
-            />
-          )}
-        </>
-      )}
+      <div className="vocab-tabs" role="tablist" aria-label="Vocabulary">
+        {tabs.map((t) => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} className={`vocab-tab tab-${t.id}${tab === t.id ? ' on' : ''}`} onClick={() => setTab(t.id)}>
+            <Icon name={t.icon} size={17} />
+            {t.label}
+            <span className="vocab-tab-count">{t.items.length}</span>
+          </button>
+        ))}
+      </div>
+
+      <section className="group" role="tabpanel" aria-label={current.label}>
+        {current.items.length === 0 ? (
+          <Empty>{state.analysis.status === 'running' ? 'Memo is reading your meetings…' : current.empty}</Empty>
+        ) : (
+          <section className="panel">
+            <ul className="rows">
+              {current.items.map((p) => (
+                <Row key={p.id} p={p} now={now} />
+              ))}
+            </ul>
+          </section>
+        )}
+      </section>
 
       {removed.length > 0 && (
         <section className="rejected">
@@ -122,41 +118,20 @@ export default function Study() {
   )
 }
 
-function Group({ title, hint, items, now, empty, footer }: { title: string; hint?: string; items: Phrase[]; now: number; empty?: string; footer?: ReactNode }) {
-  return (
-    <section className="group">
-      <h2>
-        {title} {hint && <span className="muted small">{hint}</span>}
-      </h2>
-      {items.length === 0 ? (
-        <p className="muted small">{empty}</p>
-      ) : (
-        <section className="panel">
-          <ul className="rows">
-            {items.map((p) => (
-              <Row key={p.id} p={p} now={now} />
-            ))}
-          </ul>
-        </section>
-      )}
-      {footer}
-    </section>
-  )
-}
-
 function Row({ p, now }: { p: Phrase; now: number }) {
   const { state, dispatch } = useStore()
   const [open, setOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const isNew = p.status === 'new'
-  const isDue = !isNew && (p.nextDue ?? 0) <= now
+  const learnt = p.status === 'learnt'
+  const isDue = !isNew && !learnt && (p.nextDue ?? 0) <= now
   const mem = isNew ? null : memory(state.model, p.text, now)
   const right = p.attempts.filter((a) => a.correct).length
   const native = phraseInNative(p, state.settings.native)
   // How often Memo heard you say the weaker wording where this expression would have fit, across all uploaded calls.
   const noticed = p.occurrences.length
   // Only a learnt phrase shows 100%; one still in study tops out at 99%.
-  const pct = isNew ? 0 : Math.min(99, Math.round(learnProgress(state.model, p.text, state.settings) * 100))
+  const pct = learnt ? 100 : isNew ? 0 : Math.min(99, Math.round(learnProgress(state.model, p.text, state.settings) * 100))
 
   return (
     <li className="study-row">
@@ -201,7 +176,15 @@ function Row({ p, now }: { p: Phrase; now: number }) {
           </span>
           <span className="pct">{pct}%</span>
         </span>
-        {isNew ? <span className="pill">new</span> : <span className={isDue ? 'pill accent' : 'pill'}>{relTime(p.nextDue ?? now, now)}</span>}
+        {learnt ? (
+          <span className="pill good" title={p.learntVia === 'call' ? 'You used it in a real meeting' : 'Learnt in practice'}>
+            {p.learntVia === 'call' ? 'used' : 'learnt'} {p.learntAt ? new Date(p.learntAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''}
+          </span>
+        ) : isNew ? (
+          <span className="pill">new</span>
+        ) : (
+          <span className={isDue ? 'pill accent' : 'pill'}>{relTime(p.nextDue ?? now, now)}</span>
+        )}
         {p.ai || p.occurrences.length > 0 || p.attempts.length > 0 ? (
           <button className="link" onClick={() => setOpen(!open)} aria-expanded={open}>
             {open ? 'Less' : 'Details'}
@@ -209,7 +192,7 @@ function Row({ p, now }: { p: Phrase; now: number }) {
         ) : (
           <span />
         )}
-        <button className="link danger remove-btn" onClick={() => setConfirming(true)}>
+        <button className="link danger remove-btn" onClick={() => setConfirming(true)} hidden={learnt}>
           <Icon name="trash" size={16} /> Remove from study plan
         </button>
       </div>

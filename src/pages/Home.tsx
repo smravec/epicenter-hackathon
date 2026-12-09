@@ -106,16 +106,16 @@ export default function Home() {
 export function JourneyCards() {
   const { state } = useStore()
   const j = journey(state)
-  const cards: [string, IconName, number, string, string, string][] = [
-    ['discover', 'sparkle', j.discoveries.length, 'New discoveries', j.latest ? 'From your latest meeting' : 'Add a meeting to start', '/vocabulary'],
-    ['backlog', 'bookmark', j.backlog.length, 'In your backlog', 'Waiting their turn', '/vocabulary'],
-    ['active', 'refresh', j.active.length, 'In active study', 'Practising now', '/vocabulary'],
-    ['yours', 'check', j.learnt.length, 'Made yours', `${j.usedInCalls.length} used in real meetings`, '/progress'],
+  const cards: [string, IconName, number, string, string, string, string][] = [
+    ['discover', 'sparkle', j.discoveries.length, 'New discoveries', j.latest ? 'From your latest meeting' : 'Add a meeting to start', '/vocabulary', 'discoveries'],
+    ['backlog', 'bookmark', j.backlog.length, 'In your backlog', 'Waiting their turn', '/vocabulary', 'backlog'],
+    ['active', 'refresh', j.active.length, 'In active study', 'Practising now', '/vocabulary', 'active'],
+    ['yours', 'check', j.learnt.length, 'Made yours', `${j.usedInCalls.length} used in real meetings`, '/vocabulary', 'learnt'],
   ]
   return (
     <div className="journey">
-      {cards.map(([k, icon, n, label, sub, to]) => (
-        <Link key={k} to={to} className={`journey-card ${k}`}>
+      {cards.map(([k, icon, n, label, sub, to, tab]) => (
+        <Link key={k} to={to} state={{ tab }} className={`journey-card ${k}`}>
           <span className="j-icon">
             <Icon name={icon} size={26} />
           </span>

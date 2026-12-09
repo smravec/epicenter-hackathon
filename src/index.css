@@ -681,3 +681,11 @@ button.mic.on .ring.r2 { animation-delay: 0.8s; }
 .cal-day:hover .cal-dot { transform: scale(1.12); }
 .cal-day.today { box-shadow: inset 0 0 0 2px var(--indigo); }
 .cal-day.future .cal-dot { background: #f2f1f8; }
+
+/* Vocabulary tabs */
+.vocab-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 14px; padding: 5px; background: #fff; border: 1px solid var(--line); border-radius: 16px; width: fit-content; max-width: 100%; }
+.vocab-tab { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 12px; border: none; background: transparent !important; color: var(--muted); font-weight: 700; box-shadow: none; }
+.vocab-tab:hover { color: var(--navy); background: var(--lavender-bg) !important; }
+.vocab-tab.on { background: var(--indigo) !important; color: #fff; }
+.vocab-tab-count { min-width: 22px; padding: 1px 7px; border-radius: 99px; background: var(--lavender-bg); color: var(--indigo-deep); font-size: 12px; text-align: center; }
+.vocab-tab.on .vocab-tab-count { background: rgba(255, 255, 255, 0.22); color: #fff; }
