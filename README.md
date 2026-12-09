@@ -80,3 +80,8 @@ Sample transcripts in `public/samples/` are AI-written.
 ### Progress page
 
 Charts of your progress over a week, month (the default), quarter or year, each compared with the period before: expressions learnt (in practice vs. used in a meeting), active vocabulary over time, practice answers, share of answers right, weak spots per meeting, the journey from noticed to used, kinds of improvement and answers per weekday. The history is sample data (`src/lib/progressData.ts`, deterministic per day); its last five weeks of answers match the Home calendar. The chart kit is plain HTML/SVG with hover tooltips (`src/charts.tsx`).
+
+### Meetings page
+
+The page opens on the list of meetings. **Add meeting transcript** opens a dialog with the upload, paste, consent and demo-meeting controls. Each meeting has three tabs: **Improvements** (what you said and the better version), **Added to study plan** (the phrases taken from that call, with their mother-tongue translation and status) and **Transcript**. The Meet bot panel sits below the list.
+

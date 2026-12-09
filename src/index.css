@@ -783,3 +783,13 @@ button.mic.on .ring.r2 { animation-delay: 0.8s; }
 @media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .progress-toolbar .memo { margin: -12px 0 -12px -6px; }
+
+/* Meetings: list first, adding a transcript in a modal */
+.calls-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+.calls-toolbar button { display: inline-flex; align-items: center; gap: 8px; }
+.modal { width: min(100%, 760px); max-height: calc(100vh - 40px); overflow: auto; padding: 22px 24px 24px; border-radius: 22px; background: var(--bg, #f7f6fd); box-shadow: var(--shadow-lg); animation: pop 0.25s var(--ease) both; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.modal-head h2 { font-size: 22px; }
+.modal-close { font-size: 18px; color: var(--muted); }
+.modal .panel.upload { margin: 0; box-shadow: none; }
+.calls-toolbar + .panel, .panel + .meetbot, .panel + section { margin-top: 0; }

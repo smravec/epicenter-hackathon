@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { Icon } from '../icons'
 import { useLocation } from 'react-router-dom'
 import { SAMPLE_FILES, useStore } from '../store'
 import { loadSampleData } from '../lib/samples'
@@ -20,6 +22,7 @@ export default function Calls() {
   const [paste, setPaste] = useState('')
   const [error, setError] = useState('')
   const [consent, setConsent] = useState(false)
+  const [adding, setAdding] = useState(false)
 
   const add = (raw: string, fileName: string) => {
     const parsed = parseTranscript(raw, fileName)
@@ -30,6 +33,7 @@ export default function Calls() {
     setError('')
     const isSample = SAMPLES.includes(fileName)
     dispatch({ type: 'addTranscript', transcript: { ...parsed, id: crypto.randomUUID(), uploadedAt: Date.now(), consent: isSample || consent } })
+    setAdding(false)
   }
 
   const onFiles = async (files: FileList | null) => {
@@ -38,53 +42,66 @@ export default function Calls() {
 
   const loadSample = async (name: string) => add(await (await fetch(`samples/${name}`)).text(), name)
   // All demo calls, then a simulated practice history for the top phrases so the Study list isn't empty.
-  const loadDemo = () => loadSampleData(state, dispatch)
+  const loadDemo = () => {
+    setAdding(false)
+    return loadSampleData(state, dispatch)
+  }
   const loaded = new Set(state.transcripts.map((t) => t.fileName))
 
   return (
     <>
-      <PageHeader title="Meetings" sub="Your Google Meet calls. Memo reads each one for places where a stronger expression would have fit, and notices when you use one you’ve been practising." />
+      <PageHeader title="Meetings" />
 
-      <MeetBotPanel />
+      <div className="calls-toolbar">
+        <span className="muted small">
+          {state.transcripts.length} meeting{state.transcripts.length === 1 ? '' : 's'} · Memo reads each one for places where a stronger expression would have fit
+        </span>
+        <button onClick={() => setAdding(true)}>
+          <Icon name="plus" size={18} /> Add meeting transcript
+        </button>
+      </div>
 
-      <section className="panel upload">
-        <label className="drop">
-          <input type="file" accept=".txt,.md,.vtt,text/plain" multiple onChange={(e) => onFiles(e.target.files)} />
-          <strong>Upload transcripts</strong>
-          <span className="muted">.txt export from Read.ai, one or more files</span>
-        </label>
-        <div className="paste">
-          <textarea placeholder="…or paste a transcript here" value={paste} onChange={(e) => setPaste(e.target.value)} rows={4} />
-          <button
-            disabled={!paste.trim()}
-            onClick={() => {
-              add(paste, `Pasted ${new Date().toLocaleTimeString()}`)
-              setPaste('')
-            }}
-          >
-            Add pasted transcript
-          </button>
-        </div>
-        <label className="consent">
-          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-          <span>
-            The speakers in these calls agreed to them being analyzed. <span className="muted">Calls without consent are never sent to the AI.</span>
-          </span>
-        </label>
-        <div className="samples">
-          <span className="muted">Demo meetings (AI-written):</span>
-          <button onClick={loadDemo} title="Loads all demo calls and gives the top phrases a simulated practice history">
-            Load demo data
-          </button>
-          {SAMPLES.map((s, i) => (
-            <button key={s} className="ghost" disabled={loaded.has(s)} onClick={() => loadSample(s)}>
-              {loaded.has(s) ? '✓ ' : '+ '}Call {i + 1}
-            </button>
-          ))}
-        </div>
-        {error && <p className="error">{error}</p>}
-      </section>
-
+      {adding && (
+        <Modal title="Add a meeting transcript" onClose={() => setAdding(false)}>
+          <section className="panel upload">
+            <label className="drop">
+              <input type="file" accept=".txt,.md,.vtt,text/plain" multiple onChange={(e) => onFiles(e.target.files)} />
+              <strong>Upload transcripts</strong>
+              <span className="muted">.txt export from Read.ai, one or more files</span>
+            </label>
+            <div className="paste">
+              <textarea placeholder="…or paste a transcript here" value={paste} onChange={(e) => setPaste(e.target.value)} rows={4} />
+              <button
+                disabled={!paste.trim()}
+                onClick={() => {
+                  add(paste, `Pasted ${new Date().toLocaleTimeString()}`)
+                  setPaste('')
+                }}
+              >
+                Add pasted transcript
+              </button>
+            </div>
+            <label className="consent">
+              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+              <span>
+                The speakers in these calls agreed to them being analyzed. <span className="muted">Calls without consent are never sent to the AI.</span>
+              </span>
+            </label>
+            <div className="samples">
+              <span className="muted">Demo meetings (AI-written):</span>
+              <button onClick={loadDemo} title="Loads all demo calls and gives the top phrases a simulated practice history">
+                Load demo data
+              </button>
+              {SAMPLES.map((s, i) => (
+                <button key={s} className="ghost" disabled={loaded.has(s)} onClick={() => loadSample(s)}>
+                  {loaded.has(s) ? '✓ ' : '+ '}Call {i + 1}
+                </button>
+              ))}
+            </div>
+            {error && <p className="error">{error}</p>}
+          </section>
+        </Modal>
+      )}
 
       {state.transcripts.length === 0 ? (
         <Empty>No meetings yet. Upload a transcript or load the demo meetings.</Empty>
@@ -110,7 +127,32 @@ export default function Calls() {
           </table>
         </section>
       )}
+
+      <MeetBotPanel />
     </>
+  )
+}
+
+/** A dialog over the page; Escape or a click outside closes it. */
+function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return createPortal(
+    <div className="confirm-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div className="modal-head">
+          <h2 id="modal-title">{title}</h2>
+          <button className="link modal-close" onClick={onClose} aria-label="Close">
+            ✕
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -119,7 +161,7 @@ function CallRow({ t, open, onToggle }: { t: Transcript; open: boolean; onToggle
   const speakers = callSpeakers(t)
   const speaker = trackedSpeaker(t, state.learner)
   const mine = speaker ? t.lines.filter((l) => l.speaker === speaker) : []
-  const [tab, setTab] = useState<'improve' | 'transcript'>('improve')
+  const [tab, setTab] = useState<'improve' | 'plan' | 'transcript'>('improve')
   const weak = state.phrases.flatMap((p) => (p.status === 'rejected' ? [] : p.occurrences.filter((o) => o.transcriptId === t.id).map((o) => ({ ...o, better: p.text }))))
   const used = state.phrases.flatMap((p) => p.usedIn.filter((u) => u.transcriptId === t.id).map(() => p.text))
 
@@ -176,14 +218,14 @@ function CallRow({ t, open, onToggle }: { t: Transcript; open: boolean; onToggle
         <tr className="detail">
           <td colSpan={7}>
             <div className="segmented call-tabs" role="tablist">
-              {(['improve', 'transcript'] as const).map((k) => (
+              {(['improve', 'plan', 'transcript'] as const).map((k) => (
                 <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
-                  {k === 'improve' ? 'Improvements' : 'Transcript'}
+                  {k === 'improve' ? 'Improvements' : k === 'plan' ? 'Added to study plan' : 'Transcript'}
                 </button>
               ))}
             </div>
-            {tab === 'improve' ? (
-              <CallImprovements t={t} speaker={speaker} />
+            {tab !== 'transcript' ? (
+              <CallImprovements t={t} speaker={speaker} view={tab} />
             ) : (
             <div className="transcript">
               {t.lines.map((l, i) => {
@@ -219,7 +261,7 @@ function useServerConfigured() {
 const STATUS_LABEL = { new: 'new', active: 'in practice', learnt: 'learnt', rejected: 'removed' } as const
 
 /** The tracked speaker's sentences worth improving in this call, and the phrases to learn from them, in English and the mother tongue. */
-function CallImprovements({ t, speaker }: { t: Transcript; speaker: string }) {
+function CallImprovements({ t, speaker, view }: { t: Transcript; speaker: string; view: 'improve' | 'plan' }) {
   const { state, dispatch } = useStore()
   const configured = useServerConfigured()
   const native = state.settings.native
@@ -277,13 +319,13 @@ function CallImprovements({ t, speaker }: { t: Transcript; speaker: string }) {
 
   return (
     <div className="improvements">
+      {view === 'improve' && (
       <section>
         <h3>
           Sentences worth improving <span className="muted small">{items.length} · {speaker}</span>
         </h3>
         <ol className="improve-list">
           {items.map((i) => {
-            const x = tr(i)
             return (
               <li key={i.id} className="rewrite">
                 {i.time && <span className="src">{i.time}</span>}
@@ -299,20 +341,16 @@ function CallImprovements({ t, speaker }: { t: Transcript; speaker: string }) {
                     <span className="muted">Use {i.fixes.map((f) => `“${f.phrase.text}”`).join(', ')} here.</span>
                   )}
                 </p>
-                {i.improved && (
-                  <p lang={native}>
-                    <span className="tag">{nativeName}</span>
-                    {x ? <Braced text={x.text} /> : pending}
-                  </p>
-                )}
               </li>
             )
           })}
         </ol>
       </section>
+      )}
+      {view === 'plan' && (
       <section>
         <h3>
-          Phrases to learn from this call <span className="muted small">{phrases.length}</span>
+          Added to your study plan from this call <span className="muted small">{phrases.length}</span>
         </h3>
         <table className="phrase-table">
           <thead>
@@ -331,6 +369,7 @@ function CallImprovements({ t, speaker }: { t: Transcript; speaker: string }) {
           </tbody>
         </table>
       </section>
+      )}
     </div>
   )
 }
@@ -402,11 +441,6 @@ function PhraseRow({ p, nativeText, pending, count }: { p: Phrase; nativeText: s
       </td>
     </tr>
   )
-}
-
-/** A translated sentence with each phrase's rendering, marked by {braces}, underlined. */
-function Braced({ text }: { text: string }) {
-  return <q>{text.split(/(\{[^}]+\})/).map((part, i) => (part.startsWith('{') && part.endsWith('}') ? <u key={i}>{part.slice(1, -1)}</u> : part))}</q>
 }
 
 function highlight(text: string, weak: { weak: string; better: string }[], good: string[]) {
