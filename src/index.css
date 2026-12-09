@@ -72,7 +72,7 @@ a { color: var(--indigo); }
 }
 .brand { display: flex; flex-direction: row; align-items: center; gap: 8px; padding: 0 12px; color: #fff; text-decoration: none; }
 .brand .memo { margin-left: -6px; }
-.brand-name { font-family: var(--font-head); font-weight: 800; font-size: 26px; line-height: 1.1; letter-spacing: -0.02em; }
+.brand-name { font-family: var(--font-head); font-weight: 800; font-size: 22px; line-height: 1.1; letter-spacing: -0.02em; }
 
 nav { display: flex; flex-direction: column; gap: 6px; }
 .sidebar nav a, .sidebar .nav-btn {

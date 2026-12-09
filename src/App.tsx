@@ -40,9 +40,9 @@ function Sidebar() {
 
   return (
     <aside className="sidebar">
-      <Link to="/home" className="brand" aria-label="Memo: home">
-        <Memo mood="welcoming" size={64} title="Memo" />
-        <span className="brand-name">Memo</span>
+      <Link to="/home" className="brand" aria-label="BetterSaid: home">
+        <Memo mood="welcoming" size={64} title="" />
+        <span className="brand-name">BetterSaid</span>
       </Link>
       <nav aria-label="Main">
         {link(nav[0])}

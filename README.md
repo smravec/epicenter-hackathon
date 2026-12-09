@@ -1,4 +1,4 @@
-# epicenter-hackathon — Memo
+# epicenter-hackathon — BetterSaid
 
 A foreign-language tutor that finds better phrases in your real calls and drills them until you use them.
 
@@ -14,7 +14,7 @@ Demo flow: load Call 1 and 2 → the phrases found land on the **Study list** �
 
 ## Landing page
 
-The main address (`#/`) opens a one-screen hero (no scrolling, no sidebar): the pitch and a **Try it** button on the left, which opens the dashboard at `#/home`, and a looping copy of the practice pop-up on the right. One expression comes back today, on day 3, day 8 and day 21, each time in a new sentence and a different construction (*what's your take on…*, *she shared her take on…*, *my take is that…*). The pop-up never shows the English expression: a **Hint** button reveals it, used on the first two repetitions and not needed after that. The voice comes in word by word, then "Well said!", until the expression is learnt. Code: `src/pages/Landing.tsx`, styles in `src/landing.css`.
+The main address (`#/`) opens a one-screen hero (no scrolling, no sidebar): the pitch and a **Try it** button on the left, which opens the dashboard at `#/home`, and a looping three-scene story on the right. **1 · In your meeting:** in a video call you say something clumsily; Memo the elephant highlights it, suggests a better way to say it, and adds the expression to your study plan. **2 · Practice:** the expression comes back today, on day 3, day 8 and day 21, each time in a new sentence and a different construction (*what's your take on…*, *she shared her take on…*, *my take is that…*); a **Hint** button reveals the English expression on the first two repetitions only, and the voice comes in word by word. **3 · Next meeting:** weeks later you use the expression on your own; Memo says "Well said!" and marks it learnt. Code: `src/pages/Landing.tsx`, styles in `src/landing.css`.
 
 ## Dashboard pages
 

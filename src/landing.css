@@ -41,7 +41,7 @@
 .demo-label { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 
 .demo-pop {
-  display: flex; flex-direction: column; gap: 12px; padding: 18px 24px 22px; border-radius: 26px; overflow: hidden;
+  height: 100%; display: flex; flex-direction: column; gap: 12px; padding: 18px 24px 22px; border-radius: 26px; overflow: hidden;
   background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow-lg);
 }
 .pop-head { display: flex; align-items: center; gap: 12px; }
@@ -52,7 +52,7 @@
 .pop-coach { display: flex; align-items: center; gap: 8px; margin-left: -6px; }
 .pop-coach .coach-line { font-size: 14px; padding: 8px 14px; }
 
-.pop-card, .pop-learnt { display: flex; flex-direction: column; gap: 8px; min-height: 262px; animation: card-in 0.45s var(--ease) both; }
+.pop-card, .pop-learnt { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; animation: card-in 0.45s var(--ease) both; }
 .pop-card.is-leaving { animation: card-out 0.55s var(--ease) both; }
 @keyframes card-in { from { transform: translateX(24px); opacity: 0; } }
 @keyframes card-out { to { transform: translateX(-30px); opacity: 0; } }
@@ -102,6 +102,67 @@
 .pop-learnt li .icon { color: var(--good); margin-top: 4px; }
 mark.said { background: var(--good-soft); color: var(--good); font-weight: 700; padding: 0 3px; }
 
+/* the three chapters of the story */
+.demo-chapters { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; }
+.demo-chapters li {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 6px; border-radius: 99px;
+  font-size: 13px; font-weight: 600; color: var(--muted); background: rgba(255, 255, 255, 0.6); transition: background 0.3s, color 0.3s;
+}
+.demo-chapters li span { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #e3e0f5; font-size: 11px; font-weight: 800; }
+.demo-chapters li.is-on { background: var(--navy); color: #fff; }
+.demo-chapters li.is-on span { background: var(--indigo); color: #fff; }
+
+.demo-stage { position: relative; height: 410px; }
+.demo-stage > * { animation: fade 0.5s var(--ease) both; }
+
+/* a generic video call */
+.meet {
+  position: relative; height: 100%; overflow: hidden; display: flex; flex-direction: column; gap: 10px;
+  padding: 12px 12px 10px; border-radius: 26px; background: #1d2030; color: #e8eaf2; box-shadow: var(--shadow-lg);
+}
+.meet-top { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 2px 6px; }
+.meet-rec { width: 8px; height: 8px; border-radius: 50%; background: #ef5b5b; animation: pulse 1.6s ease-in-out infinite; }
+.meet-title { font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meet-time { color: #9aa0b8; font-variant-numeric: tabular-nums; }
+.meet-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px; }
+.meet-tile {
+  position: relative; display: grid; place-items: center; border-radius: 14px; background: #2b3044;
+  outline: 3px solid transparent; outline-offset: -3px; transition: outline-color 0.2s, box-shadow 0.3s;
+}
+.meet-tile.is-speaking { outline-color: #8ab4f8; }
+.meet-tile.memo-tile { background: linear-gradient(160deg, #3a3670, #2b3044); }
+.meet-tile.memo-tile.is-active { box-shadow: 0 0 0 3px var(--lavender), 0 0 30px rgba(201, 196, 243, 0.45); }
+.meet-avatar { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: #6259c9; color: #fff; font-weight: 700; font-size: 15px; }
+.meet-avatar.a2 { background: #1f8a70; font-size: 20px; }
+.meet-avatar.a3 { background: #c0632b; font-size: 20px; }
+.meet-tile.is-speaking .meet-avatar { box-shadow: 0 0 0 6px rgba(138, 180, 248, 0.25); animation: talk 0.5s ease-in-out infinite alternate; }
+@keyframes talk { to { box-shadow: 0 0 0 10px rgba(138, 180, 248, 0.12); } }
+.meet-name { position: absolute; left: 8px; bottom: 6px; font-size: 11px; font-weight: 600; color: #d6d9e6; background: rgba(0, 0, 0, 0.35); padding: 1px 7px; border-radius: 6px; }
+.meet-caption { min-height: 46px; padding: 8px 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.45); font-size: 14px; line-height: 1.45; color: #fff; }
+.meet-caption b { color: #8ab4f8; font-weight: 700; }
+.meet-caption mark.weak { background: rgba(253, 238, 214, 0.95); color: #9a4f12; }
+.meet-caption mark.said { background: var(--good-soft); color: var(--good); }
+.meet-quiet { color: #8d93ab; font-style: italic; }
+.meet-bar { display: flex; justify-content: center; gap: 10px; }
+.meet-btn { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #3a3f55; color: #e8eaf2; }
+.meet-btn.hang { width: 46px; border-radius: 99px; background: #e5484d; color: #fff; }
+
+.meet-card {
+  position: absolute; left: 14px; right: 14px; top: 40px; padding: 12px 14px; border-radius: 16px;
+  background: #fff; color: var(--navy); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35); animation: pop 0.45s var(--ease) both;
+}
+.meet-card::after { content: ''; position: absolute; right: 22%; bottom: -8px; width: 16px; height: 16px; background: #fff; transform: rotate(45deg); border-radius: 0 0 4px 0; }
+.meet-card-head { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--indigo-deep); margin-bottom: 4px; }
+.meet-card.good .meet-card-head { color: var(--good); font-size: 15px; }
+.meet-card-text { font-size: 15px; line-height: 1.45; }
+.meet-toast {
+  position: absolute; bottom: 112px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px;
+  white-space: nowrap; padding: 8px 14px; border-radius: 12px; font-size: 13px; background: var(--good-soft); color: var(--good);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3); animation: toast 0.45s var(--ease) both;
+}
+.meet-toast.learnt { background: #fbefd2; color: #8a5a00; }
+@keyframes toast { from { transform: translate(-50%, -12px); opacity: 0; } }
+
 /* when it comes back: the gaps grow */
 .demo-track { position: relative; height: 44px; margin: 4px 22px 0; }
 .track-line { position: absolute; left: 0; right: 0; top: 8px; height: 3px; border-radius: 3px; background: #dcd9f0; }
@@ -130,10 +191,20 @@ mark.said { background: var(--good-soft); color: var(--good); font-weight: 700; 
   .demo-pop { padding: 14px 16px 16px; gap: 8px; }
   .pop-coach .memo, .demo-track { display: none; }
   .pop-coach { margin-left: 0; }
-  .pop-card, .pop-learnt { min-height: 214px; }
+  .pop-card, .pop-learnt { min-height: 0; }
+  .demo-stage { height: 384px; }
+  .demo-chapters li { font-size: 11px; padding: 3px 9px 3px 4px; }
+  .demo-chapters li span { width: 16px; height: 16px; font-size: 10px; }
+  .meet-avatar { width: 36px; height: 36px; font-size: 12px; }
+  .memo-tile .memo { width: 46px; height: 46px; }
+  .meet-caption { font-size: 12.5px; min-height: 40px; }
+  .meet-card { top: 34px; padding: 10px 12px; }
+  .meet-toast { bottom: 96px; }
+  .meet-card-text { font-size: 13px; }
+  .meet-toast { font-size: 11.5px; white-space: normal; width: max-content; max-width: 92%; }
   .pop-native { font-size: 17px; min-height: 46px; }
   .pop-mic { width: 60px; height: 60px; }
   .pop-said, .pop-interim { font-size: 14px; }
   .pop-learnt li { font-size: 13px; }
 }
-@media (max-height: 640px) and (min-width: 901px) { .demo-track { display: none; } .pop-coach { display: none; } }
+@media (max-height: 700px) and (min-width: 901px) { .demo-track { display: none; } .demo-stage { height: 396px; } .pop-coach .memo { width: 44px; height: 44px; } }
