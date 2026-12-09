@@ -153,6 +153,8 @@ function Row({ p, now }: { p: Phrase; now: number }) {
   const mem = isNew ? null : memory(state.model, p.text, now)
   const right = p.attempts.filter((a) => a.correct).length
   const native = phraseInNative(p, state.settings.native)
+  // How often Memo heard you say the weaker wording where this expression would have fit, across all uploaded calls.
+  const noticed = p.occurrences.length
   // Only a learnt phrase shows 100%; one still in study tops out at 99%.
   const pct = isNew ? 0 : Math.min(99, Math.round(learnProgress(state.model, p.text, state.settings) * 100))
 
@@ -180,7 +182,7 @@ function Row({ p, now }: { p: Phrase; now: number }) {
               ) : p.source === 'manual' ? (
                 p.why ?? 'Not practised yet'
               ) : (
-                `instead of “${p.occurrences[0]?.weak ?? '—'}” · ${p.occurrences.length}×`
+                `instead of “${p.occurrences[0]?.weak ?? '—'}”`
               )
             ) : (
               <>
@@ -190,6 +192,10 @@ function Row({ p, now }: { p: Phrase; now: number }) {
             )}
           </div>
         </div>
+        <span className="noticed" title={`Memo noticed ${noticed} time${noticed === 1 ? '' : 's'} in your meetings where this expression would have fit`}>
+          <strong>{noticed}×</strong>
+          <span>{noticed === 1 ? 'time' : 'times'} it fit</span>
+        </span>
         <span className={`phrase-progress${pct >= 100 ? ' done' : ''}`} title={`${pct}% of the way to learnt`} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${p.text}: ${pct}% learnt`}>
           <span className="track">
             <span className="fill" style={{ width: `${Math.max(pct, isNew ? 0 : 4)}%` }} />

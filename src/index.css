@@ -651,3 +651,10 @@ button.mic.on .ring.r2 { animation-delay: 0.8s; }
 .confirm-actions button { flex: 1; justify-content: center; }
 .danger-btn { background: var(--danger); border-color: var(--danger); color: #fff; }
 .danger-btn:hover { filter: brightness(0.95); background: var(--danger) !important; }
+
+/* Vocabulary: times the expression would have fit in your meetings */
+.study-row .row-main { grid-template-columns: 38px minmax(0, 1fr) 86px 150px 104px 64px auto; }
+.noticed { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.noticed strong { font-family: var(--font-head); font-size: 18px; color: var(--navy); }
+.noticed span { font-size: 11px; color: var(--muted); white-space: nowrap; }
+@media (max-width: 700px) { .study-row .row-main { grid-template-columns: 38px minmax(0, 1fr) 60px 110px auto; } }
