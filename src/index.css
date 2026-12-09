@@ -900,3 +900,7 @@ button.mic.on .ring.r2 { animation-delay: 0.8s; }
 .stars span { display: inline-block; animation: pop 0.4s var(--ease) both; }
 .step-box.pass .step-title { font-size: 20px; }
 .verdict.checking { color: var(--muted); font-weight: 600; font-size: 14px; }
+
+/* Right answer: the English sentence with the expression highlighted. */
+.step-box.pass .pass-line { color: var(--navy); font-size: 19px; }
+.step-box.pass .pass-line .target { background: #fff2b3; color: #3d2a05; padding: 1px 6px; border-radius: 6px; text-decoration: none; }

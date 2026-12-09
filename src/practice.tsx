@@ -361,7 +361,7 @@ function Card({
   useEffect(() => {
     if (!result || !first) return
     if (result === 'pass') {
-      const t = setTimeout(() => finish.current(true, first, exerciseType, sentence), 1500)
+      const t = setTimeout(() => finish.current(true, first, exerciseType, sentence), 2500)
       return () => clearTimeout(t)
     }
     let t: ReturnType<typeof setTimeout> | undefined
@@ -438,6 +438,7 @@ function Card({
           <div className="step-box pass">
             <Stars />
             <p className="step-title">Correct!</p>
+            <p className="answer-line pass-line">{sentenceLine}</p>
           </div>
         ) : result === 'fail' ? (
           <div className="step-box listen">

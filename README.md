@@ -105,7 +105,7 @@ With an Anthropic key, **Load demo data / Reset demo data** builds the vocabular
 
 Each expression gets up to three attempts:
 
-1. Say the sentence in English. Right: five stars and the session moves on by itself, no button needed.
+1. Say the sentence in English. Right: five stars, the English sentence with the expression highlighted, and the session moves on by itself after 2.5 seconds, no button needed.
 2. Wrong: the card shows the expression and "Try again using" it.
 3. Wrong again: Memo says "Listen to me", reads the English sentence aloud (browser speech synthesis) and asks you to repeat it.
 
