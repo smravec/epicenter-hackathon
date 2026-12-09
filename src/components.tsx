@@ -4,13 +4,12 @@ import { Icon } from './icons'
 import type { Occurrence, Priority, Transcript } from './types'
 import { LANGUAGES, languageLabel } from './lib/languages'
 
-export function PageHeader({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) {
+/** The intro under a page's title. The title itself is shown in the top bar (see TITLES in App.tsx); `title` names the page here for readers. */
+export function PageHeader({ sub, children }: { title: string; sub?: string; children?: ReactNode }) {
+  if (!sub && !children) return null
   return (
     <header className="page-header">
-      <div>
-        <h1>{title}</h1>
-        {sub && <p className="muted">{sub}</p>}
-      </div>
+      <div>{sub && <p className="muted">{sub}</p>}</div>
       {children && <div className="header-actions">{children}</div>}
     </header>
   )

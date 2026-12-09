@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useNow, useStore } from '../store'
-import { ConfirmDialog, Empty, PageHeader, PriorityMeter, Quote, relTime } from '../components'
+import { ConfirmDialog, Empty, PageHeader, Quote, relTime } from '../components'
 import { applyFix, sentenceWith } from '../lib/improvements'
 import { formatGap } from '../lib/schedule'
 import { MAX_NEW, planSession } from '../lib/session'
@@ -161,7 +161,6 @@ function Row({ p, now }: { p: Phrase; now: number }) {
   return (
     <li className="study-row">
       <div className="row-main">
-        {isNew ? <PriorityMeter p={p.priority} compact /> : <span className="row-spacer" aria-hidden="true" />}
         <div className="grow">
           <div className="title-row">
             <strong>{p.text}</strong>

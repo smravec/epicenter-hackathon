@@ -1,4 +1,4 @@
-import { HashRouter, Link, NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { HashRouter, Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { StoreProvider, useNow, useStore } from './store'
 import Home from './pages/Home'
 import Calls from './pages/Calls'
@@ -77,8 +77,18 @@ function Sidebar() {
   )
 }
 
+// Each page's title sits in the top bar, level with Start session and the avatar.
+const TITLES: Record<string, string> = {
+  '/vocabulary': 'Vocabulary',
+  '/meetings': 'Meetings',
+  '/progress': 'Progress',
+  '/integrations': 'Integrations',
+  '/settings': 'Settings',
+}
+
 function TopBar() {
   const { state } = useStore()
+  const title = TITLES[useLocation().pathname]
   const { open } = usePractice()
   const due = useDue()
   const canPractise = state.phrases.some((p) => p.status === 'new' || p.status === 'active')
@@ -90,7 +100,7 @@ function TopBar() {
     .join('')
   return (
     <header className="topbar">
-      <span aria-hidden="true" />
+      {title ? <h1 className="topbar-title">{title}</h1> : <span aria-hidden="true" />}
       <div className="topbar-actions">
         <button className="topbar-start" onClick={open} disabled={!canPractise} title={canPractise ? 'Practise the expressions that are due, then a few new ones' : 'Nothing to practise yet: add a meeting first'}>
           <Icon name="mic" size={18} /> Start session
