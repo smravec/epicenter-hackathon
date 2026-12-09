@@ -4,6 +4,8 @@ import { PageHeader } from '../components'
 import { DAY_NAMES, DEFAULT_SETTINGS, UNIT_LABEL, formatGap, nextSession } from '../lib/schedule'
 import { expectedGaps } from '../lib/model'
 import { LanguageSelect } from '../components'
+import { Link } from 'react-router-dom'
+import { connectionLabel } from '../lib/connections'
 import type { IntervalUnit, Settings as S } from '../types'
 
 // Monday-first order for the day picker; values stay JS getDay() numbers.
@@ -42,6 +44,28 @@ export default function Settings() {
       </PageHeader>
 
       <section className="panel settings">
+        <div className="field">
+          <div className="label">
+            <strong>Meetings</strong>
+            <span className="muted small">Where BetterSaid hears your meetings. Demo: no real account is connected yet.</span>
+          </div>
+          <div className="inline">
+            {state.connection ? (
+              <>
+                <span className="pill good">{connectionLabel(state.connection)} · connected</span>
+                <Link to="/start">Change</Link>
+                <button className="link danger" onClick={() => dispatch({ type: 'disconnect' })}>
+                  Disconnect
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="pill">Not connected</span>
+                <Link to="/start">Connect</Link>
+              </>
+            )}
+          </div>
+        </div>
         <div className="field">
           <div className="label">
             <strong>Default speaker to track</strong>

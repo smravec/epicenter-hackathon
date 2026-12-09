@@ -122,6 +122,18 @@ export interface State {
   translations?: Record<string, Translation>
   /** When the learner finished the questionnaire behind Try it. */
   onboardedAt?: number
+  /** Where meetings come from, chosen in the questionnaire. Demo only: no real sign-in happens yet. */
+  connection?: Connection
+}
+
+export type ConnectionSource = 'google' | 'readai' | 'fireflies' | 'granola' | 'otter' | 'api'
+
+export interface Connection {
+  source: ConnectionSource
+  connectedAt: number
+  demo: true
+  /** For an API connection: the tool the learner named. */
+  tool?: string
 }
 
 export interface Translation {

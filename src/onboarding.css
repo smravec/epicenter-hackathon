@@ -16,7 +16,7 @@
 .onb-skip:hover { text-decoration: underline; }
 
 .onb-card {
-  align-self: center; justify-self: center; width: min(100%, 600px);
+  align-self: center; justify-self: center; width: min(100%, 600px); min-width: 0;
   display: flex; flex-direction: column; gap: 18px; padding: 30px 34px 28px; margin: 24px 0;
   border-radius: 28px; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow-lg);
   animation: rise 0.45s var(--ease) both;
@@ -54,4 +54,66 @@
   .onb-card { padding: 22px 20px 20px; gap: 14px; margin: 12px 0; }
   .onb-ask .memo { width: 64px; height: 64px; }
   .onb-bubble { font-size: 14px; }
+}
+
+/* ---------- Question 2: connect ---------- */
+.onb-options { display: flex; flex-direction: column; gap: 10px; }
+.onb-group { font-size: 13px; font-weight: 700; color: var(--muted); margin-top: 6px; }
+.onb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.onb-option {
+  min-width: 0; position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px;
+  border: 1.5px solid var(--line); background: #fff; cursor: pointer; transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+.onb-option:hover { border-color: var(--lavender); }
+.onb-option.is-on { border-color: var(--indigo); background: #f8f7ff; box-shadow: 0 0 0 3px rgba(98, 89, 201, 0.12); }
+.onb-option input { position: absolute; opacity: 0; pointer-events: none; }
+.onb-option:has(input:focus-visible) { outline: 3px solid rgba(98, 89, 201, 0.45); outline-offset: 2px; }
+.onb-option-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.onb-option-text strong { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--navy); }
+.onb-grid .onb-option-text .small { display: none; }
+.onb-badge {
+  flex-shrink: 0; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px;
+  background: var(--lavender-bg); color: var(--indigo-deep); font-family: var(--font-head); font-weight: 800; font-size: 17px;
+}
+.onb-badge.src-google { background: #e8f0fe; color: #1a56c9; }
+.onb-badge.src-readai { background: #e6f4ff; color: #0b5cad; }
+.onb-badge.src-fireflies { background: #fde8f3; color: #a3195b; }
+.onb-badge.src-granola { background: #eaf6e4; color: #2f6b1e; }
+.onb-badge.src-otter { background: #e5f0ff; color: #2050b3; }
+.onb-badge.src-api { background: #efeef7; color: var(--navy); }
+.onb-connected { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--good); background: var(--good-soft); padding: 3px 9px; border-radius: 99px; white-space: nowrap; }
+.onb-done { display: flex; gap: 8px; align-items: flex-start; padding: 10px 14px; border-radius: 12px; background: var(--good-soft); color: var(--good); font-size: 14px; font-weight: 600; }
+.onb-done .icon { margin-top: 2px; }
+.onb-actions-right { display: flex; align-items: center; gap: 14px; }
+.onb-skip-step { background: none !important; border: none; color: var(--indigo); font-weight: 600; padding: 10px 4px; }
+.onb-skip-step:hover { text-decoration: underline; }
+
+.onb-overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: rgba(25, 43, 73, 0.45); backdrop-filter: blur(3px); animation: fade 0.2s both; }
+.onb-dialog {
+  width: min(100%, 460px); display: flex; flex-direction: column; gap: 14px; padding: 24px 26px 22px;
+  border-radius: 24px; background: #fff; box-shadow: var(--shadow-lg); animation: pop 0.3s var(--ease) both;
+}
+.onb-dialog-head { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.onb-dialog-logos { display: inline-flex; align-items: center; gap: 10px; color: var(--muted); }
+.onb-scopes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.onb-scopes li { display: flex; gap: 10px; align-items: flex-start; }
+.onb-scopes li .icon { color: var(--good); margin-top: 3px; }
+.onb-scopes li > span { display: flex; flex-direction: column; gap: 1px; }
+.onb-demo { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: #fff6e3; color: #7a5410; font-size: 13px; line-height: 1.45; }
+.onb-demo .icon { margin-top: 2px; }
+.onb-code { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; padding: 8px 10px 8px 12px; border-radius: 12px; background: #f4f3fb; }
+.onb-code .small { grid-column: 1 / -1; }
+.onb-code code { font-size: 13px; overflow-wrap: anywhere; color: var(--navy); }
+.onb-dialog .onb-actions { margin-top: 0; }
+
+@media (max-width: 560px) {
+  .onb-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .onb-option { padding: 10px 12px; gap: 10px; }
+  .onb-badge { width: 32px; height: 32px; font-size: 15px; }
+  /* Buttons stack: the main action on top, then Skip, then Back or Cancel. */
+  .onb-actions, .onb-actions-right { flex-direction: column-reverse; align-items: stretch; gap: 6px; }
+  .onb-next { justify-content: center; padding: 13px 18px; font-size: 16px; }
+  .onb-back, .onb-skip-step { text-align: center; }
+  .onb-top { gap: 8px; }
+  .onb-skip { font-size: 14px; white-space: nowrap; }
 }

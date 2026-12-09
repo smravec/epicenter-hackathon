@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useReducer, useState, type ReactNode } from 'react'
-import type { AnalysisState, Phrase, Settings, State, Transcript, Translation } from './types'
+import type { AnalysisState, Phrase, Settings, State, Transcript, Translation, Connection } from './types'
 import { mergeAi, type AnalysisResult } from './lib/ai'
 import { seedPractice } from './lib/demo'
 import { detectUsage, manualPriority, reanalyze } from './lib/analyze'
@@ -29,7 +29,8 @@ type Action =
   | { type: 'analysisDone'; result: AnalysisResult; signature: string; skipped: AnalysisState['skipped'] }
   | { type: 'analysisFailed'; error: string; unavailable?: boolean; skipped?: AnalysisState['skipped'] }
   | { type: 'reset' }
-  | { type: 'completeOnboarding'; settings: Partial<Settings> }
+  | { type: 'completeOnboarding'; settings: Partial<Settings>; connection?: Connection }
+  | { type: 'disconnect' }
 
 const KEY = 'epicenter-tutor-v1'
 const emptyAnalysis: AnalysisState = { status: 'idle', engine: 'rules', domains: [], rejected: [], skipped: [] }
@@ -159,8 +160,10 @@ function reducer(s: State, a: Action): State {
       return seedPractice(s, now)
     case 'reset':
       return { ...empty, model: newModel(), settings: s.settings }
+    case 'disconnect':
+      return { ...s, connection: undefined }
     case 'completeOnboarding':
-      return { ...s, settings: { ...s.settings, ...a.settings }, onboardedAt: now }
+      return { ...s, settings: { ...s.settings, ...a.settings }, connection: a.connection ?? s.connection, onboardedAt: now }
   }
 }
 
