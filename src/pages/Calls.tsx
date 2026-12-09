@@ -2,13 +2,13 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '../icons'
 import { useLocation } from 'react-router-dom'
-import { SAMPLE_FILES, useNow, useStore } from '../store'
+import { SAMPLE_FILES, useStore } from '../store'
 import { loadSampleData } from '../lib/samples'
 import { callSpeakers, parseTranscript, trackedSpeaker } from '../lib/parse'
 import { Empty, PageHeader } from '../components'
-import type { Transcript } from '../types'
+import type { Phrase, Transcript } from '../types'
 import { improvementsFor } from '../lib/improvements'
-import { Row } from './Study'
+import { VocabTabs } from './Study'
 import { FINAL, dismissBot, leaveBot, sendBot, startPolling, useMeetBots, type MeetBot } from '../meetbot'
 
 const SAMPLES = SAMPLE_FILES
@@ -281,25 +281,15 @@ function CallRow({ t, open, onToggle }: { t: Transcript; open: boolean; onToggle
 /** A call's tabs: the tracked speaker's sentences worth improving, or the call's expressions in the study plan. */
 function CallImprovements({ t, speaker, view }: { t: Transcript; speaker: string; view: 'improve' | 'plan' }) {
   const { state } = useStore()
-  const now = useNow()
   const items = improvementsFor(t, state)
 
   // The study-plan tab lists this call's expressions exactly as the Vocabulary page does.
+  // The study-plan tab shows this call's expressions in the same four tabs as the Vocabulary page.
   if (view === 'plan') {
-    const inPlan = state.phrases.filter((p) => p.status !== 'rejected' && p.occurrences.some((o) => o.transcriptId === t.id))
-    if (!inPlan.length) return <p className="muted small">No expressions from this call in your study plan yet.</p>
+    const inCall = (p: Phrase) => p.occurrences.some((o) => o.transcriptId === t.id) || p.usedIn.some((u) => u.transcriptId === t.id)
     return (
       <section className="call-plan">
-        <h3>
-          Added to your study plan from this call <span className="muted small">{inPlan.length}</span>
-        </h3>
-        <section className="panel">
-          <ul className="rows">
-            {inPlan.map((p) => (
-              <Row key={p.id} p={p} now={now} />
-            ))}
-          </ul>
-        </section>
+        <VocabTabs only={inCall} label={`Expressions from ${t.title}`} />
       </section>
     )
   }

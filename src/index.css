@@ -862,3 +862,4 @@ button.mic.on .ring.r2 { animation-delay: 0.8s; }
 @media (max-width: 700px) { .study-row .row-main { grid-template-columns: minmax(0, 1fr) 60px 60px 110px auto; } }
 .used-count strong { color: var(--muted); }
 .used-count.on strong { color: #1d7a4a; }
+.call-plan .vocab-tabs { margin-top: 4px; }

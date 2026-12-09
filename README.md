@@ -83,7 +83,7 @@ Charts of your progress over a week, month (the default), quarter or year, each 
 
 ### Meetings page
 
-The page opens with a dashed **Add a meeting transcript manually** bar (click it for the upload, paste, consent and demo-meeting dialog, or drop .txt files on it) above the list of meetings. Each row has a chevron that opens its details, the speaker to track, your turns, weak spots, the study phrases you used in it, and Remove with a trash icon. Each meeting has three tabs: **Improvements** (what you said and the better version), **Added to study plan** (the call's expressions, shown with the same rows as the Vocabulary page) and **Transcript**. The Meet bot panel sits below the list.
+The page opens with a dashed **Add a meeting transcript manually** bar (click it for the upload, paste, consent and demo-meeting dialog, or drop .txt files on it) above the list of meetings. Each row has a chevron that opens its details, the speaker to track, your turns, weak spots, the study phrases you used in it, and Remove with a trash icon. Each meeting has three tabs: **Improvements** (what you said and the better version), **Added to study plan** (the call's expressions in the same four tabs and rows as the Vocabulary page: In active study, New discoveries, Backlog, Learnt) and **Transcript**. The Meet bot panel sits below the list.
 
 Sample data also adds 15 extra expressions (`src/lib/extraSamples.ts`) so every Vocabulary tab has examples: 4 learnt, 5 in active study at different stages, 6 in the backlog, each tied to an older sample meeting, with Finnish and Russian translations. Existing dashboards get them on their next visit to Home.
 

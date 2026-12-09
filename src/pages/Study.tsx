@@ -27,27 +27,10 @@ type Tab = 'active' | 'discoveries' | 'backlog' | 'learnt'
 
 export default function Study() {
   const { state, dispatch } = useStore()
-  const now = useNow()
   // The Home cards link here with the tab to open.
   const location = useLocation() as { state?: { tab?: Tab } | null }
-  const [tab, setTab] = useState<Tab>(location.state?.tab ?? 'active')
-  const j = journey(state)
   const removed = state.phrases.filter((p) => p.status === 'rejected')
   const [showRemoved, setShowRemoved] = useState(false)
-
-  const tabs: { id: Tab; label: string; icon: IconName; items: Phrase[]; empty: string }[] = [
-    {
-      id: 'active',
-      label: 'In active study',
-      icon: 'refresh',
-      items: [...j.active].sort((a, b) => (a.nextDue ?? 0) - (b.nextDue ?? 0)),
-      empty: 'Nothing in study yet. Start a session and the top new expressions join.',
-    },
-    { id: 'discoveries', label: 'New discoveries', icon: 'sparkle', items: j.discoveries, empty: j.latest ? 'Nothing new in your latest meeting.' : 'Add a meeting and Memo will find expressions worth keeping.' },
-    { id: 'backlog', label: 'Backlog', icon: 'bookmark', items: j.backlog, empty: 'Your backlog is empty.' },
-    { id: 'learnt', label: 'Learnt', icon: 'check', items: [...j.learnt].sort((a, b) => (b.learntAt ?? 0) - (a.learntAt ?? 0)), empty: 'No learnt expressions yet. Keep practising!' },
-  ]
-  const current = tabs.find((t) => t.id === tab)!
 
   return (
     <>
@@ -55,29 +38,7 @@ export default function Study() {
 
       <AddExpression />
 
-      <div className="vocab-tabs" role="tablist" aria-label="Vocabulary">
-        {tabs.map((t) => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} className={`vocab-tab tab-${t.id}${tab === t.id ? ' on' : ''}`} onClick={() => setTab(t.id)}>
-            <Icon name={t.icon} size={17} />
-            {t.label}
-            <span className="vocab-tab-count">{t.items.length}</span>
-          </button>
-        ))}
-      </div>
-
-      <section className="group" role="tabpanel" aria-label={current.label}>
-        {current.items.length === 0 ? (
-          <Empty>{state.analysis.status === 'running' ? 'Memo is reading your meetings…' : current.empty}</Empty>
-        ) : (
-          <section className="panel">
-            <ul className="rows">
-              {current.items.map((p) => (
-                <Row key={p.id} p={p} now={now} />
-              ))}
-            </ul>
-          </section>
-        )}
-      </section>
+      <VocabTabs initial={location.state?.tab} />
 
       {removed.length > 0 && (
         <section className="rejected">
@@ -388,5 +349,68 @@ function AddExpression() {
         </div>
       )}
     </section>
+  )
+}
+
+/** The four vocabulary lists as tabs. `only` narrows them, e.g. to one meeting's expressions. */
+export function VocabTabs({ initial, only, label = 'Vocabulary' }: { initial?: Tab; only?: (p: Phrase) => boolean; label?: string }) {
+  const { state } = useStore()
+  const now = useNow()
+  const [tab, setTab] = useState<Tab>(initial ?? 'active')
+  const j = journey(state)
+  const keep = (ps: Phrase[]) => (only ? ps.filter(only) : ps)
+
+  const tabs: { id: Tab; label: string; icon: IconName; items: Phrase[]; empty: string }[] = [
+    {
+      id: 'active',
+      label: 'In active study',
+      icon: 'refresh',
+      items: keep([...j.active].sort((a, b) => (a.nextDue ?? 0) - (b.nextDue ?? 0))),
+      empty: only ? 'None of this meeting’s expressions are in study yet.' : 'Nothing in study yet. Start a session and the top new expressions join.',
+    },
+    {
+      id: 'discoveries',
+      label: 'New discoveries',
+      icon: 'sparkle',
+      items: keep(j.discoveries),
+      empty: only ? 'No new discoveries from this meeting.' : j.latest ? 'Nothing new in your latest meeting.' : 'Add a meeting and Memo will find expressions worth keeping.',
+    },
+    { id: 'backlog', label: 'Backlog', icon: 'bookmark', items: keep(j.backlog), empty: only ? 'Nothing from this meeting in the backlog.' : 'Your backlog is empty.' },
+    {
+      id: 'learnt',
+      label: 'Learnt',
+      icon: 'check',
+      items: keep([...j.learnt].sort((a, b) => (b.learntAt ?? 0) - (a.learntAt ?? 0))),
+      empty: only ? 'None of this meeting’s expressions are learnt yet.' : 'No learnt expressions yet. Keep practising!',
+    },
+  ]
+  const current = tabs.find((t) => t.id === tab)!
+
+  return (
+    <>
+      <div className="vocab-tabs" role="tablist" aria-label={label}>
+        {tabs.map((t) => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} className={`vocab-tab tab-${t.id}${tab === t.id ? ' on' : ''}`} onClick={() => setTab(t.id)}>
+            <Icon name={t.icon} size={17} />
+            {t.label}
+            <span className="vocab-tab-count">{t.items.length}</span>
+          </button>
+        ))}
+      </div>
+
+      <section className="group" role="tabpanel" aria-label={current.label}>
+        {current.items.length === 0 ? (
+          <Empty>{state.analysis.status === 'running' ? 'Memo is reading your meetings…' : current.empty}</Empty>
+        ) : (
+          <section className="panel">
+            <ul className="rows">
+              {current.items.map((p) => (
+                <Row key={p.id} p={p} now={now} />
+              ))}
+            </ul>
+          </section>
+        )}
+      </section>
+    </>
   )
 }
