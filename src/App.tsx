@@ -81,6 +81,7 @@ function TopBar() {
   const { state } = useStore()
   const { open } = usePractice()
   const due = useDue()
+  const canPractise = state.phrases.some((p) => p.status === 'new' || p.status === 'active')
   const initials = state.learner
     .split(/\s+/)
     .filter(Boolean)
@@ -91,12 +92,14 @@ function TopBar() {
     <header className="topbar">
       <p className="tagline">Find your words. Make them yours.</p>
       <div className="topbar-actions">
-        {due > 0 && (
-          <button className="due-chip" onClick={open} title="Expressions due for repetition">
-            <span className="dot" aria-hidden="true" />
-            {due} ready to practise
-          </button>
-        )}
+        <button className="topbar-start" onClick={open} disabled={!canPractise} title={canPractise ? 'Practise the expressions that are due, then a few new ones' : 'Nothing to practise yet: add a meeting first'}>
+          <Icon name="mic" size={18} /> Start session
+          {due > 0 && (
+            <span className="topbar-due" aria-label={`${due} due`}>
+              {due}
+            </span>
+          )}
+        </button>
         <Link to="/settings" className="avatar" title={state.learner ? `Tracking ${state.learner} · Settings` : 'Settings'} aria-label="Settings">
           {initials || <Icon name="settings" size={18} />}
         </Link>

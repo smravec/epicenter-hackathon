@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useNow, useStore } from '../store'
-import { usePractice } from '../practice'
-import { Empty, Evidence, PageHeader, PriorityMeter, Quote, relTime } from '../components'
-import { formatGap, isStudyDay, nextPopup } from '../lib/schedule'
+import { Empty, PageHeader, PriorityMeter, Quote, relTime } from '../components'
+import { applyFix, sentenceWith } from '../lib/improvements'
+import { formatGap } from '../lib/schedule'
 import { MAX_NEW, planSession } from '../lib/session'
 import { memory, learnProgress } from '../lib/model'
 import type { Phrase } from '../types'
@@ -24,7 +24,6 @@ const TYPE_LABEL_LOWER: Record<string, string> = {
 
 export default function Study() {
   const { state, dispatch } = useStore()
-  const { open } = usePractice()
   const now = useNow()
   const s = state.settings
   const plan = planSession(state.phrases, now, s)
@@ -36,32 +35,11 @@ export default function Study() {
   const [showRemoved, setShowRemoved] = useState(false)
   const [text, setText] = useState('')
   const [note, setNote] = useState('')
-  const nextAt = nextPopup(now, s, state.practiceClosedAt ?? 0)
-  const next = nextAt === null ? null : new Date(nextAt)
-  const today = isStudyDay(now, s) || s.days.length === 0
   const total = plan.due.length + plan.later.length + plan.fresh.length
 
   return (
     <>
-      <PageHeader
-        title="Vocabulary"
-        sub={`Words worth keeping, found in your meetings and ranked by priority. Each session practises what's due, then adds up to ${MAX_NEW} new expressions. Each one comes back just before you'd forget it, and becomes yours once it sticks or you use it in a real meeting.`}
-      >
-        {plan.due.length > 0 && <span className="pill accent">{plan.due.length} due now</span>}
-        {total > 0 && (
-          <button onClick={open}>
-            <Icon name="mic" size={18} /> Start session
-          </button>
-        )}
-      </PageHeader>
-
-      {total > 0 && (
-        <p className="schedule-note muted small">
-          {today ? 'Today is a study day. ' : 'Today is a day off; you can still practise. '}
-          {next && `Next pop-up ${next.toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' })}. `}
-          Up to {s.perSession} phrase{s.perSession === 1 ? '' : 's'} per session{s.paused && ' · paused'} · <Link to="/settings">change schedule</Link>
-        </p>
-      )}
+      <PageHeader title="Vocabulary" />
 
       <JourneyCards />
 
@@ -181,12 +159,6 @@ function Row({ p, now }: { p: Phrase; now: number }) {
         <div className="grow">
           <div className="title-row">
             <strong>{p.text}</strong>
-            <span className={`phrase-progress${pct >= 100 ? ' done' : ''}`} title={`${pct}% of the way to learnt`} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${p.text}: ${pct}% learnt`}>
-              <span className="track">
-                <span className="fill" style={{ width: `${Math.max(pct, isNew ? 0 : 4)}%` }} />
-              </span>
-              <span className="pct">{pct}%</span>
-            </span>
             {p.ai && <span className="pill">{TYPE_LABEL_LOWER[p.ai.improvementType] ?? p.ai.improvementType}</span>}
             {p.source === 'manual' && <span className="pill">added by hand</span>}
           </div>
@@ -209,11 +181,19 @@ function Row({ p, now }: { p: Phrase; now: number }) {
             )}
           </div>
         </div>
+        <span className={`phrase-progress${pct >= 100 ? ' done' : ''}`} title={`${pct}% of the way to learnt`} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${p.text}: ${pct}% learnt`}>
+          <span className="track">
+            <span className="fill" style={{ width: `${Math.max(pct, isNew ? 0 : 4)}%` }} />
+          </span>
+          <span className="pct">{pct}%</span>
+        </span>
         {isNew ? <span className="pill">new</span> : <span className={isDue ? 'pill accent' : 'pill'}>{relTime(p.nextDue ?? now, now)}</span>}
-        {(p.ai || p.occurrences.length > 0 || p.attempts.length > 0) && (
+        {p.ai || p.occurrences.length > 0 || p.attempts.length > 0 ? (
           <button className="link" onClick={() => setOpen(!open)} aria-expanded={open}>
             {open ? 'Less' : 'Details'}
           </button>
+        ) : (
+          <span />
         )}
         <button className="link danger" onClick={() => dispatch({ type: 'setStatus', id: p.id, status: 'rejected' })} title="Take this expression out of your study list">
           Not for me
@@ -224,41 +204,63 @@ function Row({ p, now }: { p: Phrase; now: number }) {
   )
 }
 
+/** Where the weaker wording was said, with the call, its date and time, and how BetterSaid would put it. */
 function Details({ p }: { p: Phrase }) {
   const { state } = useStore()
-  const title = (id: string) => state.transcripts.find((t) => t.id === id)?.title ?? 'Removed call'
+  const [all, setAll] = useState(false)
   const last = p.attempts.at(-1)
   const a = p.ai
+  const shown = all ? p.occurrences : p.occurrences.slice(0, 2)
   return (
     <div className="row-details">
-      {a ? (
-        <>
-          <div className="rewrite">
-            <p>
+      {p.occurrences.length === 0 && <p className="small muted">{p.source === 'manual' ? 'Added by hand, not found in a meeting yet.' : 'Not found in a meeting.'}</p>}
+      {shown.map((o, i) => {
+        const t = state.transcripts.find((x) => x.id === o.transcriptId)
+        const weak = a ? a.originalExpression : o.weak
+        const said = a && o.quote.includes(a.originalSentence) ? a.originalSentence : sentenceWith(o.quote, weak)
+        const better = a && said === a.originalSentence && !p.edited ? a.improvedSentence : applyFix(said, weak, p.text)
+        return (
+          <div className="said-card" key={`${o.transcriptId}-${o.time}-${i}`}>
+            <div className="said-meta">
+              <Icon name="video" size={16} />
+              {t ? (
+                <Link to="/meetings" state={{ open: t.id }} className="said-call">
+                  {t.title}
+                </Link>
+              ) : (
+                <span className="muted">Removed call</span>
+              )}
+              {t?.date && <span className="small">{t.date}</span>}
+              {o.time && <span className="small">at {o.time}</span>}
+            </div>
+            <p className="said-line">
               <span className="tag">You said</span>
-              <Quote text={a.originalSentence} mark={a.originalExpression} />
+              <Quote text={said} mark={weak} />
             </p>
-            <p>
-              <span className="tag">Better</span>
-              <Quote text={a.improvedSentence} mark={p.text} tone="good" />
-            </p>
+            {better && (
+              <p className="said-line">
+                <span className="tag good">BetterSaid</span>
+                <Quote text={better} mark={p.text} tone="good" />
+              </p>
+            )}
           </div>
-          <p className="small">{a.explanation}</p>
-          <p className="src">{p.occurrences.map((o) => `${title(o.transcriptId)}${o.time ? ` · ${o.time}` : ''}`).join(' | ')}</p>
-          <dl className="rationales small">
-            <dt>Domain {a.scores.domain}/10</dt>
-            <dd>{a.rationales.domain}</dd>
-            <dt>Frequency {a.scores.frequency}/10</dt>
-            <dd>{a.rationales.frequency}</dd>
-            <dt>Improvement {a.scores.improvement}/10</dt>
-            <dd>{a.rationales.improvement}</dd>
-          </dl>
-        </>
-      ) : (
-        <>
-          {p.why && p.source !== 'manual' && <p className="small muted">{p.why}</p>}
-          {p.occurrences.length > 0 && <Evidence occ={p.occurrences} transcripts={state.transcripts} />}
-        </>
+        )
+      })}
+      {p.occurrences.length > 2 && (
+        <button className="link show-all" onClick={() => setAll(!all)}>
+          {all ? 'Show fewer' : `Show all ${p.occurrences.length} times you said it`}
+        </button>
+      )}
+      {a ? <p className="small">{a.explanation}</p> : p.why && p.source !== 'manual' && <p className="small muted">{p.why}</p>}
+      {a && (
+        <dl className="rationales small">
+          <dt>Domain {a.scores.domain}/10</dt>
+          <dd>{a.rationales.domain}</dd>
+          <dt>Frequency {a.scores.frequency}/10</dt>
+          <dd>{a.rationales.frequency}</dd>
+          <dt>Improvement {a.scores.improvement}/10</dt>
+          <dd>{a.rationales.improvement}</dd>
+        </dl>
       )}
       {last?.said && (
         <p className="said small">

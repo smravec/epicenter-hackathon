@@ -613,3 +613,24 @@ button.mic.on .ring.r2 { animation-delay: 0.8s; }
 .phrase-progress .fill { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #8c84e6, var(--indigo)); transition: width 0.5s var(--ease); }
 .phrase-progress.done .fill { background: linear-gradient(90deg, #5ec2ae, #2a8f80); }
 .phrase-progress .pct { font-size: 12px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 30px; }
+
+/* Vocabulary: progress in its own column; details show each place it was said */
+.study-row .phrase-progress { flex-shrink: 0; width: 150px; }
+.said-card { display: flex; flex-direction: column; gap: 6px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 14px; }
+.said-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; color: var(--muted); }
+.said-call { font-weight: 700; color: var(--indigo); text-decoration: none; }
+.said-call:hover { text-decoration: underline; }
+.said-line { display: flex; gap: 10px; align-items: baseline; line-height: 1.45; }
+.said-line .tag { flex-shrink: 0; width: 76px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.said-line .tag.good { color: #2a8f80; }
+@media (max-width: 700px) { .study-row .phrase-progress { width: 110px; } .study-row .phrase-progress .track { width: 64px; } }
+
+/* Fixed columns so the progress bars line up from row to row. */
+.study-row .row-main { display: grid; grid-template-columns: 38px minmax(0, 1fr) 150px 104px 64px auto; gap: 14px; }
+.study-row .row-main > .pill { justify-self: center; }
+@media (max-width: 700px) { .study-row .row-main { grid-template-columns: 38px minmax(0, 1fr) 110px auto; } .study-row .row-main > .link { grid-column: span 2; justify-self: end; } }
+
+/* Start session: in the top bar of every page, next to the avatar */
+.topbar-start { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 99px; font-weight: 700; box-shadow: 0 8px 20px rgba(98, 89, 201, 0.28); }
+.topbar-start:disabled { box-shadow: none; }
+.topbar-due { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: #fff; color: var(--indigo-deep); font-size: 12px; font-weight: 800; }

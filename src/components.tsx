@@ -2,12 +2,12 @@ import type { ReactNode } from 'react'
 import type { Occurrence, Priority, Transcript } from './types'
 import { LANGUAGES, languageLabel } from './lib/languages'
 
-export function PageHeader({ title, sub, children }: { title: string; sub: string; children?: ReactNode }) {
+export function PageHeader({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) {
   return (
     <header className="page-header">
       <div>
         <h1>{title}</h1>
-        <p className="muted">{sub}</p>
+        {sub && <p className="muted">{sub}</p>}
       </div>
       {children && <div className="header-actions">{children}</div>}
     </header>

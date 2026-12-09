@@ -18,7 +18,7 @@ export interface Improvement {
 }
 
 const sentences = (text: string) => text.split(/(?<=[.!?…])\s+/)
-const sentenceWith = (text: string, part: string) => sentences(text).find((s) => s.toLowerCase().includes(part.toLowerCase())) ?? text
+export const sentenceWith = (text: string, part: string) => sentences(text).find((s) => s.toLowerCase().includes(part.toLowerCase())) ?? text
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const PREPOSITIONS = new Set(['about', 'on', 'of', 'for', 'to', 'with', 'in', 'at'])
 
@@ -27,7 +27,7 @@ const PREPOSITIONS = new Set(['about', 'on', 'of', 'for', 'to', 'with', 'in', 'a
  * the start of the sentence, and a preposition the phrase already ends with
  * isn't repeated ("do a decision about" → "make a call on", not "… on about").
  */
-function applyFix(sentence: string, weak: string, phrase: string): string | null {
+export function applyFix(sentence: string, weak: string, phrase: string): string | null {
   const re = new RegExp(`${escape(weak)}(\\s+(\\w+))?`, 'i')
   const m = sentence.match(re)
   if (!m || m.index === undefined) return null
