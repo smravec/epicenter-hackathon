@@ -462,8 +462,7 @@ export default function Landing() {
           </h1>
           <p className="landing-sub">
             BetterSaid listens to your real meetings, spots where a sharper phrase would fit, and builds your study plan
-            from your own speech. A few minutes of practice a day turns passive vocabulary into words that come out on
-            their own.
+            from your own speech.
           </p>
           <Link to="/home" className="landing-cta">
             Try it <Icon name="arrow" size={20} />
