@@ -111,3 +111,5 @@ Each expression gets up to three attempts:
 
 A right answer at any attempt gets five stars and moves on. After the third miss Memo reads the sentence once more and the session moves on anyway. The memory model only counts the first answer, so an expression you needed help with comes back sooner; the summary shows it as "with help". Missed expressions no longer return at the end of the same session. **I said it right** covers speech recognition mishearing you.
 
+At the end of a session the summary shows the results of that session: how many expressions you said right on the first try, right with a hint (the expression shown, or after listening), and missed, each with the expressions listed, plus an encouraging line that depends on your first-try share. Skipped, removed and marked-as-learnt ones are listed in one line below.
+

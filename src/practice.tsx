@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import Memo, { type MemoMood } from './Memo'
-import { Icon } from './icons'
+import { Icon, type IconName } from './icons'
 import { relTime } from './components'
 import { useNow, useStore } from './store'
 import { NATIVE_LANGUAGES, TARGET_LANGUAGES, promptFor, type Prompt } from './lib/sentences'
@@ -119,7 +119,7 @@ function PracticeModal({ queue: initial, onClose }: { queue: string[]; onClose: 
   const [queue] = useState(initial)
   const [answered, setAnswered] = useState<Set<string>>(() => new Set())
   const [i, setI] = useState(0)
-  const [outcomes, setOutcomes] = useState<Outcome[]>([])
+  const [outcomes, setOutcomes] = useState<{ o: Outcome; text: string }[]>([])
   const phrase = state.phrases.find((p) => p.id === queue[i])
   // A phrase without a sentence of its own yet gets one written before its card shows.
   const { configured } = useAnalysis()
@@ -133,7 +133,8 @@ function PracticeModal({ queue: initial, onClose }: { queue: string[]; onClose: 
   }, [onClose])
 
   const advance = (o: Outcome) => {
-    setOutcomes((x) => [...x, o])
+    const text = phrase?.text ?? ''
+    setOutcomes((x) => [...x, { o, text }])
     setI((x) => x + 1)
   }
 
@@ -584,18 +585,33 @@ function Card({
   )
 }
 
-function Summary({ outcomes, onClose }: { outcomes: Outcome[]; onClose: () => void }) {
+// Encouragement after a session, by the share of expressions said right on the first try.
+const CHEERS: { min: number; title: string; lines: string[] }[] = [
+  { min: 0.8, title: 'Brilliant!', lines: ['You sound like a natural. These expressions are becoming yours.', 'Almost everything on the first try. Your next meeting is going to feel easy.'] },
+  { min: 0.5, title: 'Great progress!', lines: ['More than half on the first try. A few more rounds and they’ll come without thinking.', 'You’re getting there. Each session makes these phrases more automatic.'] },
+  { min: 0, title: 'Good effort!', lines: ['Every phrase you practised today will be easier tomorrow. Keep going!', 'Tricky ones today are tomorrow’s easy wins. Small steps add up.'] },
+]
+
+function Summary({ outcomes, onClose }: { outcomes: { o: Outcome; text: string }[]; onClose: () => void }) {
   const { state } = useStore()
   const now = useNow()
-  const n = (o: Outcome) => outcomes.filter((x) => x === o).length
-  const parts = [
-    [n('correct'), 'correct'],
-    [n('helped'), 'with help'],
-    [n('missed'), 'to revisit'],
-    [n('learnt'), 'already known'],
-    [n('removed'), 'set aside'],
-    [n('skipped'), 'skipped'],
-  ].filter(([c]) => c) as [number, string][]
+  const of = (o: Outcome) => outcomes.filter((x) => x.o === o).map((x) => x.text)
+  const groups: { key: string; label: string; tone: string; icon: IconName; items: string[] }[] = [
+    { key: 'first', label: 'Right on the first try', tone: 'good', icon: 'check', items: of('correct') },
+    { key: 'hint', label: 'Right with a hint', tone: 'help', icon: 'bulb', items: of('helped') },
+    { key: 'missed', label: 'Missed', tone: 'miss', icon: 'refresh', items: of('missed') },
+  ]
+  const answered = groups.reduce((n, g) => n + g.items.length, 0)
+  const ratio = answered ? groups[0].items.length / answered : 0
+  const cheer = CHEERS.find((c) => ratio >= c.min)!
+  const [line] = useState(() => cheer.lines[Math.floor(Math.random() * cheer.lines.length)])
+  const others = (
+    [
+      [of('learnt').length, 'marked as learnt'],
+      [of('removed').length, 'removed from the study plan'],
+      [of('skipped').length, 'skipped'],
+    ] as [number, string][]
+  ).filter(([c]) => c)
   // The next repetition the memory model scheduled, across all expressions in study.
   const next = state.phrases
     .filter((p) => p.status === 'active' && p.nextDue)
@@ -603,22 +619,29 @@ function Summary({ outcomes, onClose }: { outcomes: Outcome[]; onClose: () => vo
     .sort((a, b) => a - b)[0]
   return (
     <>
-      <div className="modal-body center">
-        <Memo mood="celebrating" size={170} className="pop" />
-        <p className="big">Nicely done!</p>
-        <div className="summary-chips">
-          {parts.map(([c, l]) => (
-            <span key={l} className="pill">
-              <strong>{c}</strong> {l}
-            </span>
-          ))}
-        </div>
+      <div className="modal-body center summary">
+        <Memo mood={ratio >= 0.5 || !answered ? 'celebrating' : 'encouraging'} size={110} className="pop" />
+        <p className="big">{answered ? cheer.title : 'Session done'}</p>
+        <p className="cheer">{answered ? line : 'Every session counts. Come back tomorrow for a few more.'}</p>
+        {answered > 0 && (
+          <div className="session-results">
+            {groups.map((g) => (
+              <div key={g.key} className={`session-result ${g.tone}`}>
+                <span className="session-result-head">
+                  <Icon name={g.icon} size={16} /> {g.label}
+                </span>
+                <strong>{g.items.length}</strong>
+                <span className="session-result-items">{g.items.length ? g.items.map((t) => `“${t}”`).join(', ') : '—'}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        {others.length > 0 && <p className="muted small">Also: {others.map(([c, l]) => `${c} ${l}`).join(', ')}.</p>}
         {next && (
           <p className="next-rep">
             <Icon name="clock" size={16} /> Next repetition {relTime(next, now) === 'due now' ? 'is ready now' : relTime(next, now)}
           </p>
         )}
-        <p className="muted small">Expressions you found tricky come back sooner; the ones you know wait longer. That's how they stick.</p>
       </div>
       <footer className="modal-foot end">
         <button autoFocus onClick={onClose}>

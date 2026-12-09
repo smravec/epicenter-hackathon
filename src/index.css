@@ -909,3 +909,16 @@ button.mic.on .ring.r2 { animation-delay: 0.8s; }
 button.next-timed { position: relative; overflow: hidden; isolation: isolate; }
 button.next-timed::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgba(255, 255, 255, 0.28); transform-origin: left; transform: scaleX(0); animation: next-fill linear forwards; animation-duration: inherit; }
 @keyframes next-fill { to { transform: scaleX(1); } }
+
+/* Session results: right first try, right with a hint, missed. */
+.modal.practice .summary { gap: 10px; }
+.cheer { font-size: 16px; color: var(--navy); max-width: 460px; }
+.session-results { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; margin-top: 4px; }
+.session-result { border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.session-result-head { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+.session-result strong { font-family: var(--font-head); font-size: 34px; line-height: 1.1; }
+.session-result-items { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.session-result.good { background: var(--good-soft); color: var(--good); }
+.session-result.help { background: #fff6e3; color: #8a5d0c; }
+.session-result.miss { background: #fdeeee; color: #b3383b; }
+@media (max-width: 600px) { .session-results { grid-template-columns: 1fr; } }
