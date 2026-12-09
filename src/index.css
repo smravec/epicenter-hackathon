@@ -863,3 +863,20 @@ button.mic.on .ring.r2 { animation-delay: 0.8s; }
 .used-count strong { color: var(--muted); }
 .used-count.on strong { color: #1d7a4a; }
 .call-plan .vocab-tabs { margin-top: 4px; }
+
+/* Practice card fits the screen without scrolling: the card is a column and only the body may shrink. */
+.modal.practice { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); overflow: hidden; }
+.modal.practice .modal-head { padding: 14px 20px 4px; }
+.modal.practice .modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 10px 36px 14px; gap: 8px; }
+.modal.practice .modal-foot { flex: none; padding: 10px 22px 14px; }
+.modal.practice .coach-line { padding: 8px 14px; font-size: 14px; }
+.modal.practice .native { font-size: 26px; line-height: 1.3; }
+.modal.practice .answer { gap: 6px; margin-top: 4px; }
+.modal.practice button.mic { width: 84px; height: 84px; }
+.modal.practice .waves { height: 24px; }
+.modal.practice .result { padding: 12px 16px; margin-top: 2px; }
+@media (max-height: 720px) {
+  .modal.practice .coach { display: none; }
+  .modal.practice .native { font-size: 22px; }
+  .modal.practice button.mic { width: 70px; height: 70px; }
+}

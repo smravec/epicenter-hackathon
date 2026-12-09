@@ -10,6 +10,7 @@ import Onboarding from './pages/Onboarding'
 import Integrations from './pages/Integrations'
 import { PracticeProvider, usePractice } from './practice'
 import { AnalysisProvider } from './analysis'
+import { PracticeSentences } from './practiceSentences'
 import { planSession } from './lib/session'
 import Memo from './Memo'
 import { Icon, type IconName } from './icons'
@@ -153,6 +154,7 @@ export default function App() {
     <StoreProvider>
       {/* Claude reads consented meetings for phrases when the server has an Anthropic key; without one the rule-based finder stays. */}
       <AnalysisProvider>
+      <PracticeSentences />
       <HashRouter>
         <Routes>
           {/* The main address opens the landing page, outside the app shell; Try it opens the dashboard at /home. */}

@@ -14,6 +14,85 @@ interface Extra {
   group: Group
 }
 
+// One practice sentence per expression, in the learner's voice, with the phrase in {braces}.
+const PRACTICE: Record<string, [string, string, string]> = {
+  "touch base": [
+    "Let's {touch base} on Friday about the vendor.",
+    "{Palataan asiaan} perjantaina toimittajan osalta.",
+    "Давай {созвонимся} в пятницу насчёт поставщика."
+  ],
+  "on track": [
+    "The migration is {on track} for the launch.",
+    "Migraatio on {aikataulussa} julkaisua varten.",
+    "Миграция идёт {по плану} к запуску."
+  ],
+  "heads-up": [
+    "Just a {heads-up}: the release date may move.",
+    "Pieni {ennakkovaroitus}: julkaisupäivä voi siirtyä.",
+    "Небольшое {предупреждение}: дата релиза может сдвинуться."
+  ],
+  "in a nutshell": [
+    "{In a nutshell}, we need two more weeks.",
+    "{Lyhyesti sanottuna} tarvitsemme kaksi viikkoa lisää.",
+    "{В двух словах}, нам нужно ещё две недели."
+  ],
+  "follow up on": [
+    "I'll {follow up on} the contract next week.",
+    "{Palaan} sopimukseen ensi viikolla.",
+    "Я {вернусь к} договору на следующей неделе."
+  ],
+  "a quick win": [
+    "The new filter is {a quick win} for us.",
+    "Uusi suodatin on meille {nopea voitto}.",
+    "Новый фильтр — это {быстрая победа} для нас."
+  ],
+  "bandwidth": [
+    "I don't have {bandwidth} to process it right now.",
+    "Minulla ei ole juuri nyt {kapasiteettia} käsitellä sitä.",
+    "Сейчас у меня нет {ресурса}, чтобы этим заняться."
+  ],
+  "align on": [
+    "We should {align on} the scope first.",
+    "Meidän pitäisi ensin {sopia yhteisesti} laajuudesta.",
+    "Сначала нам нужно {согласовать} объём работ."
+  ],
+  "walk you through": [
+    "Let me {walk you through} the payment flow.",
+    "Anna kun {käyn kanssasi läpi} maksuprosessin.",
+    "Давай я {проведу тебя по шагам} через процесс оплаты."
+  ],
+  "circle back": [
+    "Can we {circle back} to pricing after lunch?",
+    "Voimmeko {palata} hinnoitteluun lounaan jälkeen?",
+    "Можем {вернуться} к ценам после обеда?"
+  ],
+  "low-hanging fruit": [
+    "Let's do the {low-hanging fruit} first.",
+    "Tehdään ensin {helpot voitot}.",
+    "Давайте сначала возьмём {лёгкую добычу}."
+  ],
+  "ballpark figure": [
+    "Can you give me a {ballpark figure} for the cost?",
+    "Voitko antaa {karkean arvion} kustannuksista?",
+    "Можешь дать {примерную цифру} по стоимости?"
+  ],
+  "take it offline": [
+    "Let's {take it offline} after the call.",
+    "{Jatketaan erikseen} puhelun jälkeen.",
+    "Давай {обсудим отдельно} после звонка."
+  ],
+  "sign off on": [
+    "Legal must {sign off on} it before Monday.",
+    "Lakitiimin täytyy {hyväksyä} se ennen maanantaita.",
+    "Юристы должны {утвердить} это до понедельника."
+  ],
+  "streamline": [
+    "We want to {streamline} the onboarding.",
+    "Haluamme {virtaviivaistaa} perehdytystä.",
+    "Мы хотим {упростить} онбординг."
+  ]
+}
+
 export const EXTRA_SAMPLES: Extra[] = [
   // Learnt
   { group: 'learnt', text: 'touch base', weak: 'speak again', quote: 'Let us speak again on Friday about the vendor.', fi: 'palata asiaan', ru: 'созвониться', why: 'The usual way to say you will check in briefly.' },
@@ -61,6 +140,7 @@ export function extraPhrases(s: State, now: number): { phrase: Phrase; group: Gr
       attempts: [],
       usedIn: [],
       native: { fi: x.fi, ru: x.ru },
+      practice: PRACTICE[x.text] ? { fi: [{ en: PRACTICE[x.text][0], text: PRACTICE[x.text][1] }], ru: [{ en: PRACTICE[x.text][0], text: PRACTICE[x.text][2] }] } : undefined,
     }
     return { phrase, group: x.group }
   })

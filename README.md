@@ -93,3 +93,9 @@ On the Vocabulary page, type an expression and press **Look up**: a card shows i
 
 Each Vocabulary row shows two counts: how many times the expression **might have been used** in your meetings, and how many times you **used it in your meetings** (green once it is above zero). The due-time pills are gone. Sample data gives most learnt phrases 1–3 uses and a few phrases in study one (`seedUsage` in `src/lib/demo.ts`); existing dashboards get them on their next visit to Home.
 
+## Practice sentences in your own voice
+
+Practice shows a sentence **only in your mother tongue**, with the expression underlined in that language, and you say it in English. The sentences are written by Claude from your own turns in your meetings (topics, names and the words you already use), so they sound like something you would say: for *bandwidth* in Finnish, "Minulla ei ole juuri nyt {kapasiteettia} käsitellä sitä" → "I don't have bandwidth to process it right now." `src/practiceSentences.tsx` asks `/api/practice` (`server/practice.ts`, contract in `shared/practice-contract.ts`) in batches of 8 for every expression without sentences yet, and stores 3 per mother tongue on the phrase. Without an API key, the 15 extra sample phrases have a hand-written sentence each, other phrases use the sentence bank, and the fallback prompt names the expression in the mother tongue, never in English.
+
+In a session the hint is hidden until you press **Show the hint** (first part of the phrase, then **show all**), separately for each sentence; a sentence answered without a hint counts as full recall. **Next** skips a sentence without counting it. The practice card is sized to fit the screen without scrolling.
+

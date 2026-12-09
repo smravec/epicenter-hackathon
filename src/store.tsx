@@ -24,6 +24,7 @@ type Action =
   | { type: 'seedActivity' }
   | { type: 'seedExtras' }
   | { type: 'seedUsage' }
+  | { type: 'addPractice'; native: string; entries: Record<string, { en: string; text: string }[]> }
   | { type: 'addTranslations'; entries: Record<string, Translation> }
   | { type: 'deletePhrase'; id: string }
   | { type: 'editPhrase'; id: string; text: string; native: string }
@@ -161,6 +162,8 @@ function reducer(s: State, a: Action): State {
       return { ...s, translations: { ...s.translations, ...a.entries } }
     case 'seedPractice':
       return seedPractice(s, now)
+    case 'addPractice':
+      return { ...s, phrases: s.phrases.map((p) => (a.entries[p.id]?.length ? { ...p, practice: { ...p.practice, [a.native]: a.entries[p.id] } } : p)) }
     case 'seedUsage':
       return s.usageSeeded ? s : seedUsage(s)
     case 'seedExtras':

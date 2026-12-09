@@ -109,7 +109,7 @@ function useSpeech(lang: string, onFinal: (text: string) => void) {
 
 // ---------- the practice screen ----------
 
-type Outcome = 'correct' | 'missed' | 'removed' | 'learnt'
+type Outcome = 'correct' | 'missed' | 'removed' | 'learnt' | 'skipped'
 
 function PracticeModal({ queue: initial, onClose }: { queue: string[]; onClose: () => void }) {
   const { state, dispatch } = useStore()
@@ -178,6 +178,7 @@ function PracticeModal({ queue: initial, onClose }: { queue: string[]; onClose: 
               dispatch({ type: 'setStatus', id: phrase.id, status: 'rejected' })
               advance('removed')
             }}
+            onSkip={() => advance('skipped')}
             onLearnt={() => {
               dispatch({ type: 'setStatus', id: phrase.id, status: 'learnt' })
               advance('learnt')
@@ -202,11 +203,13 @@ function Card({
   onAnswer,
   onRemove,
   onLearnt,
+  onSkip,
 }: {
   phrase: Phrase
   onAnswer: (graded: Graded, exercise: ExerciseType, said: string, sentence?: number) => void
   onRemove: () => void
   onLearnt: () => void
+  onSkip: () => void
 }) {
   const { settings, model } = useStore().state
   const [prompt] = useState<Prompt>(() => promptFor(phrase, settings.native))
@@ -216,7 +219,9 @@ function Card({
   const [said, setSaid] = useState<string | null>(null)
   const [typing, setTyping] = useState(false)
   const [typed, setTyped] = useState('')
-  const [hint, setHint] = useState(false) // asked for the phrase: counts as the easiest exercise
+  // Hints appear only on request: 1 = the phrase with a gap, 2 = the whole phrase (counts as the easiest exercise).
+  const [hint, setHint] = useState<0 | 1 | 2>(0)
+  const partial = exercise.type === 'gap' ? exercise.shown : null
   const [revealed, setRevealed] = useState(false) // couldn't recall it: the answer is shown and the card counts as missed
   const speech = useSpeech(speechLocale(settings.target), (t) => setSaid(t))
 
@@ -238,7 +243,7 @@ function Card({
   const checking = needsCheck && !current
   const graded = strict && current?.verdict?.accept ? acceptAll(strict) : strict
   const correct = !!graded?.correct
-  const type: ExerciseType = hint ? 'repeat' : exercise.type
+  const type: ExerciseType = hint === 2 ? 'repeat' : hint === 1 ? 'gap' : 'recall'
   const sentence = prompt.index >= 0 ? prompt.index : undefined
   const [nb, np, na] = prompt.native
 
@@ -259,7 +264,7 @@ function Card({
     <>
       <div className="modal-body">
         <div className="coach">
-          <Memo mood={mood} size={84} />
+          <Memo mood={mood} size={56} />
           <p className="coach-line" aria-live="polite" key={line}>
             {line}
           </p>
@@ -273,14 +278,14 @@ function Card({
           <u>{np}</u>
           {na}
         </p>
-        <p className="muted small">{prompt.gap ? 'Say the whole sentence with the missing expression.' : "The underlined part is the expression you're learning."}</p>
+        <p className="muted small">{prompt.gap ? 'Say the whole sentence with the missing expression.' : "Say it in English. The underlined part is the expression you're learning."}</p>
 
-        {(hint || exercise.shown) && !revealed && (
+        {hint > 0 && !revealed && (
           <p className="hint-chip">
             <Icon name="bulb" size={16} />
-            <strong>“{hint ? phrase.text : exercise.shown}”</strong>
-            {!hint && exercise.type === 'gap' && (
-              <button className="link inline-link" onClick={() => setHint(true)}>
+            <strong>“{hint === 1 && partial ? partial : phrase.text}”</strong>
+            {hint === 1 && (
+              <button className="link inline-link" onClick={() => setHint(2)}>
                 show all
               </button>
             )}
@@ -341,9 +346,9 @@ function Card({
               </form>
             )}
             <div className="answer-tools">
-              {!hint && exercise.type !== 'repeat' && (
-                <button className="chip" onClick={() => setHint(true)}>
-                  <Icon name="bulb" size={16} /> Hint
+              {hint === 0 && (
+                <button className="chip" onClick={() => setHint(partial ? 1 : 2)}>
+                  <Icon name="bulb" size={16} /> Show the hint
                 </button>
               )}
               {speech.supported && !typing && (
@@ -376,6 +381,20 @@ function Card({
             I already know it
           </button>
         </div>
+        {said === null && !revealed && (
+          <div className="primary-actions">
+            <button
+              className="ghost"
+              onClick={() => {
+                speech.stop()
+                onSkip()
+              }}
+              title="Skip this sentence without counting it"
+            >
+              Next <Icon name="arrow" size={18} />
+            </button>
+          </div>
+        )}
         {revealed && (
           <div className="primary-actions">
             <button autoFocus onClick={() => onAnswer(gradeAnswer(phrase.text, ''), type, '', sentence)}>
@@ -494,6 +513,7 @@ function Summary({ outcomes, onClose }: { outcomes: Outcome[]; onClose: () => vo
     [n('missed'), 'to revisit'],
     [n('learnt'), 'already known'],
     [n('removed'), 'set aside'],
+    [n('skipped'), 'skipped'],
   ].filter(([c]) => c) as [number, string][]
   // The next repetition the memory model scheduled, across all expressions in study.
   const next = state.phrases

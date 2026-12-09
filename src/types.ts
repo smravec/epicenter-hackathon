@@ -80,6 +80,8 @@ export interface Phrase {
   edited?: { from: string } // the English phrase was changed by hand (from = the found wording)
   native?: Partial<Record<NativeLanguage, string>> // the phrase in the mother tongue, set by hand
   examples?: { english: string; native: string }[] // examples of use, from the lookup when added by hand
+  /** Practice sentences in the learner's own voice, per mother tongue: `en` and `text` each wrap the phrase in {braces}. */
+  practice?: Partial<Record<NativeLanguage, { en: string; text: string }[]>>
 }
 
 export type IntervalUnit = 'min' | 'hour'

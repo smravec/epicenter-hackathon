@@ -3,7 +3,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 import type { IncomingMessage } from 'node:http'
 import { meetBotApi } from './meetbot-api.ts'
 
-// Serves /api/analyze, /api/translate, /api/lookup and /api/judge from the dev server with the same
+// Serves /api/analyze, /api/translate, /api/lookup, /api/practice and /api/judge from the dev server with the same
 // handlers the Vercel functions use, so the Anthropic key stays server-side.
 function analysisApi(): Plugin {
   const readBody = (req: IncomingMessage) =>
@@ -20,6 +20,7 @@ function analysisApi(): Plugin {
         '/api/analyze': async (body: unknown) => ((await server.ssrLoadModule('/server/analyze.ts')) as typeof import('./server/analyze.ts')).analyze(body),
         '/api/translate': async (body: unknown) => ((await server.ssrLoadModule('/server/translate.ts')) as typeof import('./server/translate.ts')).translate(body),
         '/api/lookup': async (body: unknown) => ((await server.ssrLoadModule('/server/lookup.ts')) as typeof import('./server/lookup.ts')).lookup(body),
+        '/api/practice': async (body: unknown) => ((await server.ssrLoadModule('/server/practice.ts')) as typeof import('./server/practice.ts')).practice(body),
         '/api/judge': async (body: unknown) => ((await server.ssrLoadModule('/server/judge.ts')) as typeof import('./server/judge.ts')).judge(body),
       }
       for (const [path, handle] of Object.entries(routes)) {

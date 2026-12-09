@@ -125,7 +125,9 @@ export interface Prompt {
 
 function split(s: string): [string, string, string] {
   const m = s.match(/^(.*?)\{(.+?)\}(.*)$/)
-  return m ? [m[1], m[2], m[3]] : [s, '', '']
+  // Only the first {…} is marked; braces of a split phrase ("{Käydään} … {läpi}") are dropped from the rest.
+  const plain = (x: string) => x.replace(/[{}]/g, '')
+  return m ? [plain(m[1]), m[2], plain(m[3])] : [plain(s), '', '']
 }
 
 /** The phrase alone in the mother tongue, when it's known without asking a model: the AI's meaning or the sentence bank's rendering. */
@@ -139,6 +141,13 @@ export function phraseInNative(p: Phrase, native: NativeLanguage): string | null
 
 /** A sentence for this phrase in the learner's mother tongue, never the same one twice in a row. */
 export function promptFor(p: Phrase, native: NativeLanguage): Prompt {
+  // Sentences written in the learner's own voice (from their meetings) come first.
+  const own = p.practice?.[native]?.filter((x) => x.en.includes('{') && x.text.includes('{'))
+  if (own?.length) {
+    const options = own.map((_, i) => i).filter((i) => own.length === 1 || i !== p.lastSentence)
+    const index = options[Math.floor(Math.random() * options.length)]
+    return { index, native: split(own[index].text), english: split(own[index].en) }
+  }
   const bank = (p.ruleId && BANK[p.ruleId]) || []
   if (p.edited) {
     // The English phrase was changed by hand, so the stored sentences no longer contain it:
@@ -156,8 +165,9 @@ export function promptFor(p: Phrase, native: NativeLanguage): Prompt {
     return { index: -1, native: [before, p.ai.nativeMeaning || p.text, after], english }
   }
   if (bank.length === 0) {
+    // No sentence yet: ask for the phrase by its mother-tongue form, never the English one.
     const [before, after] = ownSentence(native)
-    return { index: -1, native: [before, p.text, after], english: null }
+    return { index: -1, native: [before, p.native?.[native] ?? phraseInNative(p, native) ?? p.text, after], english: null }
   }
   const options = bank.map((_, i) => i).filter((i) => bank.length === 1 || i !== p.lastSentence)
   const index = options[Math.floor(Math.random() * options.length)]
