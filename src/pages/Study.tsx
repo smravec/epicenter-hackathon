@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { useNow, useStore } from '../store'
+import { useStore } from '../store'
 import { ConfirmDialog, Empty, PageHeader, Quote } from '../components'
 import { fixSentence, sentenceWith, weakIn } from '../lib/improvements'
-import { formatGap } from '../lib/schedule'
 import { journey } from '../lib/journey'
 import { lookupPhrase, type Lookup } from '../lib/lookup'
-import { memory, learnProgress } from '../lib/model'
+import { learnProgress } from '../lib/model'
 import type { Phrase } from '../types'
 import { phraseInNative } from '../lib/sentences'
 import { languageName } from '../lib/languages'
@@ -64,14 +63,12 @@ export default function Study() {
 }
 
 /** One expression as listed on the Vocabulary page; the Meetings page reuses it for a call's study-plan tab. */
-export function Row({ p, now }: { p: Phrase; now: number }) {
+export function Row({ p }: { p: Phrase }) {
   const { state, dispatch } = useStore()
   const [open, setOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const isNew = p.status === 'new'
   const learnt = p.status === 'learnt'
-  const mem = isNew ? null : memory(state.model, p.text, now)
-  const right = p.attempts.filter((a) => a.correct).length
   const native = phraseInNative(p, state.settings.native)
   // How often Memo heard you say the weaker wording where this expression would have fit, across all uploaded calls.
   const noticed = p.occurrences.length
@@ -102,22 +99,16 @@ export function Row({ p, now }: { p: Phrase; now: number }) {
             {p.ai && <span className="pill">{TYPE_LABEL_LOWER[p.ai.improvementType] ?? p.ai.improvementType}</span>}
             {p.source === 'manual' && <span className="pill">added by hand</span>}
           </div>
+          {/* What the expression means and what it replaces; no practice statistics here. */}
           <div className="muted small">
-            {isNew ? (
-              p.ai ? (
-                <>
-                  {p.ai.sense} · <span lang={state.settings.native}>{p.ai.nativeMeaning}</span> · instead of “{p.ai.originalExpression}”
-                </>
-              ) : p.source === 'manual' ? (
-                p.why ?? 'Not practised yet'
-              ) : (
-                `instead of “${p.occurrences[0]?.weak ?? '—'}”`
-              )
-            ) : (
+            {p.ai ? (
               <>
-                {p.attempts.length ? `${right}/${p.attempts.length} correct` : 'No attempts yet'}
-                {mem && ` · weakest word “${mem.word}”: ${Math.round(mem.p * 100)}% recall, half-life ${formatGap(mem.halfLifeMs)}`}
+                {p.ai.sense} · <span lang={state.settings.native}>{p.ai.nativeMeaning}</span> · instead of “{p.ai.originalExpression}”
               </>
+            ) : p.source === 'manual' ? (
+              p.why ?? ''
+            ) : (
+              `instead of “${p.occurrences[0]?.weak ?? '—'}”`
             )}
           </div>
         </div>
@@ -357,7 +348,6 @@ function AddExpression() {
 /** The four vocabulary lists as tabs. `only` narrows them, e.g. to one meeting's expressions. */
 export function VocabTabs({ initial, only, label = 'Vocabulary' }: { initial?: Tab; only?: (p: Phrase) => boolean; label?: string }) {
   const { state } = useStore()
-  const now = useNow()
   const [tab, setTab] = useState<Tab>(initial ?? 'active')
   const j = journey(state)
   const keep = (ps: Phrase[]) => (only ? ps.filter(only) : ps)
@@ -407,7 +397,7 @@ export function VocabTabs({ initial, only, label = 'Vocabulary' }: { initial?: T
           <section className="panel">
             <ul className="rows">
               {current.items.map((p) => (
-                <Row key={p.id} p={p} now={now} />
+                <Row key={p.id} p={p} />
               ))}
             </ul>
           </section>

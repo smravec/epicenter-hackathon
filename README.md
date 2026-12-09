@@ -115,3 +115,5 @@ At the end of a session the summary shows the results of that session: how many 
 
 A meeting's **Improvements** tab lists each of your sentences once, with every correction that applies to it. Sentences without a clean correction are left out, and the same sentence caught twice (once with the words before it) shows once. Corrections reuse the exact wording change from Claude's own rewrite (`aiSwap` in `src/lib/improvements.ts`), so a pattern like "discuss (something)" is never pasted in literally: "discuss about it" becomes "discuss it". On the Vocabulary page the unfold icon to the left of each expression opens its details (where it was heard, examples, practice history); the Details link is gone.
 
+Vocabulary rows no longer show practice statistics (correct count, weakest word, recall, half-life): under each expression is what it means, its mother-tongue meaning and the wording it replaces.
+
