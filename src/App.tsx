@@ -25,13 +25,13 @@ function Sidebar() {
   const count = (s: string) => state.phrases.filter((p) => p.status === s).length
 
   const nav: [string, string, IconName, number | null][] = [
-    ['/', 'Home', 'home', null],
+    ['/home', 'Home', 'home', null],
     ['/vocabulary', 'Vocabulary', 'layers', count('active') + count('new') || null],
     ['/meetings', 'Meetings', 'video', state.transcripts.length || null],
     ['/progress', 'Progress', 'chart', count('learnt') || null],
   ]
   const link = ([to, label, icon, n]: (typeof nav)[number]) => (
-    <NavLink key={to} to={to} end={to === '/'}>
+    <NavLink key={to} to={to} end={to === '/home'}>
       <Icon name={icon} size={22} />
       <span className="grow">{label}</span>
       {n !== null && <span className="count">{n}</span>}
@@ -40,7 +40,7 @@ function Sidebar() {
 
   return (
     <aside className="sidebar">
-      <Link to="/" className="brand" aria-label="Memo: home">
+      <Link to="/home" className="brand" aria-label="Memo: home">
         <Memo mood="welcoming" size={64} title="Memo" />
         <span className="brand-name">Memo</span>
       </Link>
@@ -114,7 +114,7 @@ function AppShell() {
         <main>
           <TopBar />
           <Routes>
-            <Route path="/" element={<Home />} />
+            <Route path="/home" element={<Home />} />
             <Route path="/vocabulary" element={<Study />} />
             <Route path="/meetings" element={<Calls />} />
             <Route path="/progress" element={<Learnt />} />
@@ -126,7 +126,7 @@ function AppShell() {
             <Route path="/review" element={<Navigate to="/vocabulary" replace />} />
             <Route path="/backlog" element={<Navigate to="/vocabulary" replace />} />
             <Route path="/studying" element={<Navigate to="/vocabulary" replace />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<Navigate to="/home" replace />} />
           </Routes>
         </main>
       </div>
@@ -139,8 +139,9 @@ export default function App() {
     <StoreProvider>
       <HashRouter>
         <Routes>
-          {/* The landing page sits outside the app shell: one full screen, no sidebar. */}
-          <Route path="/welcome" element={<Landing />} />
+          {/* The main address opens the landing page, outside the app shell; Try it opens the dashboard at /home. */}
+          <Route path="/" element={<Landing />} />
+          <Route path="/welcome" element={<Navigate to="/" replace />} />
           <Route path="/*" element={<AppShell />} />
         </Routes>
       </HashRouter>

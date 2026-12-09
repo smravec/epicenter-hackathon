@@ -14,7 +14,7 @@ Demo flow: load Call 1 and 2 â†’ the phrases found land on the **Study list** â†
 
 ## Landing page
 
-`#/welcome` is a one-screen hero (no scrolling, no sidebar): the pitch and a **Try it** button on the left, which opens the app, and a looping animation on the right that shows one expression coming back for practice today, on day 3, day 8 and day 21, with the memory curve fading more slowly after each repetition until it is learnt. Code: `src/pages/Landing.tsx`, styles in `src/landing.css`.
+The main address (`#/`) opens a one-screen hero (no scrolling, no sidebar): the pitch and a **Try it** button on the left, which opens the dashboard at `#/home`, and a looping copy of the practice pop-up on the right. The expression to learn and its translation stay pinned while each repetition (today, day 3, day 8, day 21) asks for a new sentence built around it; the voice comes in word by word, then "Well said!", until the expression is learnt. Code: `src/pages/Landing.tsx`, styles in `src/landing.css`.
 
 ## Dashboard pages
 

@@ -5,225 +5,212 @@ import { Icon } from '../icons'
 import '../landing.css'
 
 // The landing hero. One screen, no scrolling: the pitch on the left and, on the right,
-// a looping demo of how Memo brings one expression back at growing intervals until it sticks.
+// a looping demo of the practice pop-up. The expression to learn (and its translation)
+// stays pinned while every repetition asks for a new sentence built around it.
 
 type Card = { fi: string; en: string }
-const PHRASES: { phrase: string; cards: Card[] }[] = [
+type Expression = { en: string; fi: string; cards: Card[] }
+const EXPRESSIONS: Expression[] = [
   {
-    phrase: 'My take is that',
+    en: 'My take is that',
+    fi: 'Minun näkemykseni on, että',
     cards: [
       { fi: '{Minun näkemykseni on, että} meidän pitäisi lykätä julkaisua viikolla.', en: '{My take is that} we should push the release back by a week.' },
       { fi: '{Minun näkemykseni on, että} KYC-tarkistus on edelleen suurin riski.', en: '{My take is that} the KYC check is still the biggest risk.' },
       { fi: '{Minun näkemykseni on, että} tukitiimi tarvitsee lisää koulutusta.', en: '{My take is that} the support team needs more training.' },
+      { fi: '{Minun näkemykseni on, että} meidän pitäisi palkata toinen kehittäjä.', en: '{My take is that} we should hire another developer.' },
     ],
   },
   {
-    phrase: 'a top priority',
+    en: 'a top priority',
+    fi: 'ensisijainen prioriteetti',
     cards: [
       { fi: 'Korttimaksut ovat {ensisijainen prioriteetti} tällä kvartaalilla.', en: 'Card payments are {a top priority} this quarter.' },
       { fi: 'Konversion parantaminen on meille {ensisijainen prioriteetti}.', en: 'Improving conversion is {a top priority} for us.' },
       { fi: 'Ohjeartikkelien päivittäminen on {ensisijainen prioriteetti} ennen julkaisua.', en: 'Updating the help articles is {a top priority} before the release.' },
+      { fi: 'Asiakastuki on {ensisijainen prioriteetti} tänä vuonna.', en: 'Customer support is {a top priority} this year.' },
     ],
   },
 ]
 
 const REPS = 4
+// When the expression comes back. The gaps grow because each repetition makes it fade more slowly.
 const STOPS = [
-  { x: 28, label: 'Today' },
-  { x: 98, label: 'Day 3' },
-  { x: 182, label: 'Day 8' },
-  { x: 298, label: 'Day 21' },
-  { x: 430, label: 'Learnt' },
+  { at: 0, label: 'Today' },
+  { at: 14, label: 'Day 3' },
+  { at: 36, label: 'Day 8' },
+  { at: 68, label: 'Day 21' },
+  { at: 100, label: 'Learnt' },
 ]
-// How fast the memory fades after each repetition: every repetition makes the fade slower.
-const FADE = [50, 115, 260, 1400]
-const TOP = 22
-const BOTTOM = 122
 
-function decay(i: number) {
-  const x0 = STOPS[i].x
-  const x1 = STOPS[i + 1].x
-  const pts: string[] = []
-  for (let x = x0; x <= x1; x += 4) pts.push(`${x},${(TOP + (BOTTOM - TOP) * (1 - Math.exp(-(x - x0) / FADE[i]))).toFixed(1)}`)
-  const end = TOP + (BOTTOM - TOP) * (1 - Math.exp(-(x1 - x0) / FADE[i]))
-  pts.push(`${x1},${end.toFixed(1)}`)
-  return { d: `M${pts.join(' L')}`, end }
+type Phase = 'prompt' | 'listen' | 'praise' | 'advance' | 'learnt'
+const DURATION: Record<Exclude<Phase, 'listen'>, number> = { prompt: 1700, praise: 1900, advance: 550, learnt: 4200 }
+const WORD_MS = 230
+
+const split = (text: string) => {
+  const m = text.match(/^(.*)\{([^}]+)\}(.*)$/)
+  return m ? [m[1], m[2], m[3]] : [text, '', '']
 }
-const SEGMENTS = STOPS.slice(0, -1).map((_, i) => decay(i))
-
-type Phase = 'prompt' | 'listen' | 'answer' | 'praise' | 'advance' | 'learnt'
-const DURATION: Record<Phase, number> = { prompt: 1500, listen: 1500, answer: 0, praise: 1300, advance: 700, learnt: 3200 }
-const TYPE_MS = 26
-
-function Braced({ text, className }: { text: string; className: string }) {
-  return (
-    <>
-      {text.split(/(\{[^}]+\})/).map((part, i) =>
-        part.startsWith('{') ? (
-          <mark key={i} className={className}>
-            {part.slice(1, -1)}
-          </mark>
-        ) : (
-          part
-        ),
-      )}
-    </>
-  )
-}
-
-// Types the English answer out, keeping the highlight on the expression as it appears.
-function Typed({ text, count }: { text: string; count: number }) {
-  let left = count
-  return (
-    <>
-      {text.split(/(\{[^}]+\})/).map((part, i) => {
-        const raw = part.startsWith('{') ? part.slice(1, -1) : part
-        const shown = raw.slice(0, Math.max(0, left))
-        left -= raw.length
-        if (!shown) return null
-        return part.startsWith('{') ? (
-          <mark key={i} className="said">
-            {shown}
-          </mark>
-        ) : (
-          <span key={i}>{shown}</span>
-        )
-      })}
-    </>
-  )
-}
+const plain = (text: string) => text.replace(/[{}]/g, '')
 
 function useLoop() {
   const [step, setStep] = useState({ loop: 0, rep: 0, phase: 'prompt' as Phase })
-  const [typed, setTyped] = useState(0)
-  const set = PHRASES[step.loop % PHRASES.length]
-  const card = set.cards[step.rep % set.cards.length]
-  const answerLength = card.en.replace(/[{}]/g, '').length
+  const [words, setWords] = useState(0)
+  const expression = EXPRESSIONS[step.loop % EXPRESSIONS.length]
+  const card = expression.cards[step.rep]
+  const total = plain(card.en).split(' ').length
 
   useEffect(() => {
     const { phase } = step
-    if (phase === 'answer') {
-      if (typed < answerLength) {
-        const t = setTimeout(() => setTyped((n) => n + 1), TYPE_MS)
-        return () => clearTimeout(t)
-      }
-      const t = setTimeout(() => setStep((s) => ({ ...s, phase: 'praise' })), 350)
+    if (phase === 'listen') {
+      // The voice comes in a word at a time, the way speech recognition shows it.
+      const t =
+        words < total
+          ? setTimeout(() => setWords((n) => n + 1), WORD_MS)
+          : setTimeout(() => setStep((s) => ({ ...s, phase: 'praise' })), 500)
       return () => clearTimeout(t)
     }
     const t = setTimeout(() => {
-      setTyped(0)
+      setWords(0)
       setStep((s) => {
         if (s.phase === 'prompt') return { ...s, phase: 'listen' }
-        if (s.phase === 'listen') return { ...s, phase: 'answer' }
         if (s.phase === 'praise') return { ...s, phase: 'advance' }
         if (s.phase === 'advance') return s.rep + 1 < REPS ? { ...s, rep: s.rep + 1, phase: 'prompt' } : { ...s, phase: 'learnt' }
         return { loop: s.loop + 1, rep: 0, phase: 'prompt' }
       })
     }, DURATION[phase])
     return () => clearTimeout(t)
-  }, [step, typed, answerLength])
+  }, [step, words, total])
 
-  return { ...step, set, card, typed }
+  return { ...step, expression, card, words }
 }
 
 function RepetitionDemo() {
-  const { loop, rep, phase, set, card, typed } = useLoop()
+  const { loop, rep, phase, expression, card, words } = useLoop()
   const learnt = phase === 'learnt'
-  // Repetitions already said: the curve after each of them is drawn.
-  const done = learnt ? REPS : rep + (phase === 'praise' || phase === 'advance' ? 1 : 0)
-  const mood: MemoMood = learnt ? 'celebrating' : phase === 'listen' || phase === 'answer' ? 'listening' : phase === 'praise' ? 'encouraging' : 'welcoming'
+  const answered = phase === 'praise' || phase === 'advance'
+  const done = learnt ? REPS : rep + (answered ? 1 : 0)
+
+  const [mood, line]: [MemoMood, string] = learnt
+    ? ['celebrating', 'It’s yours now!']
+    : phase === 'listen'
+      ? ['listening', 'I’m listening…']
+      : answered
+        ? ['encouraging', rep + 1 < REPS ? `Well said! See you on ${STOPS[rep + 1].label.toLowerCase()}.` : 'Well said!']
+        : ['practising', 'Say it in English. Take your time.']
+
+  const [nb, np, na] = split(card.fi)
+  const [eb, ep, ea] = split(card.en)
 
   return (
     <div
       className="demo"
       role="img"
-      aria-label="How Memo works: an expression from your meeting comes back for practice today, then on day 3, day 8 and day 21. Each time you say it in English, the memory fades more slowly, until the expression is learnt."
+      aria-label={`How Memo works: you learn one expression, “${expression.en}”. Each repetition gives you a new sentence in your mother tongue to say in English with it: today, on day 3, day 8 and day 21, until the expression is yours.`}
     >
-      <div className="demo-memo">
-        <Memo mood={mood} size={92} title="" />
+      <div className="demo-pin" key={`pin-${loop}`}>
+        <span className="demo-label">Expression to learn</span>
+        <p className="demo-pair">
+          <strong>{expression.en}</strong>
+          <span className="demo-eq" aria-hidden="true">
+            =
+          </span>
+          <span lang="fi">{expression.fi}</span>
+        </p>
       </div>
 
-      <div className="demo-head">
-        <span className="demo-phrase">{set.phrase}</span>
-        <span className={`demo-rep ${learnt ? 'is-learnt' : ''}`}>
-          {learnt ? (
-            <>
-              <Icon name="check" size={14} /> Learnt
-            </>
-          ) : (
-            `Repetition ${rep + 1} of ${REPS}`
-          )}
-        </span>
-      </div>
+      <div className="demo-pop">
+        <div className="pop-head">
+          <div className="pop-progress">
+            <span style={{ width: `${(done / REPS) * 100}%` }} />
+          </div>
+          <span className="pop-count">{learnt ? 'Done' : `${rep + 1} / ${REPS}`}</span>
+        </div>
 
-      <div className="demo-stage">
+        <div className="pop-coach">
+          <Memo mood={mood} size={58} title="" />
+          <p className="coach-line" key={line}>
+            {line}
+          </p>
+        </div>
+
         {learnt ? (
-          <div className="demo-card demo-learnt" key={`learnt-${loop}`}>
-            <p className="demo-big">It's yours now.</p>
-            <p className="demo-note">
-              <mark className="said">{set.phrase}</mark> moves to your progress. Next expression coming up.
-            </p>
+          <div className="pop-learnt" key={`learnt-${loop}`}>
+            <p className="demo-label">One expression, {REPS} sentences</p>
+            <ul>
+              {expression.cards.map((c, i) => {
+                const [b, p, a] = split(c.en)
+                return (
+                  <li key={i} style={{ animationDelay: `${i * 120}ms` }}>
+                    <Icon name="check" size={14} />
+                    <span>
+                      {b}
+                      <mark className="said">{p}</mark>
+                      {a}
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
           </div>
         ) : (
-          <div className={`demo-card ${phase === 'advance' ? 'is-leaving' : ''}`} key={`${loop}-${rep}`}>
-            <p className="demo-label">Say it in English</p>
-            <p className="demo-native">
-              <Braced text={card.fi} className="cue" />
+          <div className={`pop-card ${phase === 'advance' ? 'is-leaving' : ''}`} key={`${loop}-${rep}`}>
+            <p className="pop-eyebrow">Finnish → English</p>
+            <p className="pop-native" lang="fi">
+              {nb}
+              <u>{np}</u>
+              {na}
             </p>
-            <div className="demo-answer">
-              <span className={`demo-mic ${phase === 'listen' || phase === 'answer' ? 'is-on' : ''}`}>
-                <Icon name="mic" size={18} />
-              </span>
-              {phase === 'prompt' && <span className="demo-hint">Tap and speak…</span>}
-              {phase === 'listen' && (
-                <span className="demo-wave" aria-hidden="true">
-                  {Array.from({ length: 14 }, (_, i) => (
-                    <i key={i} style={{ animationDelay: `${(i % 5) * 90}ms` }} />
-                  ))}
+
+            {answered ? (
+              <div className="pop-result">
+                <p className="pop-verdict">
+                  <Icon name="check" size={18} /> Well said!
+                </p>
+                <p className="pop-said">
+                  {eb}
+                  <strong className="target">{ep}</strong>
+                  {ea}
+                </p>
+              </div>
+            ) : (
+              <div className="pop-answer">
+                <span className={`pop-mic ${phase === 'listen' ? 'on' : ''}`}>
+                  <span className="ring" />
+                  <span className="ring r2" />
+                  <Icon name="mic" size={26} />
                 </span>
-              )}
-              {(phase === 'answer' || phase === 'praise' || phase === 'advance') && (
-                <span className="demo-said">
-                  <Typed text={card.en} count={phase === 'answer' ? typed : Infinity} />
-                </span>
-              )}
-            </div>
-            {(phase === 'praise' || phase === 'advance') && (
-              <p className="demo-praise">
-                <Icon name="check" size={16} /> Well said!
-                {rep + 1 < REPS && <span> See you on {STOPS[rep + 1].label.toLowerCase()}.</span>}
-              </p>
+                <div className="pop-voice">
+                  <div className={`waves ${phase === 'listen' ? 'on' : ''}`} aria-hidden="true">
+                    {Array.from({ length: 9 }, (_, k) => (
+                      <span key={k} style={{ animationDelay: `${(k % 5) * 0.11}s` }} />
+                    ))}
+                  </div>
+                  {phase === 'listen' && words > 0 ? (
+                    <p className="pop-interim">“{plain(card.en).split(' ').slice(0, words).join(' ')}”</p>
+                  ) : (
+                    <p className="pop-label">{phase === 'listen' ? 'Listening…' : 'Tap and speak'}</p>
+                  )}
+                </div>
+              </div>
             )}
           </div>
         )}
       </div>
 
-      <div className="demo-curve">
-        <p className="demo-label">Memory</p>
-        <svg viewBox="0 0 460 156" aria-hidden="true">
-          <line x1="14" x2="446" y1={BOTTOM} y2={BOTTOM} className="axis" />
-          {SEGMENTS.slice(0, done).map((s, i) => (
-            <g key={`${loop}-${i}`}>
-              <path d={`${s.d} L${STOPS[i + 1].x},${BOTTOM} L${STOPS[i].x},${BOTTOM} Z`} className="area" />
-              <path d={s.d} className="line" pathLength={1} />
-              {i + 1 < REPS && <line x1={STOPS[i + 1].x} x2={STOPS[i + 1].x} y1={s.end} y2={TOP} className="boost" />}
-            </g>
-          ))}
-          {STOPS.map((stop, i) => {
-            const state =
-              i === REPS ? (learnt ? 'learnt' : 'future') : i < done ? 'done' : i === rep && !learnt ? 'due' : 'future'
-            return (
-              <g key={stop.label} className={`stop ${state}`}>
-                {state === 'due' && <circle cx={stop.x} cy={TOP} r="9" className="halo" />}
-                <circle cx={stop.x} cy={TOP} r={i === REPS ? 8 : 6} className="dot" />
-                {state === 'learnt' && <path d={`M${stop.x - 4},${TOP} l3,3 l5,-6`} className="tick" />}
-                <text x={stop.x} y={148} textAnchor={i === REPS ? 'end' : i === 0 ? 'start' : 'middle'} dx={i === REPS ? 8 : i === 0 ? -8 : 0}>
-                  {stop.label}
-                </text>
-              </g>
-            )
-          })}
-        </svg>
+      <div className="demo-track" aria-hidden="true">
+        <div className="track-line">
+          <span style={{ width: `${STOPS[Math.min(done, REPS)].at}%` }} />
+        </div>
+        {STOPS.map((stop, i) => {
+          const state = i === REPS ? (learnt ? 'learnt' : 'future') : i < done ? 'done' : i === rep && !learnt ? 'due' : 'future'
+          return (
+            <div key={stop.label} className={`track-stop ${state}`} style={{ left: `${stop.at}%` }}>
+              <span className="track-dot">{state === 'learnt' && <Icon name="check" size={11} />}</span>
+              <span className="track-label">{stop.label}</span>
+            </div>
+          )
+        })}
       </div>
     </div>
   )
@@ -233,7 +220,7 @@ export default function Landing() {
   return (
     <div className="landing">
       <header className="landing-top">
-        <Link to="/welcome" className="landing-brand" aria-label="Memo">
+        <Link to="/" className="landing-brand" aria-label="Memo">
           <Memo mood="welcoming" size={48} title="" />
           <span>Memo</span>
         </Link>
@@ -249,9 +236,9 @@ export default function Landing() {
           </h1>
           <p className="landing-sub">
             Memo reads your call transcripts, finds the phrases that would make you sound sharper, and brings each one back
-            just before you'd forget it, until it comes out on its own.
+            in a new sentence just before you'd forget it, until it comes out on its own.
           </p>
-          <Link to="/" className="landing-cta">
+          <Link to="/home" className="landing-cta">
             Try it <Icon name="arrow" size={20} />
           </Link>
         </div>
