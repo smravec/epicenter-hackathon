@@ -90,7 +90,10 @@ export interface Settings {
   target: string // language being learnt (ISO 639-1): answers are spoken in it
   paused: boolean // paused: the schedule no longer opens the practice pop-up
   days: number[] // study days, 0 = Sunday … 6 = Saturday
-  time: string // session start, "HH:MM"
+  time: string // study schedule start on study days, "HH:MM"
+  endTime: string // study schedule end, "HH:MM"
+  popupEvery: number // the practice pop-up comes back this often within the schedule
+  popupUnit: IntervalUnit
   firstInterval: number // gap after the first correct answer
   unit: IntervalUnit
   growth: number // each next gap = previous gap × growth (fixed, not shown in settings)

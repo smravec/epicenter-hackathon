@@ -9,7 +9,8 @@ import { speechLocale } from './lib/languages'
 import { exerciseFor, gradeAnswer, type ExerciseType, type Graded } from './lib/model'
 import { acceptAll, askJudge, type Verdict } from './lib/judge'
 import { planSession, sessionQueue } from './lib/session'
-import type { Phrase, Settings } from './types'
+import { nextPopup } from './lib/schedule'
+import type { Phrase } from './types'
 
 // ---------- opening the pop-up: by button or by schedule ----------
 
@@ -18,19 +19,6 @@ export const usePractice = () => {
   const c = useContext(Ctx)
   if (!c) throw new Error('usePractice outside PracticeProvider')
   return c
-}
-
-function sessionStartToday(now: number, s: Settings) {
-  const [h, m] = s.time.split(':').map(Number)
-  const d = new Date(now)
-  d.setHours(h || 0, m || 0, 0, 0)
-  return d.getTime()
-}
-
-/** Inside today's study window: a study day (or no days set) and past session time. */
-function inStudyWindow(now: number, s: Settings) {
-  if (s.days.length === 0) return true
-  return s.days.includes(new Date(now).getDay()) && now >= sessionStartToday(now, s)
 }
 
 export function PracticeProvider({ children }: { children: ReactNode }) {
@@ -46,18 +34,15 @@ export function PracticeProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'practiceClosed' })
   }
 
-  // Schedule: during the study window, open when there is something to practise
-  // (phrases due, or new ones waiting) and either the session hasn't been opened
-  // today or a phrase came due since the last close.
+  // Study schedule: within the day's window, the pop-up opens every set interval
+  // (counted from when it was last closed) as long as there is something to practise.
   useEffect(() => {
     if (queue) return
     const s = state.settings
     if (s.paused) return
-    if (!inStudyWindow(now, s)) return
-    const { due, session } = planSession(state.phrases, now, s)
-    if (!session.length) return
-    const closed = state.practiceClosedAt ?? 0
-    if (closed < sessionStartToday(now, s) || due.some((p) => (p.nextDue ?? 0) > closed)) open()
+    const at = nextPopup(now, s, state.practiceClosedAt ?? 0)
+    if (at === null || at > now) return
+    if (planSession(state.phrases, now, s).session.length) open()
   }, [now, queue, state.phrases, state.settings, state.practiceClosedAt, open])
 
   return (

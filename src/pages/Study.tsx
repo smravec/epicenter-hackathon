@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useNow, useStore } from '../store'
 import { usePractice } from '../practice'
 import { Empty, Evidence, PageHeader, PriorityMeter, Quote, relTime } from '../components'
-import { formatGap, isStudyDay, nextSession } from '../lib/schedule'
+import { formatGap, isStudyDay, nextPopup } from '../lib/schedule'
 import { MAX_NEW, planSession } from '../lib/session'
 import { memory } from '../lib/model'
 import type { Phrase } from '../types'
@@ -36,7 +36,8 @@ export default function Study() {
   const [showRemoved, setShowRemoved] = useState(false)
   const [text, setText] = useState('')
   const [note, setNote] = useState('')
-  const next = nextSession(now, s)
+  const nextAt = nextPopup(now, s, state.practiceClosedAt ?? 0)
+  const next = nextAt === null ? null : new Date(nextAt)
   const today = isStudyDay(now, s) || s.days.length === 0
   const total = plan.due.length + plan.later.length + plan.fresh.length
 
@@ -57,7 +58,7 @@ export default function Study() {
       {total > 0 && (
         <p className="schedule-note muted small">
           {today ? 'Today is a study day. ' : 'Today is a day off; you can still practise. '}
-          {next && `Next session ${next.toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' })}. `}
+          {next && `Next pop-up ${next.toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' })}. `}
           Up to {s.perSession} phrase{s.perSession === 1 ? '' : 's'} per session{s.paused && ' · paused'} · <Link to="/settings">change schedule</Link>
         </p>
       )}

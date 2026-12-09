@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useStore, useNow } from '../store'
 import { PageHeader } from '../components'
-import { DAY_NAMES, DEFAULT_SETTINGS, UNIT_LABEL, formatGap, nextSession } from '../lib/schedule'
+import { DAY_NAMES, DEFAULT_SETTINGS, UNIT_LABEL, formatGap, nextPopup } from '../lib/schedule'
 import { expectedGaps } from '../lib/model'
 import { LanguageSelect } from '../components'
 import { Link } from 'react-router-dom'
@@ -26,7 +26,9 @@ export default function Settings() {
     if (name !== state.learner) dispatch({ type: 'setLearner', learner: name })
     else setSpeakerDraft(name)
   }
-  const next = nextSession(now, s)
+  const nextAt = nextPopup(now, s, state.practiceClosedAt ?? 0)
+  const next = nextAt === null ? null : new Date(nextAt)
+  const overnight = s.endTime <= s.time
   const ladder = expectedGaps(s)
   // How much each speaker talks across the uploaded calls, to tell similar names apart.
   const stats = (name: string) => {
@@ -150,11 +152,37 @@ export default function Settings() {
         </div>
 
         <div className="field">
-          <label className="label" htmlFor="time">
-            <strong>Session time</strong>
-            <span className="muted small">When your study session starts on study days.</span>
-          </label>
-          <input id="time" type="time" className="short" value={s.time} onChange={(e) => e.target.value && set({ time: e.target.value })} />
+          <div className="label">
+            <strong>Study schedule</strong>
+            <span className="muted small">
+              On study days the practice pop-up opens every set interval within these hours, whenever something is due or new phrases are waiting.
+              {overnight && ' The end is not after the start, so the window runs past midnight.'}
+            </span>
+          </div>
+          <div className="inline">
+            <label className="stacked">
+              <span className="muted small">From</span>
+              <input type="time" className="short" value={s.time} onChange={(e) => e.target.value && set({ time: e.target.value })} />
+            </label>
+            <label className="stacked">
+              <span className="muted small">To</span>
+              <input type="time" className="short" value={s.endTime} onChange={(e) => e.target.value && set({ endTime: e.target.value })} />
+            </label>
+            <label className="stacked">
+              <span className="muted small">Pop-up every</span>
+              <input type="number" className="tiny" min={1} max={999} value={s.popupEvery} onChange={(e) => set({ popupEvery: clamp(Math.round(e.target.valueAsNumber), 1, 999) })} />
+            </label>
+            <label className="stacked">
+              <span className="muted small">Units</span>
+              <select className="auto" value={s.popupUnit} onChange={(e) => set({ popupUnit: e.target.value as IntervalUnit })}>
+                {(Object.keys(UNIT_LABEL) as IntervalUnit[]).map((u) => (
+                  <option key={u} value={u}>
+                    {UNIT_LABEL[u][1]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         </div>
 
         <div className="field">
@@ -214,8 +242,8 @@ export default function Settings() {
             </>
           ) : next ? (
             <>
-              Next session <strong>{next.toLocaleString(undefined, { weekday: 'long', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</strong>,{' '}
-              up to <strong>{s.perSession}</strong> phrase{s.perSession === 1 ? '' : 's'}.
+              Next pop-up <strong>{next.toLocaleString(undefined, { weekday: 'long', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</strong>,{' '}
+              then every <strong>{s.popupEvery} {UNIT_LABEL[s.popupUnit][s.popupEvery === 1 ? 0 : 1]}</strong> until {s.endTime}, up to <strong>{s.perSession}</strong> phrase{s.perSession === 1 ? '' : 's'} each time.
             </>
           ) : (
             'No study days selected: repetitions follow the intervals alone.'

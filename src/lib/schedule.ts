@@ -7,6 +7,9 @@ export const DEFAULT_SETTINGS: Settings = {
   paused: false,
   days: [1, 2, 3, 4, 5],
   time: '09:00',
+  endTime: '18:00',
+  popupEvery: 30,
+  popupUnit: 'min',
   firstInterval: 1,
   unit: 'min',
   growth: 2.5,
@@ -50,13 +53,32 @@ export function fitToSchedule(ts: number, s: Settings): number {
   return ts
 }
 
-/** Start of the next scheduled session at or after now, or null when no study days are set. */
-export function nextSession(now: number, s: Settings): Date | null {
-  if (s.days.length === 0) return null
-  const today = new Date(now)
-  for (let i = 0; i < 8; i++) {
-    const d = atTime(new Date(today.getFullYear(), today.getMonth(), today.getDate() + i), s.time)
-    if (s.days.includes(d.getDay()) && d.getTime() >= now) return d
+const dayStart = (ts: number) => {
+  const d = new Date(ts)
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate())
+}
+
+/** Today's study window [start, end) in ms, or null when today is not a study day. No study days set means every day. */
+export function windowOn(ts: number, s: Settings): [number, number] | null {
+  const d = dayStart(ts)
+  if (s.days.length > 0 && !s.days.includes(d.getDay())) return null
+  const start = atTime(d, s.time).getTime()
+  let end = atTime(d, s.endTime).getTime()
+  if (end <= start) end = start + 24 * 3_600_000 - 1 // end not after start: the window runs to the same time tomorrow
+  return [start, end]
+}
+
+export const popupGap = (s: Settings) => Math.max(1, s.popupEvery) * UNIT_MS[s.popupUnit]
+
+/** When the practice pop-up may open next: the first moment inside a study window, at least one pop-up interval after the last close. */
+export function nextPopup(now: number, s: Settings, closedAt = 0): number | null {
+  const earliest = Math.max(now, closedAt + popupGap(s))
+  for (let i = -1; i < 8; i++) {
+    const base = dayStart(now)
+    const w = windowOn(new Date(base.getFullYear(), base.getMonth(), base.getDate() + i).getTime(), s)
+    if (!w) continue
+    const t = Math.max(w[0], earliest)
+    if (t < w[1]) return t
   }
   return null
 }
