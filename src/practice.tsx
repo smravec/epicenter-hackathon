@@ -111,12 +111,12 @@ function useSpeech(lang: string, onFinal: (text: string) => void) {
 
 // ---------- the practice screen ----------
 
-type Outcome = 'correct' | 'missed' | 'removed' | 'learnt' | 'skipped'
+type Outcome = 'correct' | 'helped' | 'missed' | 'removed' | 'learnt' | 'skipped'
 
 function PracticeModal({ queue: initial, onClose }: { queue: string[]; onClose: () => void }) {
   const { state, dispatch } = useStore()
   // Duolingo-style: a missed phrase goes back to the end of the session until it is answered right.
-  const [queue, setQueue] = useState(initial)
+  const [queue] = useState(initial)
   const [answered, setAnswered] = useState<Set<string>>(() => new Set())
   const [i, setI] = useState(0)
   const [outcomes, setOutcomes] = useState<Outcome[]>([])
@@ -176,11 +176,11 @@ function PracticeModal({ queue: initial, onClose }: { queue: string[]; onClose: 
           <Card
             key={`${phrase.id}-${i}`}
             phrase={phrase}
-            onAnswer={(graded, exercise, said, sentence) => {
-              dispatch({ type: 'review', id: phrase.id, graded, exercise, firstTry: !answered.has(phrase.id), said, sentence })
+            onFinish={(solved, first, exercise, sentence) => {
+              // The memory model learns from the first answer; help afterwards doesn't count as knowing it.
+              dispatch({ type: 'review', id: phrase.id, graded: first.graded, exercise, firstTry: !answered.has(phrase.id), said: first.said, sentence })
               setAnswered((x) => new Set(x).add(phrase.id))
-              if (!graded.correct) setQueue((q) => [...q, phrase.id])
-              advance(graded.correct ? 'correct' : 'missed')
+              advance(first.graded.correct ? 'correct' : solved ? 'helped' : 'missed')
             }}
             onRemove={() => {
               dispatch({ type: 'setStatus', id: phrase.id, status: 'rejected' })
@@ -228,32 +228,88 @@ function SkipMissing({ onSkip }: { onSkip: () => void }) {
   return null
 }
 
+// One expression, up to three attempts: say it; try again with the expression shown;
+// listen to the model sentence and repeat it. A right answer gets five stars and moves on
+// by itself; after the third miss the sentence is played once more and the session moves on.
+type Step = 'recall' | 'hint' | 'listen'
+const STEPS: Step[] = ['recall', 'hint', 'listen']
+type Finish = (solved: boolean, first: { graded: Graded; said: string }, exercise: ExerciseType, sentence?: number) => void
+
+/** Reads a sentence aloud in the language being learnt; calls onEnd once, even where the browser has no voices. */
+function speak(text: string, lang: string, onEnd: () => void) {
+  let done = false
+  const end = () => {
+    if (done) return
+    done = true
+    onEnd()
+  }
+  const fallback = setTimeout(end, 1500 + text.split(/\s+/).length * 420)
+  const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined
+  if (!synth) return () => clearTimeout(fallback)
+  synth.cancel()
+  const u = new SpeechSynthesisUtterance(text)
+  u.lang = lang
+  u.rate = 0.92
+  const voice = synth.getVoices().find((v) => v.lang === lang) ?? synth.getVoices().find((v) => v.lang.startsWith(lang.slice(0, 2)))
+  if (voice) u.voice = voice
+  u.onend = () => {
+    clearTimeout(fallback)
+    setTimeout(end, 300)
+  }
+  synth.speak(u)
+  return () => {
+    clearTimeout(fallback)
+    synth.cancel()
+  }
+}
+
+function Stars() {
+  return (
+    <div className="stars" aria-label="Five stars">
+      {Array.from({ length: 5 }, (_, k) => (
+        <span key={k} style={{ animationDelay: `${k * 0.07}s` }}>
+          ★
+        </span>
+      ))}
+    </div>
+  )
+}
+
 function Card({
   phrase,
-  onAnswer,
+  onFinish,
   onRemove,
   onLearnt,
   onSkip,
 }: {
   phrase: Phrase
-  onAnswer: (graded: Graded, exercise: ExerciseType, said: string, sentence?: number) => void
+  onFinish: Finish
   onRemove: () => void
   onLearnt: () => void
   onSkip: () => void
 }) {
   const { settings, model } = useStore().state
   const [prompt] = useState<Prompt>(() => promptFor(phrase, settings.native))
-  // Birdbrain picks how much help to give: the phrase shown, shown with a gap, or hidden.
+  // Birdbrain's pick only decides how much the first hint gives away (part of the phrase or all of it).
   const [exercise] = useState(() => exerciseFor(model, phrase.text, Date.now()))
+  const partial = exercise.type === 'gap' ? exercise.shown : null
   const targetName = TARGET_LANGUAGES[settings.target] ?? settings.target
+  const lang = speechLocale(settings.target)
+  const modelSentence = prompt.english ? prompt.english.join('') : phrase.text
+  const sentence = prompt.index >= 0 ? prompt.index : undefined
+
+  const [step, setStep] = useState<Step>('recall')
+  const [hint, setHint] = useState<0 | 1 | 2>(0) // on the first attempt only, on request
   const [said, setSaid] = useState<string | null>(null)
+  const [lastMiss, setLastMiss] = useState<string | null>(null)
   const [typing, setTyping] = useState(false)
   const [typed, setTyped] = useState('')
-  // Hints appear only on request: 1 = the phrase with a gap, 2 = the whole phrase (counts as the easiest exercise).
-  const [hint, setHint] = useState<0 | 1 | 2>(0)
-  const partial = exercise.type === 'gap' ? exercise.shown : null
-  const [revealed, setRevealed] = useState(false) // couldn't recall it: the answer is shown and the card counts as missed
-  const speech = useSpeech(speechLocale(settings.target), (t) => setSaid(t))
+  const [first, setFirst] = useState<{ graded: Graded; said: string } | null>(null)
+  const [result, setResult] = useState<'pass' | 'fail' | null>(null)
+  const [speaking, setSpeaking] = useState(false)
+  const [heard, setHeard] = useState(false) // the model sentence has been played on the listen step
+  const speech = useSpeech(lang, (t) => setSaid(t))
+  const exerciseType: ExerciseType = hint === 2 ? 'repeat' : hint === 1 ? 'gap' : 'recall'
 
   const strict = said === null ? null : gradeAnswer(phrase.text, said)
   // Strict miss: ask Claude whether the phrase is there in a close-enough form ("go over this" for "go over it").
@@ -263,8 +319,7 @@ function Card({
     if (!needsCheck || said === null) return
     const ctrl = new AbortController()
     const [nb, np, na] = prompt.native
-    const ref = prompt.english
-    askJudge({ phrase: phrase.text, said, prompt: nb + np + na, reference: ref ? ref.join('') : undefined }, ctrl.signal)
+    askJudge({ phrase: phrase.text, said, prompt: nb + np + na, reference: prompt.english ? prompt.english.join('') : undefined }, ctrl.signal)
       .then((verdict) => setCheck({ said, verdict }))
       .catch((e: Error) => ctrl.signal.aborted || setCheck({ said, error: e.message }))
     return () => ctrl.abort()
@@ -272,23 +327,90 @@ function Card({
   const current = check && check.said === said ? check : null
   const checking = needsCheck && !current
   const graded = strict && current?.verdict?.accept ? acceptAll(strict) : strict
-  const correct = !!graded?.correct
-  const type: ExerciseType = hint === 2 ? 'repeat' : hint === 1 ? 'gap' : 'recall'
-  const sentence = prompt.index >= 0 ? prompt.index : undefined
-  const [nb, np, na] = prompt.native
 
-  // Memo coaches through the card: listening, then celebrating or encouraging.
-  const [mood, line]: [MemoMood, string] = revealed
-    ? ['encouraging', "No worries. Say it aloud once, and we'll come back to it."]
-    : said !== null
-      ? correct
-        ? ['celebrating', 'Spot on. Let’s make it stick!']
-        : ['encouraging', 'Almost! Try it in a different sentence.']
-      : speech.listening
-        ? ['listening', 'I’m listening…']
-        : hint
-          ? ['thinking', 'Here’s the phrase. Now put it in the sentence.']
-          : ['practising', `Say it in ${targetName}. Take your time.`]
+  const play = (then?: () => void) => {
+    setSpeaking(true)
+    return speak(modelSentence, lang, () => {
+      setSpeaking(false)
+      then?.()
+    })
+  }
+  const finish = useRef(onFinish)
+  finish.current = onFinish
+
+  // Each answer is judged once: right moves on with five stars, wrong goes to the next step.
+  useEffect(() => {
+    if (said === null || checking || !graded || result) return
+    if (!first) setFirst({ graded, said })
+    if (graded.correct) {
+      setResult('pass')
+      return
+    }
+    setLastMiss(said)
+    setSaid(null)
+    setTyped('')
+    if (step === 'recall') setStep('hint')
+    else if (step === 'hint') {
+      setStep('listen')
+      setHeard(false)
+    } else setResult('fail')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [said, checking, graded?.correct])
+
+  // Right: five stars, then on by itself. Third miss: the sentence once more, then on.
+  useEffect(() => {
+    if (!result || !first) return
+    if (result === 'pass') {
+      const t = setTimeout(() => finish.current(true, first, exerciseType, sentence), 1500)
+      return () => clearTimeout(t)
+    }
+    let t: ReturnType<typeof setTimeout> | undefined
+    const stop = play(() => (t = setTimeout(() => finish.current(false, first, exerciseType, sentence), 700)))
+    return () => {
+      stop?.()
+      clearTimeout(t)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result, first])
+
+  // Entering the listen step plays the model sentence, then asks for a repeat.
+  useEffect(() => {
+    if (step !== 'listen' || heard || result) return
+    return play(() => setHeard(true))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step])
+  useEffect(() => () => window.speechSynthesis?.cancel(), [])
+
+  const attempt = STEPS.indexOf(step) + 1
+  const [nb, np, na] = prompt.native
+  const canAnswer = !result && !checking && said === null && !(step === 'listen' && speaking && !heard)
+
+  const [mood, line]: [MemoMood, string] =
+    result === 'pass'
+      ? ['celebrating', 'Correct! Five stars.']
+      : result === 'fail'
+        ? ['encouraging', 'Listen once more. We’ll come back to it.']
+        : checking
+          ? ['thinking', 'Let me check that…']
+          : speech.listening
+            ? ['listening', 'I’m listening…']
+            : step === 'listen'
+              ? speaking
+                ? ['practising', 'Listen to me…']
+                : ['practising', 'Now repeat after me.']
+              : step === 'hint'
+                ? ['encouraging', 'Try again using this expression.']
+                : ['practising', `Say it in ${targetName}.`]
+
+  const sentenceLine = prompt.english ? (
+    <>
+      {prompt.english[0]}
+      <strong className="target">{prompt.english[1]}</strong>
+      {prompt.english[2]}
+    </>
+  ) : (
+    <strong className="target">{phrase.text}</strong>
+  )
 
   return (
     <>
@@ -298,36 +420,57 @@ function Card({
           <p className="coach-line" aria-live="polite" key={line}>
             {line}
           </p>
+          <span className="attempts" aria-label={`Attempt ${attempt} of 3`}>
+            {STEPS.map((s, k) => (
+              <span key={s} className={k < attempt ? 'on' : ''} />
+            ))}
+          </span>
         </div>
 
-        <p className="eyebrow">
-          {prompt.gap ? `Fill the gap in ${targetName}` : `${NATIVE_LANGUAGES[settings.native] ?? settings.native} → ${targetName}`}
-        </p>
-        <p className="native" lang={prompt.gap ? settings.target : settings.native}>
+        <p className="eyebrow">{`${NATIVE_LANGUAGES[settings.native] ?? settings.native} → ${targetName}`}</p>
+        <p className="native" lang={settings.native}>
           {nb}
           <u>{np}</u>
           {na}
         </p>
-        <p className="muted small">{prompt.gap ? 'Say the whole sentence with the missing expression.' : "Say it in English. The underlined part is the expression you're learning."}</p>
 
-
-        {revealed ? (
-          <div className="result bad">
-            <p className="verdict">The correct answer</p>
-            <p className="answer-line">
-              {prompt.english ? (
-                <>
-                  {prompt.english[0]}
-                  <strong className="target">{prompt.english[1]}</strong>
-                  {prompt.english[2]}
-                </>
-              ) : (
-                <strong className="target">{phrase.text}</strong>
-              )}
-            </p>
-            <p className="muted small">This card counts as missed, so it comes back at the end of the session.</p>
+        {result === 'pass' ? (
+          <div className="step-box pass">
+            <Stars />
+            <p className="step-title">Correct!</p>
           </div>
-        ) : said === null ? (
+        ) : result === 'fail' ? (
+          <div className="step-box listen">
+            <p className="step-title">
+              <Icon name="volume" size={18} /> Listen to me
+            </p>
+            <p className="answer-line">{sentenceLine}</p>
+          </div>
+        ) : step === 'hint' ? (
+          <div className="step-box">
+            <p className="step-title">Try again using</p>
+            <p className="step-phrase">“{phrase.text}”</p>
+            {lastMiss && <p className="muted small">You said “{lastMiss}”</p>}
+          </div>
+        ) : step === 'listen' ? (
+          <div className="step-box listen">
+            <p className="step-title">
+              <button className="icon-btn" onClick={() => play(() => setHeard(true))} aria-label="Play the sentence again" disabled={speaking}>
+                <Icon name="volume" size={18} />
+              </button>
+              {speaking ? 'Listen to me…' : 'Now repeat it'}
+            </p>
+            <p className="answer-line">{sentenceLine}</p>
+          </div>
+        ) : null}
+
+        {checking && (
+          <p className="verdict checking">
+            <span className="spinner" /> Checking “{said}”…
+          </p>
+        )}
+
+        {!result && (
           <div className="answer">
             {speech.supported && !typing && (
               <>
@@ -336,18 +479,13 @@ function Card({
                   onClick={speech.listening ? speech.stop : speech.start}
                   aria-label={speech.listening ? 'Stop listening' : 'Start speaking'}
                   aria-pressed={speech.listening}
+                  disabled={!canAnswer && !speech.listening}
                 >
                   <span className="ring" aria-hidden="true" />
                   <span className="ring r2" aria-hidden="true" />
-                  <Icon name="mic" size={34} />
+                  <Icon name="mic" size={30} />
                 </button>
-                <div className={speech.listening ? 'waves on' : 'waves'} aria-hidden="true">
-                  {Array.from({ length: 9 }, (_, k) => (
-                    <span key={k} style={{ animationDelay: `${(k % 5) * 0.11}s` }} />
-                  ))}
-                </div>
-                <p className="mic-label">{speech.listening ? 'Listening… tap to stop' : 'Tap and speak'}</p>
-                {speech.interim && <p className="interim">“{speech.interim}”</p>}
+                <p className="mic-label">{speech.listening ? 'Listening… tap to stop' : speech.interim ? `“${speech.interim}”` : 'Tap and speak'}</p>
                 {speech.error && <p className="error">{speech.error}</p>}
               </>
             )}
@@ -356,49 +494,47 @@ function Card({
                 className="typed"
                 onSubmit={(e) => {
                   e.preventDefault()
-                  if (typed.trim()) setSaid(typed.trim())
+                  if (typed.trim() && canAnswer) setSaid(typed.trim())
                 }}
               >
                 {!speech.supported && <p className="muted small">Speech recognition isn't available in this browser (try Chrome or Safari). Type your answer instead.</p>}
                 <input autoFocus aria-label={`Your ${targetName} sentence`} placeholder={`Type the ${targetName} sentence`} value={typed} onChange={(e) => setTyped(e.target.value)} />
-                <button disabled={!typed.trim()}>Check</button>
+                <button disabled={!typed.trim() || !canAnswer}>Check</button>
               </form>
             )}
             <div className="answer-tools">
-              {/* The hint takes the button's place, so nothing above or below it moves. */}
-              {hint === 0 ? (
-                <button className="chip" onClick={() => setHint(partial ? 1 : 2)}>
-                  <Icon name="bulb" size={16} /> Show the hint
-                </button>
-              ) : (
-                <span className="hint-chip" aria-live="polite">
-                  <Icon name="bulb" size={16} />
-                  <strong>“{hint === 1 && partial ? partial : phrase.text}”</strong>
-                  {hint === 1 && (
-                    <button className="link inline-link" onClick={() => setHint(2)}>
-                      show all
-                    </button>
-                  )}
-                </span>
-              )}
+              {step === 'recall' &&
+                (hint === 0 ? (
+                  <button className="chip" onClick={() => setHint(partial ? 1 : 2)}>
+                    <Icon name="bulb" size={16} /> Show the hint
+                  </button>
+                ) : (
+                  <span className="hint-chip" aria-live="polite">
+                    <Icon name="bulb" size={16} />
+                    <strong>“{hint === 1 && partial ? partial : phrase.text}”</strong>
+                    {hint === 1 && (
+                      <button className="link inline-link" onClick={() => setHint(2)}>
+                        show all
+                      </button>
+                    )}
+                  </span>
+                ))}
               {speech.supported && !typing && (
                 <button className="chip" onClick={() => setTyping(true)}>
                   <Icon name="keyboard" size={16} /> Type instead
                 </button>
               )}
-              <button
-                className="chip"
-                onClick={() => {
-                  speech.stop()
-                  setRevealed(true)
-                }}
-              >
-                <Icon name="eye" size={16} /> Show the answer
-              </button>
+              {lastMiss && !typing && (
+                <button
+                  className="chip"
+                  title="Speech recognition misheard you"
+                  onClick={() => setSaid(modelSentence)}
+                >
+                  <Icon name="check" size={16} /> I said it right
+                </button>
+              )}
             </div>
           </div>
-        ) : (
-          <Result said={said} graded={graded!} phrase={phrase.text} english={prompt.english} checking={checking} check={current} />
         )}
       </div>
 
@@ -411,44 +547,17 @@ function Card({
             <Icon name="check" size={15} /> Mark as learnt
           </button>
         </div>
-        {said === null && !revealed && (
+        {!result && (
           <div className="primary-actions">
             <button
               className="ghost"
               onClick={() => {
                 speech.stop()
+                window.speechSynthesis?.cancel()
                 onSkip()
               }}
               title="Skip this sentence without counting it"
             >
-              Next <Icon name="arrow" size={18} />
-            </button>
-          </div>
-        )}
-        {revealed && (
-          <div className="primary-actions">
-            <button autoFocus onClick={() => onAnswer(gradeAnswer(phrase.text, ''), type, '', sentence)}>
-              Next <Icon name="arrow" size={18} />
-            </button>
-          </div>
-        )}
-        {said !== null && !revealed && (
-          <div className="primary-actions">
-            {!correct && (
-              <>
-                <button className="ghost" onClick={() => setSaid(null)}>
-                  Try again
-                </button>
-                <button
-                  className="ghost"
-                  onClick={() => onAnswer({ correct: true, marks: graded!.marks.map((m) => ({ ...m, mark: m.mark === 'missed' ? 'right' : m.mark })) }, type, said, sentence)}
-                  title="Speech recognition misheard you"
-                >
-                  I said it right
-                </button>
-              </>
-            )}
-            <button autoFocus disabled={checking} onClick={() => onAnswer(graded!, type, said, sentence)}>
               Next <Icon name="arrow" size={18} />
             </button>
           </div>
@@ -458,88 +567,13 @@ function Card({
   )
 }
 
-function Mark({ text, phrase, tone }: { text: string; phrase: string; tone: 'good' | 'weak' }) {
-  const i = text.toLowerCase().indexOf(phrase.toLowerCase())
-  if (i < 0) return <>{text}</>
-  return (
-    <>
-      {text.slice(0, i)}
-      <mark className={tone}>{text.slice(i, i + phrase.length)}</mark>
-      {text.slice(i + phrase.length)}
-    </>
-  )
-}
-
-function Result({
-  said,
-  graded,
-  phrase,
-  english,
-  checking,
-  check,
-}: {
-  said: string
-  graded: Graded
-  phrase: string
-  english: Prompt['english']
-  checking: boolean
-  check: { verdict?: Verdict; error?: string } | null
-}) {
-  const correct = graded.correct
-  if (checking)
-    return (
-      <div className="result">
-        <p className="verdict">
-          <span className="spinner" /> Not an exact match. Checking whether “{said}” is close enough…
-        </p>
-      </div>
-    )
-  const missed = graded.marks.filter((m) => m.mark === 'missed').map((m) => m.word)
-  const typos = graded.marks.filter((m) => m.mark === 'typo')
-  return (
-    <div className={correct ? 'result good' : 'result bad'}>
-      <p className="verdict">
-        {check?.verdict?.accept ? (
-          <>
-            <Icon name="check" size={18} /> Close enough for “{phrase}”
-          </>
-        ) : correct ? (
-          <>
-            <Icon name="check" size={18} /> You used “{phrase}”
-          </>
-        ) : (
-          `The expression is “${phrase}”. Missing: ${missed.map((w) => `“${w}”`).join(', ')}`
-        )}
-      </p>
-      {check?.verdict && <p className="muted small">{check.verdict.reason}</p>}
-      {check?.error && <p className="error small">Close-enough check unavailable: {check.error}</p>}
-      {typos.length > 0 && <p className="muted small">Close: {typos.map((t) => `“${t.said}” → “${t.word}”`).join(', ')}</p>}
-      <dl>
-        <dt>You said</dt>
-        <dd>
-          “<Mark text={said} phrase={phrase} tone="good" />”
-        </dd>
-        {english && (
-          <>
-            <dt>{correct ? 'Model answer' : 'Correct version'}</dt>
-            <dd>
-              {english[0]}
-              <strong className="target">{english[1]}</strong>
-              {english[2]}
-            </dd>
-          </>
-        )}
-      </dl>
-    </div>
-  )
-}
-
 function Summary({ outcomes, onClose }: { outcomes: Outcome[]; onClose: () => void }) {
   const { state } = useStore()
   const now = useNow()
   const n = (o: Outcome) => outcomes.filter((x) => x === o).length
   const parts = [
     [n('correct'), 'correct'],
+    [n('helped'), 'with help'],
     [n('missed'), 'to revisit'],
     [n('learnt'), 'already known'],
     [n('removed'), 'set aside'],

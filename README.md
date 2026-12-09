@@ -101,3 +101,13 @@ In a session the hint is hidden until you press **Show the hint** (first part of
 
 With an Anthropic key, **Load demo data / Reset demo data** builds the vocabulary from Claude's analysis of the 12 sample meetings instead of the rule-based finder and the hand-written sample phrases: every expression is one Claude found in something you said (e.g. "do a decision" → *make a decision*). The first analysis after a reset gives them a sample history (`seedAi` in `src/lib/demo.ts`): two learnt, a few in active study, the rest new. Hand-added expressions are kept. Practice sentences are written for them in the background, retried if a request fails, and a practice card whose phrase has none yet waits for Claude to write one ("Writing a sentence from your meetings…"), so the generic "say your own sentence" prompt only appears when there is no API key.
 
+### How a practice card goes
+
+Each expression gets up to three attempts:
+
+1. Say the sentence in English. Right: five stars and the session moves on by itself, no button needed.
+2. Wrong: the card shows the expression and "Try again using" it.
+3. Wrong again: Memo says "Listen to me", reads the English sentence aloud (browser speech synthesis) and asks you to repeat it.
+
+A right answer at any attempt gets five stars and moves on. After the third miss Memo reads the sentence once more and the session moves on anyway. The memory model only counts the first answer, so an expression you needed help with comes back sooner; the summary shows it as "with help". Missed expressions no longer return at the end of the same session. **I said it right** covers speech recognition mishearing you.
+

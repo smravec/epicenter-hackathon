@@ -884,3 +884,19 @@ button.mic.on .ring.r2 { animation-delay: 0.8s; }
 /* In the practice card the hint sits in the tools row, at the button's size. */
 .answer-tools .hint-chip { align-self: center; padding: 6px 12px; font-size: 14px; }
 .secondary-actions .link { display: inline-flex; align-items: center; gap: 5px; }
+
+/* Practice steps: five stars, try again with the expression, listen and repeat. */
+.coach .attempts { margin-left: auto; display: flex; gap: 5px; }
+.coach .attempts span { width: 9px; height: 9px; border-radius: 50%; background: var(--lavender-bg); }
+.coach .attempts span.on { background: var(--indigo); }
+.step-box { border-radius: 16px; padding: 12px 16px; background: #fff6e3; color: #5b3f0a; display: flex; flex-direction: column; gap: 4px; animation: rise 0.25s var(--ease); }
+.step-box.listen { background: var(--lavender-bg); color: var(--navy); }
+.step-box.pass { background: var(--good-soft); color: var(--good); align-items: center; text-align: center; padding: 14px 16px; }
+.step-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+.step-title .icon-btn { width: 32px; height: 32px; }
+.step-phrase { font-family: var(--font-head); font-size: 24px; font-weight: 800; color: #3d2a05; }
+.step-box .answer-line { margin: 0; font-size: 18px; }
+.stars { display: flex; gap: 6px; font-size: 34px; line-height: 1; color: #f5b301; }
+.stars span { display: inline-block; animation: pop 0.4s var(--ease) both; }
+.step-box.pass .step-title { font-size: 20px; }
+.verdict.checking { color: var(--muted); font-weight: 600; font-size: 14px; }
