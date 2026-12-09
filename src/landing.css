@@ -1,0 +1,132 @@
+/* ============================================================
+   Landing: one full screen, no scrolling
+   ============================================================ */
+.landing {
+  height: 100vh; height: 100dvh; overflow: hidden;
+  display: grid; grid-template-rows: auto minmax(0, 1fr);
+  padding: clamp(16px, 3vh, 32px) clamp(20px, 5vw, 72px);
+  background:
+    radial-gradient(900px 600px at 78% 45%, #e2defb 0%, transparent 65%),
+    radial-gradient(700px 500px at 0% 110%, #dff4f0 0%, transparent 60%),
+    var(--cloud);
+}
+.landing-top { display: flex; align-items: center; }
+.landing-brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--navy); font-family: var(--font-head); font-weight: 800; font-size: 24px; letter-spacing: -0.02em; }
+
+.landing-hero {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center; gap: clamp(32px, 5vw, 80px);
+  max-width: 1280px; width: 100%; margin: 0 auto; min-height: 0;
+}
+.landing-copy { display: flex; flex-direction: column; align-items: flex-start; gap: clamp(14px, 2.4vh, 22px); animation: rise 0.7s var(--ease) both; }
+.landing-eyebrow { font-weight: 600; font-size: 15px; color: var(--indigo-deep); background: var(--lavender-bg); padding: 6px 14px; border-radius: 99px; }
+.landing-copy h1 { font-size: clamp(40px, min(5.4vw, 8.5vh), 76px); line-height: 1.02; letter-spacing: -0.035em; }
+.landing-sub { font-size: clamp(16px, min(1.5vw, 2.6vh), 20px); line-height: 1.55; color: #3d4766; max-width: 500px; }
+.landing-cta {
+  display: inline-flex; align-items: center; gap: 10px; margin-top: 6px;
+  padding: 17px 34px; border-radius: 18px; text-decoration: none;
+  background: var(--indigo); color: #fff; font-weight: 700; font-size: 19px;
+  box-shadow: 0 12px 28px rgba(98, 89, 201, 0.38);
+  transition: background 0.15s, transform 0.15s var(--ease), box-shadow 0.15s;
+}
+.landing-cta:hover { background: var(--indigo-deep); transform: translateY(-2px); box-shadow: 0 16px 34px rgba(98, 89, 201, 0.42); }
+.landing-cta:active { transform: translateY(0) scale(0.98); }
+.landing-cta .icon { transition: transform 0.2s var(--ease); }
+.landing-cta:hover .icon { transform: translateX(3px); }
+
+.landing-art { display: grid; place-items: center; min-height: 0; animation: rise 0.7s 0.15s var(--ease) both; }
+
+/* ---------- the repetition demo ---------- */
+.demo {
+  position: relative; width: min(100%, 520px);
+  display: flex; flex-direction: column; gap: 14px;
+  padding: 26px 26px 20px; border-radius: 28px;
+  background: rgba(255, 255, 255, 0.72); backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: var(--shadow-lg);
+}
+.demo-memo { position: absolute; top: -58px; right: 18px; }
+.demo-memo .memo { animation: bob 4.5s ease-in-out infinite; }
+
+.demo-head { display: flex; align-items: center; gap: 10px; padding-right: 90px; }
+.demo-phrase { font-family: var(--font-head); font-weight: 800; font-size: 20px; letter-spacing: -0.01em; }
+.demo-rep { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: var(--lavender-bg); color: var(--indigo-deep); white-space: nowrap; }
+.demo-rep.is-learnt { background: #fbefd2; color: #8a5a00; }
+
+.demo-label { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+
+.demo-stage { min-height: 198px; display: grid; }
+.demo-card {
+  grid-area: 1 / 1; display: flex; flex-direction: column; gap: 10px;
+  padding: 18px 20px; border-radius: 20px; background: #fff; border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  animation: card-in 0.5s var(--ease) both;
+}
+.demo-card.is-leaving { animation: card-out 0.6s var(--ease) both; }
+@keyframes card-in { from { transform: translateX(28px) rotate(1.5deg); opacity: 0; } }
+@keyframes card-out { to { transform: translateX(-36px) rotate(-2deg); opacity: 0; } }
+
+.demo-native { font-size: 17px; line-height: 1.45; color: var(--navy); min-height: 50px; }
+mark.cue { background: var(--lavender-bg); color: var(--indigo-deep); font-weight: 700; padding: 0 4px; }
+mark.said { background: var(--good-soft); color: var(--good); font-weight: 700; padding: 0 3px; }
+
+.demo-answer { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.demo-mic {
+  position: relative; flex-shrink: 0; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background: var(--lavender-bg); color: var(--indigo-deep); transition: background 0.2s, color 0.2s;
+}
+.demo-mic.is-on { background: var(--indigo); color: #fff; }
+.demo-mic.is-on::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--indigo); animation: ripple 1.2s ease-out infinite; }
+.demo-hint { color: var(--muted); font-size: 15px; padding-top: 6px; animation: pulse 1.6s ease-in-out infinite; }
+.demo-wave { display: flex; align-items: center; gap: 4px; height: 34px; }
+.demo-wave i { display: block; width: 4px; height: 26px; border-radius: 4px; background: var(--indigo); transform-origin: center; animation: wave 0.7s ease-in-out infinite; }
+.demo-said { font-size: 16px; line-height: 1.45; padding-top: 5px; color: var(--navy); }
+
+.demo-praise { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font-weight: 700; color: var(--good); animation: bump 0.45s var(--ease) both; }
+.demo-praise span { font-weight: 500; color: var(--muted); }
+
+.demo-learnt { justify-content: center; align-items: flex-start; background: linear-gradient(120deg, #fff8e6 0%, #fff 70%); border-color: #f6e2b3; animation: pop 0.55s var(--ease) both; }
+.demo-big { font-family: var(--font-head); font-weight: 800; font-size: 30px; letter-spacing: -0.02em; }
+.demo-note { color: var(--muted); font-size: 15px; }
+
+.demo-curve { display: flex; flex-direction: column; gap: 4px; }
+.demo-curve svg { width: 100%; height: auto; overflow: visible; }
+.demo-curve .axis { stroke: var(--line); stroke-width: 1.5; }
+.demo-curve .line { fill: none; stroke: var(--indigo); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1s var(--ease) forwards; }
+.demo-curve .area { fill: rgba(98, 89, 201, 0.08); animation: fade 1s var(--ease) both; }
+.demo-curve .boost { stroke: var(--indigo); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 3 5; opacity: 0.55; animation: fade 0.6s 0.8s both; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.demo-curve .stop text { font-family: var(--font-body); font-size: 12.5px; font-weight: 600; fill: var(--muted); }
+.demo-curve .dot { fill: #fff; stroke: #cfcbe9; stroke-width: 2.5; transition: fill 0.3s, stroke 0.3s; }
+.demo-curve .done .dot { fill: var(--indigo); stroke: var(--indigo); }
+.demo-curve .done text { fill: var(--navy); }
+.demo-curve .due .dot { fill: #fff; stroke: var(--indigo); }
+.demo-curve .due text { fill: var(--indigo-deep); }
+.demo-curve .halo { fill: rgba(98, 89, 201, 0.25); transform-box: fill-box; transform-origin: center; animation: ripple 1.4s ease-out infinite; }
+.demo-curve .learnt .dot { fill: var(--gold); stroke: var(--gold); }
+.demo-curve .learnt text { fill: #8a5a00; }
+.demo-curve .tick { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- smaller screens: still one screen ---------- */
+@media (max-width: 900px) {
+  .landing-hero { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); gap: 20px; align-content: center; }
+  .landing-copy { align-items: center; text-align: center; }
+  .landing-copy h1 { font-size: clamp(32px, 7vw, 48px); }
+  .landing-sub { font-size: 15px; }
+  .landing-eyebrow { display: none; }
+  .landing-art { align-self: start; }
+  .demo { padding: 18px 18px 14px; gap: 10px; }
+  .demo-memo { display: none; }
+  .demo-head { padding-right: 0; justify-content: space-between; }
+  .demo-phrase { font-size: 18px; }
+  .landing-cta { padding: 14px 28px; font-size: 17px; margin-top: 0; }
+  .demo-stage { min-height: 168px; }
+  .demo-native { font-size: 15px; min-height: 0; }
+  .demo-said { font-size: 14px; }
+}
+@media (max-width: 900px) and (max-height: 760px) {
+  .demo-curve { display: none; }
+}
+@media (max-height: 560px) and (min-width: 901px) {
+  .demo-curve { display: none; }
+}

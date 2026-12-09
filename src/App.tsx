@@ -5,6 +5,7 @@ import Calls from './pages/Calls'
 import Study from './pages/Study'
 import Learnt from './pages/Learnt'
 import Settings from './pages/Settings'
+import Landing from './pages/Landing'
 import { PracticeProvider, usePractice } from './practice'
 import { planSession } from './lib/session'
 import Memo from './Memo'
@@ -105,33 +106,43 @@ function TopBar() {
   )
 }
 
+function AppShell() {
+  return (
+    <PracticeProvider>
+      <div className="layout">
+        <Sidebar />
+        <main>
+          <TopBar />
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/vocabulary" element={<Study />} />
+            <Route path="/meetings" element={<Calls />} />
+            <Route path="/progress" element={<Learnt />} />
+            <Route path="/settings" element={<Settings />} />
+            {/* Old links */}
+            <Route path="/calls" element={<Navigate to="/meetings" replace />} />
+            <Route path="/study" element={<Navigate to="/vocabulary" replace />} />
+            <Route path="/learnt" element={<Navigate to="/progress" replace />} />
+            <Route path="/review" element={<Navigate to="/vocabulary" replace />} />
+            <Route path="/backlog" element={<Navigate to="/vocabulary" replace />} />
+            <Route path="/studying" element={<Navigate to="/vocabulary" replace />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </main>
+      </div>
+    </PracticeProvider>
+  )
+}
+
 export default function App() {
   return (
     <StoreProvider>
       <HashRouter>
-        <PracticeProvider>
-          <div className="layout">
-            <Sidebar />
-            <main>
-              <TopBar />
-              <Routes>
-                <Route path="/" element={<Home />} />
-                <Route path="/vocabulary" element={<Study />} />
-                <Route path="/meetings" element={<Calls />} />
-                <Route path="/progress" element={<Learnt />} />
-                <Route path="/settings" element={<Settings />} />
-                {/* Old links */}
-                <Route path="/calls" element={<Navigate to="/meetings" replace />} />
-                <Route path="/study" element={<Navigate to="/vocabulary" replace />} />
-                <Route path="/learnt" element={<Navigate to="/progress" replace />} />
-                <Route path="/review" element={<Navigate to="/vocabulary" replace />} />
-                <Route path="/backlog" element={<Navigate to="/vocabulary" replace />} />
-                <Route path="/studying" element={<Navigate to="/vocabulary" replace />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </main>
-          </div>
-        </PracticeProvider>
+        <Routes>
+          {/* The landing page sits outside the app shell: one full screen, no sidebar. */}
+          <Route path="/welcome" element={<Landing />} />
+          <Route path="/*" element={<AppShell />} />
+        </Routes>
       </HashRouter>
     </StoreProvider>
   )

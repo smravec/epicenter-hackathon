@@ -12,6 +12,10 @@ npm run dev
 Open the printed URL, go to **Calls** and load the three demo calls (or upload Read.ai `.txt` transcripts).
 Demo flow: load Call 1 and 2 → the phrases found land on the **Study list** → run a session with **Practice now** → load Call 3 → the phrases Anna used in that call jump to **Learnt**.
 
+## Landing page
+
+`#/welcome` is a one-screen hero (no scrolling, no sidebar): the pitch and a **Try it** button on the left, which opens the app, and a looping animation on the right that shows one expression coming back for practice today, on day 3, day 8 and day 21, with the memory curve fading more slowly after each repetition until it is learnt. Code: `src/pages/Landing.tsx`, styles in `src/landing.css`.
+
 ## Dashboard pages
 
 | Page | What it shows |
