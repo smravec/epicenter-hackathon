@@ -634,3 +634,7 @@ button.mic.on .ring.r2 { animation-delay: 0.8s; }
 .topbar-start { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 99px; font-weight: 700; box-shadow: 0 8px 20px rgba(98, 89, 201, 0.28); }
 .topbar-start:disabled { box-shadow: none; }
 .topbar-due { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: #fff; color: var(--indigo-deep); font-size: 12px; font-weight: 800; }
+
+/* Vocabulary: the expression in the mother tongue, next to it */
+.phrase-native { color: var(--muted); font-weight: 500; }
+.phrase-native::before { content: '·'; margin-right: 8px; color: var(--line); }

@@ -8,6 +8,8 @@ import { MAX_NEW, planSession } from '../lib/session'
 import { memory, learnProgress } from '../lib/model'
 import type { Phrase } from '../types'
 import { JourneyCards } from './Home'
+import { phraseInNative } from '../lib/sentences'
+import { languageName } from '../lib/languages'
 import { Icon } from '../icons'
 
 // The analysis handoff's default: show the five highest-priority new phrases first.
@@ -149,6 +151,7 @@ function Row({ p, now }: { p: Phrase; now: number }) {
   const isDue = !isNew && (p.nextDue ?? 0) <= now
   const mem = isNew ? null : memory(state.model, p.text, now)
   const right = p.attempts.filter((a) => a.correct).length
+  const native = phraseInNative(p, state.settings.native)
   // Only a learnt phrase shows 100%; one still in study tops out at 99%.
   const pct = isNew ? 0 : Math.min(99, Math.round(learnProgress(state.model, p.text, state.settings) * 100))
 
@@ -159,6 +162,11 @@ function Row({ p, now }: { p: Phrase; now: number }) {
         <div className="grow">
           <div className="title-row">
             <strong>{p.text}</strong>
+            {native && (
+              <span className="phrase-native" lang={state.settings.native} title={`In ${languageName(state.settings.native)}`}>
+                {native}
+              </span>
+            )}
             {p.ai && <span className="pill">{TYPE_LABEL_LOWER[p.ai.improvementType] ?? p.ai.improvementType}</span>}
             {p.source === 'manual' && <span className="pill">added by hand</span>}
           </div>

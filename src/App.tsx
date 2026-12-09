@@ -90,7 +90,7 @@ function TopBar() {
     .join('')
   return (
     <header className="topbar">
-      <p className="tagline">Find your words. Make them yours.</p>
+      <span aria-hidden="true" />
       <div className="topbar-actions">
         <button className="topbar-start" onClick={open} disabled={!canPractise} title={canPractise ? 'Practise the expressions that are due, then a few new ones' : 'Nothing to practise yet: add a meeting first'}>
           <Icon name="mic" size={18} /> Start session
