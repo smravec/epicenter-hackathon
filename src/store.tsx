@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useReducer, useState, type ReactNode } from 'react'
+import { sampleActivity } from './lib/activity'
 import type { AnalysisState, Phrase, Settings, State, Transcript, Translation, Connection, ConnectionSource } from './types'
 import { mergeAi, type AnalysisResult } from './lib/ai'
 import { seedPractice } from './lib/demo'
@@ -20,6 +21,7 @@ type Action =
   | { type: 'review'; id: string; graded: Graded; exercise: ExerciseType; firstTry: boolean; said?: string; sentence?: number }
   | { type: 'practiceClosed' }
   | { type: 'seedPractice' }
+  | { type: 'seedActivity' }
   | { type: 'addTranslations'; entries: Record<string, Translation> }
   | { type: 'deletePhrase'; id: string }
   | { type: 'editPhrase'; id: string; text: string; native: string }
@@ -155,6 +157,8 @@ function reducer(s: State, a: Action): State {
       return { ...s, translations: { ...s.translations, ...a.entries } }
     case 'seedPractice':
       return seedPractice(s, now)
+    case 'seedActivity':
+      return s.demoActivity ? s : { ...s, demoActivity: sampleActivity(now, s.settings.days) }
     case 'reset':
       return { ...empty, model: newModel(), settings: s.settings }
     case 'connect':

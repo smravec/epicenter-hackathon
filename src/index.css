@@ -689,3 +689,22 @@ button.mic.on .ring.r2 { animation-delay: 0.8s; }
 .vocab-tab.on { background: var(--indigo) !important; color: #fff; }
 .vocab-tab-count { min-width: 22px; padding: 1px 7px; border-radius: 99px; background: var(--lavender-bg); color: var(--indigo-deep); font-size: 12px; text-align: center; }
 .vocab-tab.on .vocab-tab-count { background: rgba(255, 255, 255, 0.22); color: #fff; }
+
+/* Meeting challenge card */
+.use-it { background: linear-gradient(160deg, #efeaff 0%, #fff8ec 100%); border-color: #e4dcff; }
+.use-it .memo.corner { top: -2px; right: 0; animation: memo-bob 3.2s ease-in-out infinite; }
+@keyframes memo-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-5px) rotate(-3deg); } }
+@media (prefers-reduced-motion: reduce) { .use-it .memo.corner { animation: none; } }
+.use-badge { display: inline-block; padding: 3px 10px; border-radius: 99px; background: var(--indigo); color: #fff; font-size: 12px; letter-spacing: 0.02em; }
+.use-it h3 { font-size: 20px; padding-right: 96px; }
+.use-phrase-box { position: relative; background: #fff; border: 2px dashed #cfc6ff; border-radius: 16px; padding: 14px 16px; animation: pop-in 0.35s ease-out; }
+.use-phrase-box .use-phrase { margin: 0; padding-right: 58px; }
+.use-xp { position: absolute; top: 10px; right: 10px; padding: 3px 8px; border-radius: 99px; background: #fff1d6; color: #a1620b; font-size: 12px; font-weight: 800; }
+@keyframes pop-in { from { transform: scale(0.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.use-cheer { font-weight: 600; color: var(--navy); margin: 2px 0 0; }
+.use-level { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid #e8e3fb; }
+.use-level-row { display: flex; justify-content: space-between; align-items: baseline; }
+.use-level-row strong { color: var(--indigo-deep); }
+.use-track { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.use-track span { height: 9px; border-radius: 99px; background: #e6e1fa; }
+.use-track span.on { background: linear-gradient(90deg, var(--indigo), #9b8cf5); }

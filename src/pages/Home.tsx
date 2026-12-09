@@ -13,6 +13,8 @@ export default function Home() {
   // A new dashboard starts with the sample meetings, so there's something to explore right away.
   useEffect(() => {
     if (state.transcripts.length === 0) loadSampleData(state, dispatch)
+    // Dashboards made before the practice calendar existed get its sample history too.
+    else if (!state.demoActivity) dispatch({ type: 'seedActivity' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.transcripts.length])
   const { open, openWith } = usePractice()
@@ -94,10 +96,10 @@ export default function Home() {
       </div>
 
       <aside className="home-side">
+        <UseItCard />
         <ActivityCard now={now} />
         <MeetingsCard />
         <Achievement />
-        <UseItCard />
       </aside>
     </div>
   )
@@ -278,9 +280,11 @@ function Achievement() {
 }
 
 /** Bottom right of the dashboard: a learnt phrase to try out in the next meeting. */
+/** A small game: take one learnt phrase into your next meeting. Using it in a real call makes it yours. */
 function UseItCard() {
   const { state } = useStore()
   const learnt = state.phrases.filter((p) => p.status === 'learnt')
+  const used = learnt.filter((p) => p.learntVia === 'call' || p.usedIn.length > 0)
   // Multi-word expressions not yet heard in a real meeting come first; single words last.
   const rank = (p: (typeof learnt)[number]) => (p.usedIn.length ? 2 : 0) + (p.text.trim().includes(' ') ? 0 : 1)
   const pool = [...learnt].sort((a, b) => rank(a) - rank(b))
@@ -288,24 +292,50 @@ function UseItCard() {
   if (pool.length === 0)
     return (
       <section className="side-card use-it">
-        <p className="eyebrow">For your next meeting</p>
-        <p className="muted">Once you learn a phrase, I’ll suggest one here to try out in a real meeting.</p>
+        <Memo mood="encouraging" size={84} className="corner" />
+        <p className="eyebrow">Meeting challenge</p>
+        <p className="muted">Learn your first phrase and I’ll give you a challenge for your next meeting.</p>
       </section>
     )
   const p = pool[i % pool.length]
   const orig = originalOf(p)
+  const level = Math.floor(used.length / 3) + 1
+  const toNext = 3 - (used.length % 3)
   return (
     <section className="side-card use-it" aria-live="polite">
-      <Memo mood="encouraging" size={84} className="corner" />
-      <p className="eyebrow">For your next meeting</p>
+      <Memo mood="celebrating" size={96} className="corner" />
+      <p className="eyebrow">
+        <span className="use-badge">🎯 Meeting challenge</span>
+      </p>
       <h3>Use this phrase in your next meeting</h3>
-      <p className="use-phrase" key={p.id}>“{p.text}”</p>
-      {orig && (
+      <div className="use-phrase-box" key={p.id}>
+        <p className="use-phrase">“{p.text}”</p>
+        {orig && (
+          <p className="muted small">
+            instead of <s>{orig}</s>
+          </p>
+        )}
+        <span className="use-xp" title="Earned when I hear you use it in a meeting">
+          +50 XP
+        </span>
+      </div>
+      <p className="use-cheer">You’ve got this! Say it once and I’ll mark it as yours 🏅</p>
+      <div className="use-level">
+        <div className="use-level-row">
+          <strong>Level {level}</strong>
+          <span className="muted small">
+            {toNext} more to level {level + 1}
+          </span>
+        </div>
+        <div className="use-track" role="progressbar" aria-valuemin={0} aria-valuemax={3} aria-valuenow={3 - toNext} aria-label={`Level ${level} progress`}>
+          {[0, 1, 2].map((k) => (
+            <span key={k} className={k < 3 - toNext ? 'on' : ''} />
+          ))}
+        </div>
         <p className="muted small">
-          Instead of <s>{orig}</s>
+          {used.length} of {learnt.length} learnt phrases used in real meetings
         </p>
-      )}
-      <p className="muted small">You’ve learnt it. Say it once in a real meeting and I’ll mark it as yours.</p>
+      </div>
       {pool.length > 1 && (
         <button className="link use-next" onClick={() => setI(i + 1)}>
           <Icon name="refresh" size={15} /> Another phrase
