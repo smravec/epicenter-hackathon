@@ -119,3 +119,14 @@ Vocabulary rows no longer show practice statistics (correct count, weakest word,
 
 In each improvement the wording you used is struck out and the correct expression in the better sentence is highlighted green. The marks come from a word-by-word comparison of the two sentences (`diffMarks` in `src/pages/Calls.tsx`), widened to the whole expression.
 
+## Deploying to a server
+
+`server/prod.ts` is the production server: it serves the built app from `dist/` and the same API as the dev server (`/api/analyze`, `/api/translate`, `/api/lookup`, `/api/practice`, `/api/judge`, `/api/meet-bot`). The `Dockerfile` builds the app and runs it on port 3000:
+
+```bash
+docker build -t bettersaid .
+docker run -d --name bettersaid --env-file .env -p 3000:3000 bettersaid
+```
+
+`.env` holds `ANTHROPIC_API_KEY` (and `MEETINGBAAS_API_KEY` for the meeting bot). It runs at https://bettersaid.nomika.digital on the team's Hetzner server, behind the Caddy that already serves wiki.nomika.digital: the container joins Caddy's `outline_web` network and Caddy proxies `bettersaid.nomika.digital` to `bettersaid:3000` with an automatic certificate.
+
