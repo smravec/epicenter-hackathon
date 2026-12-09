@@ -284,62 +284,107 @@ function Achievement() {
 }
 
 /** Bottom right of the dashboard: a learnt phrase to try out in the next meeting. */
-/** A small game: take one learnt phrase into your next meeting. Using it in a real call makes it yours. */
+// Uses in real meetings that make a phrase yours, and the sample progress shown while none are recorded yet.
+const USES_TO_OWN = 3
+const DEMO_USES = [0, 1, 2, 1, 0]
+const STAGE = ['Fresh challenge', 'Used once', 'One more to go', 'Yours!']
+// Shown when there are too few phrases of your own to fill the carousel.
+const SAMPLE_CHALLENGES = [
+  { text: 'a top priority', orig: 'very important' },
+  { text: 'by the end of', orig: 'in the end of' },
+  { text: "That's a fair point", orig: 'You are right' },
+  { text: 'My take is that', orig: 'I think' },
+]
+
+/** A small game: a carousel of phrases to take into your next meetings, each at its own level. Three uses in real calls make a phrase yours. */
 function UseItCard({ className = '' }: { className?: string }) {
   const { state } = useStore()
   const learnt = state.phrases.filter((p) => p.status === 'learnt')
-  const used = learnt.filter((p) => p.learntVia === 'call' || p.usedIn.length > 0)
   // Multi-word expressions not yet heard in a real meeting come first; single words last.
   const rank = (p: (typeof learnt)[number]) => (p.text.trim().toLowerCase() === CHALLENGE_PHRASE ? -1 : 0) + (p.usedIn.length ? 2 : 0) + (p.text.trim().includes(' ') ? 0 : 1)
   // The featured challenge phrase leads even while it is still in study: the challenge is to use it, not to learn it.
   const featured = state.phrases.find((p) => p.text.trim().toLowerCase() === CHALLENGE_PHRASE && p.status !== 'rejected' && p.status !== 'learnt')
-  const pool = [...(featured ? [featured] : []), ...[...learnt].sort((a, b) => rank(a) - rank(b))]
+  const own = [...(featured ? [featured] : []), ...[...learnt].sort((a, b) => rank(a) - rank(b))].slice(0, 5)
+  const slides = own.map((p, k) => ({ text: p.text, orig: originalOf(p), uses: Math.min(USES_TO_OWN, p.usedIn.length || DEMO_USES[k]) }))
+  for (const x of SAMPLE_CHALLENGES) {
+    if (slides.length >= 4) break
+    if (!slides.some((y) => y.text.toLowerCase() === x.text.toLowerCase())) slides.push({ ...x, uses: DEMO_USES[slides.length] })
+  }
+
   const [i, setI] = useState(0)
-  // Before anything is learnt, the challenge still shows a sample phrase.
-  const p = pool.length ? pool[i % pool.length] : null
-  const text = p?.text ?? 'a top priority'
-  const orig = p ? originalOf(p) : 'very important'
-  const level = Math.floor(used.length / 3) + 1
-  const toNext = 3 - (used.length % 3)
+  const [paused, setPaused] = useState(false)
+  const n = slides.length
+  const go = (k: number) => setI(((k % n) + n) % n)
+  useEffect(() => {
+    if (paused || n < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const t = setTimeout(() => go(i + 1), 7000)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [i, paused, n])
+
   return (
-    <section className={`side-card use-it ${className}`} aria-live="polite">
+    <section
+      className={`side-card use-it ${className}`}
+      aria-roledescription="carousel"
+      aria-label="Phrases to use in your next meetings"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+    >
       <Memo mood="celebrating" size={96} className="corner" />
       <p className="eyebrow">
         <span className="use-badge">🎯 Meeting challenge</span>
       </p>
-      <h3>Use this phrase in your next meeting</h3>
-      <div className="use-phrase-box" key={text}>
-        <p className="use-phrase">“{text}”</p>
-        {orig && (
-          <p className="use-instead">
-            instead of <s>{orig}</s>
-          </p>
-        )}
-        <span className="use-xp" title="Earned when I hear you use it in a meeting">
-          +50 XP
-        </span>
-      </div>
-      <p className="use-cheer">You’ve got this! Say it once and I’ll mark it as yours 🏅</p>
-      <div className="use-level">
-        <div className="use-level-row">
-          <strong>Level {level}</strong>
-          <span className="muted small">
-            {toNext} more to level {level + 1}
-          </span>
-        </div>
-        <div className="use-track" role="progressbar" aria-valuemin={0} aria-valuemax={3} aria-valuenow={3 - toNext} aria-label={`Level ${level} progress`}>
-          {[0, 1, 2].map((k) => (
-            <span key={k} className={k < 3 - toNext ? 'on' : ''} />
+      <div className="use-viewport">
+        <div className="use-track-slides" style={{ transform: `translateX(-${i * 100}%)` }}>
+          {slides.map((x, k) => (
+            <div key={x.text} className="use-slide" role="group" aria-roledescription="slide" aria-label={`${k + 1} of ${n}`} aria-hidden={k !== i}>
+              <div className={`use-phrase-box lvl-${x.uses}`}>
+                <p className="use-phrase">“{x.text}”</p>
+                {x.orig && (
+                  <p className="use-instead">
+                    instead of <s>{x.orig}</s>
+                  </p>
+                )}
+                <span className="use-xp" title="Earned when I hear you use it in a meeting">
+                  +50 XP
+                </span>
+              </div>
+              <div className="use-level">
+                <div className="use-level-row">
+                  <strong>
+                    Level {x.uses + 1} · {STAGE[x.uses]}
+                  </strong>
+                  <span className="muted small">
+                    {x.uses}/{USES_TO_OWN} meetings
+                  </span>
+                </div>
+                <div className="use-track" role="progressbar" aria-valuemin={0} aria-valuemax={USES_TO_OWN} aria-valuenow={x.uses} aria-label={`Used in ${x.uses} of ${USES_TO_OWN} meetings`}>
+                  {Array.from({ length: USES_TO_OWN }, (_, j) => (
+                    <span key={j} className={j < x.uses ? 'on' : ''} />
+                  ))}
+                </div>
+              </div>
+            </div>
           ))}
         </div>
-        <p className="muted small">
-          {used.length} of {learnt.length} learnt phrases used in real meetings
-        </p>
       </div>
-      {pool.length > 1 && (
-        <button className="link use-next" onClick={() => setI(i + 1)}>
-          <Icon name="refresh" size={15} /> Another phrase
-        </button>
+      <p className="use-cheer">You’ve got this! Use this phrase in your next meetings and I’ll mark it as yours 🏅</p>
+      {n > 1 && (
+        <div className="use-nav">
+          <button className="use-arrow" onClick={() => go(i - 1)} aria-label="Previous phrase">
+            ‹
+          </button>
+          <div className="use-dots">
+            {slides.map((x, k) => (
+              <button key={x.text} className={k === i ? 'on' : ''} onClick={() => go(k)} aria-label={`Phrase ${k + 1}: ${x.text}`} aria-current={k === i} />
+            ))}
+          </div>
+          <button className="use-arrow" onClick={() => go(i + 1)} aria-label="Next phrase">
+            ›
+          </button>
+        </div>
       )}
     </section>
   )
