@@ -128,5 +128,5 @@ docker build -t bettersaid .
 docker run -d --name bettersaid --env-file .env -p 3000:3000 bettersaid
 ```
 
-`.env` holds `ANTHROPIC_API_KEY` (and `MEETINGBAAS_API_KEY` for the meeting bot). It runs at https://bettersaid.nomika.digital on the team's Hetzner server, behind the Caddy that already serves wiki.nomika.digital: the container joins Caddy's `outline_web` network and Caddy proxies `bettersaid.nomika.digital` to `bettersaid:3000` with an automatic certificate.
+`.env` holds `ANTHROPIC_API_KEY` (and `MEETINGBAAS_API_KEY` for the meeting bot). It runs at **https://bettersaid.app** (also https://bettersaid.nomika.digital; www.bettersaid.app redirects to bettersaid.app) on the team's Hetzner server, behind the Caddy that already serves wiki.nomika.digital: the container joins Caddy's `outline_web` network and Caddy proxies both domains to `bettersaid:3000` with automatic certificates. To update it: `git pull` in `/root/bettersaid/app`, rebuild the image and recreate the `bettersaid` container with `--env-file /root/bettersaid/.env --network outline_web`.
 
