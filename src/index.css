@@ -880,3 +880,7 @@ button.mic.on .ring.r2 { animation-delay: 0.8s; }
   .modal.practice .native { font-size: 22px; }
   .modal.practice button.mic { width: 70px; height: 70px; }
 }
+
+/* In the practice card the hint sits in the tools row, at the button's size. */
+.answer-tools .hint-chip { align-self: center; padding: 6px 12px; font-size: 14px; }
+.secondary-actions .link { display: inline-flex; align-items: center; gap: 5px; }

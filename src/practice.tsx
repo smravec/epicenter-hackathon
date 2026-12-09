@@ -310,17 +310,6 @@ function Card({
         </p>
         <p className="muted small">{prompt.gap ? 'Say the whole sentence with the missing expression.' : "Say it in English. The underlined part is the expression you're learning."}</p>
 
-        {hint > 0 && !revealed && (
-          <p className="hint-chip">
-            <Icon name="bulb" size={16} />
-            <strong>“{hint === 1 && partial ? partial : phrase.text}”</strong>
-            {hint === 1 && (
-              <button className="link inline-link" onClick={() => setHint(2)}>
-                show all
-              </button>
-            )}
-          </p>
-        )}
 
         {revealed ? (
           <div className="result bad">
@@ -376,10 +365,21 @@ function Card({
               </form>
             )}
             <div className="answer-tools">
-              {hint === 0 && (
+              {/* The hint takes the button's place, so nothing above or below it moves. */}
+              {hint === 0 ? (
                 <button className="chip" onClick={() => setHint(partial ? 1 : 2)}>
                   <Icon name="bulb" size={16} /> Show the hint
                 </button>
+              ) : (
+                <span className="hint-chip" aria-live="polite">
+                  <Icon name="bulb" size={16} />
+                  <strong>“{hint === 1 && partial ? partial : phrase.text}”</strong>
+                  {hint === 1 && (
+                    <button className="link inline-link" onClick={() => setHint(2)}>
+                      show all
+                    </button>
+                  )}
+                </span>
               )}
               {speech.supported && !typing && (
                 <button className="chip" onClick={() => setTyping(true)}>
@@ -404,11 +404,11 @@ function Card({
 
       <footer className="modal-foot">
         <div className="secondary-actions">
-          <button className="link danger" onClick={onRemove} title="Take this expression out of your study list">
-            Not for me
+          <button className="link danger" onClick={onRemove} title="Take this expression out of your study plan">
+            <Icon name="trash" size={15} /> Remove from study plan
           </button>
-          <button className="link" onClick={onLearnt} title="You already know it: move it to Made yours">
-            I already know it
+          <button className="link" onClick={onLearnt} title="You already know it: move it to Learnt">
+            <Icon name="check" size={15} /> Mark as learnt
           </button>
         </div>
         {said === null && !revealed && (
