@@ -40,6 +40,9 @@ export default function Home() {
           </div>
         </section>
 
+        {/* On narrower screens the side column drops below everything, so the challenge also shows here, right under the hero. */}
+        <UseItCard className="use-it-inline" />
+
         <section>
           <h2 className="section-title">Your vocabulary journey</h2>
           <JourneyCards />
@@ -97,7 +100,7 @@ export default function Home() {
       </div>
 
       <aside className="home-side">
-        <UseItCard />
+        <UseItCard className="use-it-side" />
         <ActivityCard now={now} />
         <MeetingsCard />
         <Achievement />
@@ -282,7 +285,7 @@ function Achievement() {
 
 /** Bottom right of the dashboard: a learnt phrase to try out in the next meeting. */
 /** A small game: take one learnt phrase into your next meeting. Using it in a real call makes it yours. */
-function UseItCard() {
+function UseItCard({ className = '' }: { className?: string }) {
   const { state } = useStore()
   const learnt = state.phrases.filter((p) => p.status === 'learnt')
   const used = learnt.filter((p) => p.learntVia === 'call' || p.usedIn.length > 0)
@@ -290,27 +293,21 @@ function UseItCard() {
   const rank = (p: (typeof learnt)[number]) => (p.text.trim().toLowerCase() === CHALLENGE_PHRASE ? -1 : 0) + (p.usedIn.length ? 2 : 0) + (p.text.trim().includes(' ') ? 0 : 1)
   const pool = [...learnt].sort((a, b) => rank(a) - rank(b))
   const [i, setI] = useState(0)
-  if (pool.length === 0)
-    return (
-      <section className="side-card use-it">
-        <Memo mood="encouraging" size={84} className="corner" />
-        <p className="eyebrow">Meeting challenge</p>
-        <p className="muted">Learn your first phrase and I’ll give you a challenge for your next meeting.</p>
-      </section>
-    )
-  const p = pool[i % pool.length]
-  const orig = originalOf(p)
+  // Before anything is learnt, the challenge still shows a sample phrase.
+  const p = pool.length ? pool[i % pool.length] : null
+  const text = p?.text ?? 'a top priority'
+  const orig = p ? originalOf(p) : 'very important'
   const level = Math.floor(used.length / 3) + 1
   const toNext = 3 - (used.length % 3)
   return (
-    <section className="side-card use-it" aria-live="polite">
+    <section className={`side-card use-it ${className}`} aria-live="polite">
       <Memo mood="celebrating" size={96} className="corner" />
       <p className="eyebrow">
         <span className="use-badge">🎯 Meeting challenge</span>
       </p>
       <h3>Use this phrase in your next meeting</h3>
-      <div className="use-phrase-box" key={p.id}>
-        <p className="use-phrase">“{p.text}”</p>
+      <div className="use-phrase-box" key={text}>
+        <p className="use-phrase">“{text}”</p>
         {orig && (
           <p className="use-instead">
             instead of <s>{orig}</s>

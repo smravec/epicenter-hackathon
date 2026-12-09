@@ -717,3 +717,18 @@ button.mic.on .ring.r2 { animation-delay: 0.8s; }
 .use-it .use-xp { background: #ffd34d; color: #6b3d00; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15); }
 @keyframes glow { 0%, 100% { box-shadow: 0 14px 32px rgba(120, 80, 220, 0.38); } 50% { box-shadow: 0 16px 44px rgba(236, 106, 168, 0.5); } }
 @media (prefers-reduced-motion: reduce) { .use-it .use-phrase-box { animation: none; } }
+
+/* Meeting challenge: bigger phrase; under the hero on narrower screens, top right on wide ones */
+.use-it .use-phrase-box .use-phrase { font-size: 36px; }
+.use-it-inline { display: none; margin-top: 24px; }
+@media (max-width: 1240px) {
+  .use-it-side { display: none; }
+  .use-it-inline { display: flex; padding-right: 150px; }
+  .use-it-inline .memo.corner { width: 130px; height: 130px; top: 50%; right: 16px; transform: translateY(-50%); animation: none; }
+  .use-it-inline .use-phrase-box .use-phrase { font-size: 46px; }
+}
+@media (max-width: 700px) {
+  .use-it-inline { padding-right: 26px; }
+  .use-it-inline .memo.corner { width: 84px; height: 84px; top: -2px; transform: none; }
+  .use-it-inline .use-phrase-box .use-phrase { font-size: 34px; }
+}

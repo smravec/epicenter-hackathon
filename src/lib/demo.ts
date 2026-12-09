@@ -11,7 +11,7 @@ import { sampleActivity } from './activity'
 export const DEMO_SAID = '(demo history)'
 
 /** The sample phrase the demo learns first and puts up as the meeting challenge on Home. */
-export const CHALLENGE_PHRASE = 'my take is that'
+export const CHALLENGE_PHRASE = 'a top priority'
 const isChallenge = (p: Phrase) => p.text.trim().toLowerCase() === CHALLENGE_PHRASE
 
 // One answer pattern per phrase, best phrase first: ✓ right, ✗ missed one word.
