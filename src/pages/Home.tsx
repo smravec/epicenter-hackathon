@@ -18,6 +18,7 @@ export default function Home() {
     else {
       if (!state.demoActivity) dispatch({ type: 'seedActivity' })
       if (!state.extrasSeeded) dispatch({ type: 'seedExtras' })
+      if (!state.usageSeeded) dispatch({ type: 'seedUsage' })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.transcripts.length])

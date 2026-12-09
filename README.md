@@ -91,3 +91,5 @@ Sample data also adds 15 extra expressions (`src/lib/extraSamples.ts`) so every 
 
 On the Vocabulary page, type an expression and press **Look up**: a card shows its mother-tongue translation, a one-line meaning and three examples from work meetings with their translations. **Add to study plan** adds it with all of that (the examples also appear under Details). Common meeting expressions come from a built-in dictionary with Finnish and Russian (`src/lib/lookup.ts`); anything else is looked up by Claude through `/api/lookup` (`server/lookup.ts`, contract in `shared/lookup-contract.ts`), which needs `ANTHROPIC_API_KEY`. Without it, the card offers to add the expression anyway. There is no note field any more.
 
+Each Vocabulary row shows two counts: how many times the expression **might have been used** in your meetings, and how many times you **used it in your meetings** (green once it is above zero). The due-time pills are gone. Sample data gives most learnt phrases 1–3 uses and a few phrases in study one (`seedUsage` in `src/lib/demo.ts`); existing dashboards get them on their next visit to Home.
+

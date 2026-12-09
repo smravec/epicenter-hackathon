@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useNow, useStore } from '../store'
-import { ConfirmDialog, Empty, PageHeader, Quote, relTime } from '../components'
+import { ConfirmDialog, Empty, PageHeader, Quote } from '../components'
 import { applyFix, sentenceWith } from '../lib/improvements'
 import { formatGap } from '../lib/schedule'
 import { journey } from '../lib/journey'
@@ -109,12 +109,13 @@ export function Row({ p, now }: { p: Phrase; now: number }) {
   const [confirming, setConfirming] = useState(false)
   const isNew = p.status === 'new'
   const learnt = p.status === 'learnt'
-  const isDue = !isNew && !learnt && (p.nextDue ?? 0) <= now
   const mem = isNew ? null : memory(state.model, p.text, now)
   const right = p.attempts.filter((a) => a.correct).length
   const native = phraseInNative(p, state.settings.native)
   // How often Memo heard you say the weaker wording where this expression would have fit, across all uploaded calls.
   const noticed = p.occurrences.length
+  // How often you then used it yourself in a meeting.
+  const used = p.usedIn.length
   // Only a learnt phrase shows 100%; one still in study tops out at 99%.
   const pct = learnt ? 100 : isNew ? 0 : Math.min(99, Math.round(learnProgress(state.model, p.text, state.settings) * 100))
 
@@ -155,21 +156,16 @@ export function Row({ p, now }: { p: Phrase; now: number }) {
           <strong>{noticed}×</strong>
           <span>might have been used</span>
         </span>
+        <span className={`noticed used-count${used ? ' on' : ''}`} title={used ? `You used it successfully in ${used} meeting${used === 1 ? '' : 's'}` : 'Not heard in your meetings yet'}>
+          <strong>{used}×</strong>
+          <span>used in your meetings</span>
+        </span>
         <span className={`phrase-progress${pct >= 100 ? ' done' : ''}`} title={`${pct}% of the way to learnt`} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${p.text}: ${pct}% learnt`}>
           <span className="track">
             <span className="fill" style={{ width: `${Math.max(pct, isNew ? 0 : 4)}%` }} />
           </span>
           <span className="pct">{pct}%</span>
         </span>
-        {learnt ? (
-          <span className="pill good" title={p.learntVia === 'call' ? 'You used it in a real meeting' : 'Learnt in practice'}>
-            {p.learntVia === 'call' ? 'used' : 'learnt'} {p.learntAt ? new Date(p.learntAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''}
-          </span>
-        ) : isNew ? (
-          <span className="pill">new</span>
-        ) : (
-          <span className={isDue ? 'pill accent' : 'pill'}>{relTime(p.nextDue ?? now, now)}</span>
-        )}
         {p.ai || p.occurrences.length > 0 || p.attempts.length > 0 ? (
           <button className="link" onClick={() => setOpen(!open)} aria-expanded={open}>
             {open ? 'Less' : 'Details'}

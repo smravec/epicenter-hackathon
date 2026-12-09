@@ -8,6 +8,7 @@ import { UNIT_MS, fitToSchedule } from './schedule'
 import type { Phrase, State } from '../types'
 import { sampleActivity } from './activity'
 import { extraPhrases } from './extraSamples'
+import { applyFix } from './improvements'
 
 export const DEMO_SAID = '(demo history)'
 
@@ -44,6 +45,27 @@ export function seedPractice(s: State, now: number): State {
     .sort((a, b) => Number(isChallenge(b)) - Number(isChallenge(a)) || byPriority(a, b))
     .slice(0, PATTERNS.length)
   return { ...simulate(s, now, picked, PATTERNS, LAG), demoActivity: sampleActivity(now, s.settings.days) }
+}
+
+/** Sample uses in meetings: most learnt phrases were used 1–3 times, a few phrases still in study once. The quote is the meeting sentence with the phrase put in. */
+export function seedUsage(s: State): State {
+  if (!s.transcripts.length) return { ...s, usageSeeded: true }
+  const latest = s.transcripts.slice(-4)
+  let li = 0
+  let ai = 0
+  const phrases = s.phrases.map((p) => {
+    if (p.usedIn.length || (p.status !== 'learnt' && p.status !== 'active')) return p
+    const n = p.status === 'learnt' ? [2, 1, 3, 0, 1, 2][li++ % 6] : [1, 0, 0][ai++ % 3]
+    if (!n) return p
+    const o = p.occurrences[0]
+    const quote = (o && applyFix(o.quote, o.weak, p.text)) || `So ${p.text}, as we discussed.`
+    const usedIn = Array.from({ length: n }, (_, k) => {
+      const t = latest[(k + li + ai) % latest.length]
+      return { transcriptId: t.id, time: `00:${String(10 + k * 7).padStart(2, '0')}:${String((li * 11 + k * 23) % 60).padStart(2, '0')}`, quote }
+    })
+    return { ...p, usedIn }
+  })
+  return { ...s, phrases, usageSeeded: true }
 }
 
 /** Adds the extra sample expressions: learnt ones with a full history, active ones part-way, the rest left in the backlog. */

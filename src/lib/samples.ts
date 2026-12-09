@@ -39,6 +39,7 @@ export function loadSampleData(state: State, dispatch: (a: never) => void): Prom
     }
     dispatch({ type: 'seedPractice' } as never)
     dispatch({ type: 'seedExtras' } as never)
+    dispatch({ type: 'seedUsage' } as never)
   })().finally(() => {
     loading = null
   })
