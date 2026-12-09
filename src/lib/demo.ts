@@ -7,6 +7,7 @@ import { exerciseFor, gradeAnswer, isLearnt, nextDue, record, setClock } from '.
 import { UNIT_MS, fitToSchedule } from './schedule'
 import type { Phrase, State } from '../types'
 import { sampleActivity } from './activity'
+import { extraPhrases } from './extraSamples'
 
 export const DEMO_SAID = '(demo history)'
 
@@ -21,8 +22,8 @@ const PATTERNS = ['✓✓✓✓✓✓✓', '✓✓✓✓✓✓✓', '✓✗✓�
 const LAG = [0.4, 0.4, 0.4, 0.7, 1.3, 0.6, 0.5, 0.8, 0.3, 1.6, 0.9, 1.1, 0.25]
 
 /** Replays answer patterns through the model, each phrase practised whenever the model says it is due. Mutates `model`. */
-function replay(model: State['model'], picked: Phrase[], start: number[], dayMs: number, until: number) {
-  const plan = picked.map((p, i) => ({ p, left: [...PATTERNS[i]], at: start[i], attempts: [] as Phrase['attempts'] }))
+function replay(model: State['model'], picked: Phrase[], start: number[], dayMs: number, until: number, patterns: string[] = PATTERNS) {
+  const plan = picked.map((p, i) => ({ p, left: [...patterns[i]], at: start[i], attempts: [] as Phrase['attempts'] }))
   for (;;) {
     const v = plan.filter((x) => x.left.length && x.at < until).sort((a, b) => a.at - b.at)[0]
     if (!v) break
@@ -37,29 +38,50 @@ function replay(model: State['model'], picked: Phrase[], start: number[], dayMs:
 }
 
 export function seedPractice(s: State, now: number): State {
-  setClock(s.settings)
-  const dayMs = s.settings.firstInterval * UNIT_MS[s.settings.unit] // one model day, as in setClock
   // The challenge phrase goes first, so it gets a fully learnt history.
   const picked = s.phrases
     .filter((p) => p.status === 'new')
     .sort((a, b) => Number(isChallenge(b)) - Number(isChallenge(a)) || byPriority(a, b))
     .slice(0, PATTERNS.length)
+  return { ...simulate(s, now, picked, PATTERNS, LAG), demoActivity: sampleActivity(now, s.settings.days) }
+}
+
+/** Adds the extra sample expressions: learnt ones with a full history, active ones part-way, the rest left in the backlog. */
+export function seedExtras(s: State, now: number): State {
+  const extras = extraPhrases(s, now)
+  const withExtras: State = { ...s, phrases: [...s.phrases, ...extras.map((x) => x.phrase)], extrasSeeded: true }
+  const learnt = extras.filter((x) => x.group === 'learnt').map((x) => x.phrase)
+  const active = extras.filter((x) => x.group === 'active').map((x) => x.phrase)
+  const activePatterns = ['✓✓✗', '✗✓', '✓✓✓', '✓✗', '✓']
+  const activeLag = [0.5, 1.3, 0.8, 1.1, 0.3]
+  return simulate(
+    withExtras,
+    now,
+    [...learnt, ...active],
+    [...learnt.map(() => '✓✓✓✓✓✓✓'), ...active.map((_, i) => activePatterns[i % activePatterns.length])],
+    [...learnt.map(() => 0.4), ...active.map((_, i) => activeLag[i % activeLag.length])],
+  )
+}
+
+/** Gives `picked` a practice history from `patterns`, each ending `lags` half-lives before now. */
+function simulate(s: State, now: number, picked: Phrase[], patterns: string[], lags: number[]): State {
+  setClock(s.settings)
+  const dayMs = s.settings.firstInterval * UNIT_MS[s.settings.unit] // one model day, as in setClock
   // Place each history so it ends LAG half-lives before now. Phrases share words, so
   // replay the whole history a few times and nudge each start until the timing fits.
   const start = picked.map(() => now)
   for (let pass = 0; pass < 6; pass++) {
-    const trial = replay(structuredClone(s.model), picked, start, dayMs, Infinity)
+    const trial = replay(structuredClone(s.model), picked, start, dayMs, Infinity, patterns)
     trial.forEach((v, i) => {
       const last = v.attempts.at(-1)!.at
-      start[i] -= last + LAG[i] * (v.at - last) - now // v.at is the next due time after the last answer
+      start[i] -= last + lags[i] * (v.at - last) - now // v.at is the next due time after the last answer
     })
   }
   const model = structuredClone(s.model)
-  const attempts = new Map(replay(model, picked, start, dayMs, now).map((v) => [v.p.id, v.attempts]))
+  const attempts = new Map(replay(model, picked, start, dayMs, now, patterns).map((v) => [v.p.id, v.attempts]))
 
   return {
     ...s,
-    demoActivity: sampleActivity(now, s.settings.days),
     model,
     phrases: s.phrases.map((p) => {
       const a = attempts.get(p.id)

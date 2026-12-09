@@ -118,7 +118,8 @@ export default function Study() {
   )
 }
 
-function Row({ p, now }: { p: Phrase; now: number }) {
+/** One expression as listed on the Vocabulary page; the Meetings page reuses it for a call's study-plan tab. */
+export function Row({ p, now }: { p: Phrase; now: number }) {
   const { state, dispatch } = useStore()
   const [open, setOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)

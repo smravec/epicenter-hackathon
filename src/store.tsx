@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useReducer, useState, type ReactN
 import { sampleActivity } from './lib/activity'
 import type { AnalysisState, Phrase, Settings, State, Transcript, Translation, Connection, ConnectionSource } from './types'
 import { mergeAi, type AnalysisResult } from './lib/ai'
-import { seedPractice } from './lib/demo'
+import { seedExtras, seedPractice } from './lib/demo'
 import { detectUsage, manualPriority, reanalyze } from './lib/analyze'
 import { speakersOf } from './lib/parse'
 import { DEFAULT_SETTINGS, fitToSchedule } from './lib/schedule'
@@ -22,6 +22,7 @@ type Action =
   | { type: 'practiceClosed' }
   | { type: 'seedPractice' }
   | { type: 'seedActivity' }
+  | { type: 'seedExtras' }
   | { type: 'addTranslations'; entries: Record<string, Translation> }
   | { type: 'deletePhrase'; id: string }
   | { type: 'editPhrase'; id: string; text: string; native: string }
@@ -157,6 +158,8 @@ function reducer(s: State, a: Action): State {
       return { ...s, translations: { ...s.translations, ...a.entries } }
     case 'seedPractice':
       return seedPractice(s, now)
+    case 'seedExtras':
+      return s.extrasSeeded ? s : seedExtras(s, now)
     case 'seedActivity':
       return s.demoActivity ? s : { ...s, demoActivity: sampleActivity(now, s.settings.days) }
     case 'reset':

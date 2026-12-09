@@ -127,6 +127,8 @@ export interface State {
   onboardedAt?: number
   /** Sample answers per past day (YYYY-MM-DD), set with the sample data so the activity calendar isn't empty. */
   demoActivity?: Record<string, number>
+  /** The extra sample expressions (src/lib/extraSamples.ts) were added. */
+  extrasSeeded?: boolean
   /** Where meetings come from: Google Calendar, note-takers, an API key. Demo only: no real sign-in happens yet. */
   connections?: Connection[]
 }

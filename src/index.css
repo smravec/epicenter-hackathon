@@ -838,3 +838,5 @@ button.mic.on .ring.r2 { animation-delay: 0.8s; }
 .home-side { gap: 18px; }
 .use-it .use-xp { top: auto; bottom: 10px; right: 10px; }
 .use-it .use-instead { padding-right: 60px; }
+.remove-btn[hidden] { display: none !important; }
+.call-plan h3 { margin: 6px 0 10px; }

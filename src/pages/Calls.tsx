@@ -1,15 +1,14 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '../icons'
 import { useLocation } from 'react-router-dom'
-import { SAMPLE_FILES, useStore } from '../store'
+import { SAMPLE_FILES, useNow, useStore } from '../store'
 import { loadSampleData } from '../lib/samples'
 import { callSpeakers, parseTranscript, trackedSpeaker } from '../lib/parse'
 import { Empty, PageHeader } from '../components'
-import type { Phrase, Transcript } from '../types'
-import { isAnalysisConfigured } from '../lib/ai'
-import { improvementsFor, translateImprovements, translationKey, type Improvement } from '../lib/improvements'
-import { NATIVE_LANGUAGES, phraseInNative } from '../lib/sentences'
+import type { Transcript } from '../types'
+import { improvementsFor } from '../lib/improvements'
+import { Row } from './Study'
 import { FINAL, dismissBot, leaveBot, sendBot, startPolling, useMeetBots, type MeetBot } from '../meetbot'
 
 const SAMPLES = SAMPLE_FILES
@@ -279,74 +278,33 @@ function CallRow({ t, open, onToggle }: { t: Transcript; open: boolean; onToggle
   )
 }
 
-// Whether the server has an Anthropic key (the AI analysis itself can be off; translations only need the key).
-let configuredOnce: Promise<boolean> | null = null
-function useServerConfigured() {
-  const [configured, setConfigured] = useState<boolean | null>(null)
-  useEffect(() => {
-    ;(configuredOnce ??= isAnalysisConfigured()).then(setConfigured)
-  }, [])
-  return configured
-}
-
-const STATUS_LABEL = { new: 'new', active: 'in practice', learnt: 'learnt', rejected: 'removed' } as const
-
-/** The tracked speaker's sentences worth improving in this call, and the phrases to learn from them, in English and the mother tongue. */
+/** A call's tabs: the tracked speaker's sentences worth improving, or the call's expressions in the study plan. */
 function CallImprovements({ t, speaker, view }: { t: Transcript; speaker: string; view: 'improve' | 'plan' }) {
-  const { state, dispatch } = useStore()
-  const configured = useServerConfigured()
-  const native = state.settings.native
-  const nativeName = NATIVE_LANGUAGES[native]
+  const { state } = useStore()
+  const now = useNow()
   const items = improvementsFor(t, state)
-  const tr = (i: Improvement) => (i.improved ? state.translations?.[translationKey(native, i.improved)] : undefined)
-  const missing = items.filter((i) => i.improved && !tr(i))
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const asked = useRef(new Set<string>())
 
-  const request = async () => {
-    setBusy(true)
-    setError('')
-    try {
-      dispatch({ type: 'addTranslations', entries: await translateImprovements(native, missing) })
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-    } finally {
-      setBusy(false)
-    }
+  // The study-plan tab lists this call's expressions exactly as the Vocabulary page does.
+  if (view === 'plan') {
+    const inPlan = state.phrases.filter((p) => p.status !== 'rejected' && p.occurrences.some((o) => o.transcriptId === t.id))
+    if (!inPlan.length) return <p className="muted small">No expressions from this call in your study plan yet.</p>
+    return (
+      <section className="call-plan">
+        <h3>
+          Added to your study plan from this call <span className="muted small">{inPlan.length}</span>
+        </h3>
+        <section className="panel">
+          <ul className="rows">
+            {inPlan.map((p) => (
+              <Row key={p.id} p={p} now={now} />
+            ))}
+          </ul>
+        </section>
+      </section>
+    )
   }
-  // Translate once per call and language when the server has a key; failures wait for Retry.
-  const sig = `${native}|${missing.map((i) => i.id).join(',')}`
-  useEffect(() => {
-    if (!configured || !missing.length || busy || asked.current.has(sig)) return
-    asked.current.add(sig)
-    request()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [configured, sig])
-
   if (!speaker) return <p className="muted small">Choose a speaker for this call to see what to improve.</p>
   if (!items.length) return <p className="muted small">Nothing to improve in {speaker}'s turns in this call.</p>
-
-  const phrases = [...new Map(items.flatMap((i) => i.fixes.map((f) => [f.phrase.id, f.phrase] as const))).values()]
-  const nativeOf = (p: (typeof phrases)[number]) => phraseInNative(p, native) ?? items.map((i) => tr(i)?.phrases?.[p.text]).find(Boolean) ?? null
-  const pending = (
-    <span className="muted small">
-      {busy ? (
-        'Translating…'
-      ) : error ? (
-        <>
-          {error}{' '}
-          <button className="link inline-link" onClick={request}>
-            Retry
-          </button>
-        </>
-      ) : configured === false ? (
-        'Sentence translation needs Claude: set ANTHROPIC_API_KEY on the server.'
-      ) : (
-        '…'
-      )}
-    </span>
-  )
 
   return (
     <div className="improvements">
@@ -378,99 +336,7 @@ function CallImprovements({ t, speaker, view }: { t: Transcript; speaker: string
         </ol>
       </section>
       )}
-      {view === 'plan' && (
-      <section>
-        <h3>
-          Added to your study plan from this call <span className="muted small">{phrases.length}</span>
-        </h3>
-        <table className="phrase-table">
-          <thead>
-            <tr>
-              <th>English</th>
-              <th>{nativeName}</th>
-              <th className="num">In this call</th>
-              <th>Status</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {phrases.map((p) => (
-              <PhraseRow key={p.id} p={p} nativeText={nativeOf(p)} pending={pending} count={items.filter((i) => i.fixes.some((f) => f.phrase.id === p.id)).length} />
-            ))}
-          </tbody>
-        </table>
-      </section>
-      )}
     </div>
-  )
-}
-
-/** One phrase in a call's table; Edit changes the English phrase and its mother-tongue form in place. */
-function PhraseRow({ p, nativeText, pending, count }: { p: Phrase; nativeText: string | null; pending: ReactNode; count: number }) {
-  const { state, dispatch } = useStore()
-  const native = state.settings.native
-  const [editing, setEditing] = useState(false)
-  const [text, setText] = useState(p.text)
-  const [nat, setNat] = useState(nativeText ?? '')
-  const start = () => {
-    setText(p.text)
-    setNat(nativeText ?? '')
-    setEditing(true)
-  }
-  const save = () => {
-    if (text.trim()) dispatch({ type: 'editPhrase', id: p.id, text, native: nat })
-    setEditing(false)
-  }
-  const status = <span className={p.status === 'learnt' ? 'pill good' : p.status === 'active' ? 'pill accent' : 'pill'}>{STATUS_LABEL[p.status]}</span>
-
-  if (editing)
-    return (
-      <tr className="editing">
-        <td colSpan={2}>
-          <form
-            className="phrase-edit"
-            onSubmit={(e) => {
-              e.preventDefault()
-              save()
-            }}
-            onKeyDown={(e) => e.key === 'Escape' && setEditing(false)}
-          >
-            <input autoFocus aria-label="Phrase in English" value={text} onChange={(e) => setText(e.target.value)} />
-            <input aria-label={`Phrase in ${NATIVE_LANGUAGES[native]}`} lang={native} placeholder={NATIVE_LANGUAGES[native]} value={nat} onChange={(e) => setNat(e.target.value)} />
-            <button disabled={!text.trim()}>Save</button>
-            <button type="button" className="ghost" onClick={() => setEditing(false)}>
-              Cancel
-            </button>
-          </form>
-          {p.status !== 'new' && text.trim() !== p.text && <p className="muted small">Changing the English phrase restarts the memory for any new words in it.</p>}
-        </td>
-        <td className="num">{count}×</td>
-        <td>{status}</td>
-        <td />
-      </tr>
-    )
-  return (
-    <tr>
-      <td>
-        <strong>{p.text}</strong>
-        {p.edited && (
-          <div className="muted small" title="Changed by hand">
-            found as “{p.edited.from}”
-          </div>
-        )}
-      </td>
-      <td lang={native}>{nativeText ?? pending}</td>
-      <td className="num">{count}×</td>
-      <td>{status}</td>
-      <td className="num nowrap">
-        <button className="link" onClick={start}>
-          Edit
-        </button>{' '}
-        <button className="link danger" onClick={() => dispatch({ type: 'setStatus', id: p.id, status: 'rejected' })} title="Take this phrase out of your study list">
-          Remove
-        </button>
-      </td>
-    </tr>
   )
 }
 
