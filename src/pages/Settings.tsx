@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { useStore, useNow } from '../store'
+import { useStore } from '../store'
 import { PageHeader } from '../components'
-import { DAY_NAMES, DEFAULT_SETTINGS, UNIT_LABEL, formatGap, nextPopup } from '../lib/schedule'
-import { expectedGaps } from '../lib/model'
+import { DAY_NAMES, DEFAULT_SETTINGS, UNIT_LABEL } from '../lib/schedule'
 import { LanguageSelect } from '../components'
 import { Link } from 'react-router-dom'
 import { connectionLabel } from '../lib/connections'
+import { API, ConnectDialog } from '../connect'
 import type { IntervalUnit, Settings as S } from '../types'
 
 // Monday-first order for the day picker; values stay JS getDay() numbers.
@@ -15,7 +15,6 @@ const clamp = (v: number, lo: number, hi: number) => (Number.isFinite(v) ? Math.
 
 export default function Settings() {
   const { state, dispatch, speakers } = useStore()
-  const now = useNow(30_000)
   const s = state.settings
   const set = (settings: Partial<S>) => dispatch({ type: 'updateSettings', settings })
   // Typed freely; saved on Enter or when the field loses focus, so the analysis doesn't re-run on every keystroke.
@@ -26,10 +25,8 @@ export default function Settings() {
     if (name !== state.learner) dispatch({ type: 'setLearner', learner: name })
     else setSpeakerDraft(name)
   }
-  const nextAt = nextPopup(now, s, state.practiceClosedAt ?? 0)
-  const next = nextAt === null ? null : new Date(nextAt)
   const overnight = s.endTime <= s.time
-  const ladder = expectedGaps(s)
+  const [apiOpen, setApiOpen] = useState(false)
   // How much each speaker talks across the uploaded calls, to tell similar names apart.
   const stats = (name: string) => {
     const calls = state.transcripts.filter((t) => t.lines.some((l) => l.speaker === name)).length
@@ -65,6 +62,21 @@ export default function Settings() {
                 <span className="pill">Not connected</span>
                 <Link to="/start">Connect</Link>
               </>
+            )}
+            {state.connection?.source !== 'api' && (
+              <button className="link" onClick={() => setApiOpen(true)}>
+                Connect another tool by API
+              </button>
+            )}
+            {apiOpen && (
+              <ConnectDialog
+                source={API}
+                onCancel={() => setApiOpen(false)}
+                onConnected={(tool) => {
+                  dispatch({ type: 'connect', connection: { source: 'api', connectedAt: Date.now(), demo: true, tool } })
+                  setApiOpen(false)
+                }}
+              />
             )}
           </div>
         </div>
@@ -186,37 +198,6 @@ export default function Settings() {
         </div>
 
         <div className="field">
-          <div className="label">
-            <strong>Repetition interval</strong>
-            <span className="muted small">How long a new phrase stays fresh (its first half-life). The memory model stretches it after right answers and shrinks it after misses.</span>
-          </div>
-          <div className="inline">
-            <label className="stacked">
-              <span className="muted small">Units</span>
-              <select className="auto" value={s.unit} onChange={(e) => set({ unit: e.target.value as IntervalUnit })}>
-                {(Object.keys(UNIT_LABEL) as IntervalUnit[]).map((u) => (
-                  <option key={u} value={u}>
-                    {UNIT_LABEL[u][1]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="stacked">
-              <span className="muted small">Value</span>
-              <input type="number" className="tiny" min={1} max={999} value={s.firstInterval} onChange={(e) => set({ firstInterval: clamp(e.target.valueAsNumber, 1, 999) })} />
-            </label>
-          </div>
-        </div>
-
-        <div className="field">
-          <label className="label" htmlFor="steps">
-            <strong>Correct answers to learn</strong>
-            <span className="muted small">A phrase is learnt once every word's half-life is as long as this many clean right answers would make it.</span>
-          </label>
-          <input id="steps" type="number" className="tiny" min={2} max={12} value={s.steps} onChange={(e) => set({ steps: clamp(Math.round(e.target.valueAsNumber), 2, 12) })} />
-        </div>
-
-        <div className="field">
           <label className="label" htmlFor="per">
             <strong>Phrases per repetition</strong>
             <span className="muted small">How many due phrases one session takes; the rest wait for the next one.</span>
@@ -233,30 +214,6 @@ export default function Settings() {
         </div>
       </section>
 
-      <section className="panel preview">
-        <h3>Your schedule</h3>
-        <p>
-          {s.paused ? (
-            <>
-              <strong>Paused.</strong> No pop-ups until you switch back to Active.
-            </>
-          ) : next ? (
-            <>
-              Next pop-up <strong>{next.toLocaleString(undefined, { weekday: 'long', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</strong>,{' '}
-              then every <strong>{s.popupEvery} {UNIT_LABEL[s.popupUnit][s.popupEvery === 1 ? 0 : 1]}</strong> until {s.endTime}, up to <strong>{s.perSession}</strong> phrase{s.perSession === 1 ? '' : 's'} each time.
-            </>
-          ) : (
-            'No study days selected: repetitions follow the intervals alone.'
-          )}
-        </p>
-        <ol className="steps">
-          <li>new</li>
-          {ladder.map((g, i) => (
-            <li key={i}>{formatGap(g)}</li>
-          ))}
-          <li className="done">learnt</li>
-        </ol>
-      </section>
     </>
   )
 }

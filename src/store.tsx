@@ -31,6 +31,7 @@ type Action =
   | { type: 'reset' }
   | { type: 'completeOnboarding'; settings: Partial<Settings>; connection?: Connection }
   | { type: 'disconnect' }
+  | { type: 'connect'; connection: Connection }
 
 const KEY = 'epicenter-tutor-v1'
 const emptyAnalysis: AnalysisState = { status: 'idle', engine: 'rules', domains: [], rejected: [], skipped: [] }
@@ -160,6 +161,8 @@ function reducer(s: State, a: Action): State {
       return seedPractice(s, now)
     case 'reset':
       return { ...empty, model: newModel(), settings: s.settings }
+    case 'connect':
+      return { ...s, connection: a.connection }
     case 'disconnect':
       return { ...s, connection: undefined }
     case 'completeOnboarding':

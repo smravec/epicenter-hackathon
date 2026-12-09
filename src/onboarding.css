@@ -81,6 +81,7 @@
 .onb-badge.src-granola { background: #eaf6e4; color: #2f6b1e; }
 .onb-badge.src-otter { background: #e5f0ff; color: #2050b3; }
 .onb-badge.src-api { background: #efeef7; color: var(--navy); }
+.onb-hint { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); margin-top: -4px; }
 .onb-connected { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--good); background: var(--good-soft); padding: 3px 9px; border-radius: 99px; white-space: nowrap; }
 .onb-done { display: flex; gap: 8px; align-items: flex-start; padding: 10px 14px; border-radius: 12px; background: var(--good-soft); color: var(--good); font-size: 14px; font-weight: 600; }
 .onb-done .icon { margin-top: 2px; }
@@ -106,14 +107,75 @@
 .onb-code code { font-size: 13px; overflow-wrap: anywhere; color: var(--navy); }
 .onb-dialog .onb-actions { margin-top: 0; }
 
-@media (max-width: 560px) {
-  .onb-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
-  .onb-option { padding: 10px 12px; gap: 10px; }
+
+.onb-dialog { max-height: calc(100dvh - 32px); overflow: auto; }
+
+/* ---------- Fit every screen without scrolling ---------- */
+/* Shorter screens: smaller Memo, tighter spacing. */
+@media (max-height: 860px) {
+  .onb { padding-top: 14px; padding-bottom: 14px; }
+  .onb-card { gap: 13px; padding: 22px 30px 20px; margin: 12px 0; }
+  .onb-ask .memo { width: 68px; height: 68px; }
+  .onb-bubble { padding: 10px 14px; font-size: 15px; }
+  .onb-card h1 { font-size: 26px; }
+  .onb-fields { gap: 12px; }
+  .onb-select { padding: 10px 12px; }
+  .onb-option { padding: 9px 12px; }
   .onb-badge { width: 32px; height: 32px; font-size: 15px; }
-  /* Buttons stack: the main action on top, then Skip, then Back or Cancel. */
-  .onb-actions, .onb-actions-right { flex-direction: column-reverse; align-items: stretch; gap: 6px; }
-  .onb-next { justify-content: center; padding: 13px 18px; font-size: 16px; }
-  .onb-back, .onb-skip-step { text-align: center; }
+  .onb-next { padding: 12px 22px; font-size: 16px; }
+  .onb-dialog { gap: 11px; padding: 20px 22px 18px; }
+}
+@media (max-height: 700px) {
+  .onb-top .memo { width: 34px; height: 34px; }
+  .onb-ask .memo { width: 52px; height: 52px; }
+  .onb-bubble { font-size: 14px; line-height: 1.35; }
+  .onb-card h1 { font-size: 22px; }
+  .onb-card { gap: 10px; padding-top: 18px; padding-bottom: 16px; }
+  .onb-option-text .small { display: none; }
+}
+
+/* Phones */
+@media (max-width: 560px) {
+  .onb { padding: 10px 14px; }
   .onb-top { gap: 8px; }
+  .landing-brand { font-size: 20px; }
+  .onb-top .memo { width: 34px; height: 34px; }
   .onb-skip { font-size: 14px; white-space: nowrap; }
+  .onb-card { padding: 16px 16px 12px; gap: 11px; margin: 8px 0; border-radius: 22px; }
+  .onb-count { margin-top: -6px; }
+  .onb-ask { margin-left: -6px; gap: 6px; }
+  .onb-ask .memo { width: 52px; height: 52px; }
+  .onb-bubble { font-size: 13.5px; line-height: 1.38; padding: 9px 12px; }
+  .onb-card h1 { font-size: 22px; }
+  .onb-fields { gap: 10px; }
+  .onb-options { gap: 8px; }
+  .onb-group { margin-top: 2px; font-size: 12.5px; }
+  .onb-grid { gap: 8px; }
+  .onb-option { padding: 8px 10px; gap: 8px; border-radius: 14px; }
+  .onb-option-text .small { font-size: 12.5px; line-height: 1.35; }
+  .onb-badge { width: 30px; height: 30px; font-size: 14px; border-radius: 10px; }
+  .onb-hint { font-size: 13px; margin-top: -2px; }
+  .onb-note, .onb-done { font-size: 13px; padding: 8px 12px; }
+  /* Main action full width on top; Back (or Cancel) and Skip share the row below. */
+  .onb-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; margin-top: 2px; }
+  .onb-actions-right { display: contents; }
+  .onb-next { grid-column: 1 / -1; order: -1; justify-content: center; padding: 12px 18px; font-size: 16px; }
+  .onb-back { justify-self: start; padding: 8px 4px; }
+  .onb-skip-step { justify-self: end; padding: 8px 4px; }
+  .onb-dialog { padding: 18px 18px 14px; gap: 10px; border-radius: 20px; }
+  .onb-dialog p, .onb-scopes { font-size: 14px; }
+}
+
+/* Small phones (e.g. 375×667): drop the question counter (the bar shows progress) and tighten further. */
+@media (max-width: 560px) and (max-height: 720px) {
+  .onb-count { display: none; }
+  .onb-card { gap: 9px; padding-top: 14px; margin: 6px 0; }
+  .onb-ask .memo { width: 42px; height: 42px; }
+  .onb-bubble { font-size: 13px; padding: 8px 11px; }
+  .onb-card h1 { font-size: 20px; }
+  .onb-field { gap: 4px; }
+  .onb-select { padding: 9px 12px; font-size: 15px; }
+  .onb-note, .onb-done { font-size: 12.5px; line-height: 1.38; padding: 7px 10px; }
+  .onb-next { padding: 11px 18px; }
+  .onb-back, .onb-skip-step { padding: 6px 4px; }
 }
