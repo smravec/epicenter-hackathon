@@ -7,7 +7,7 @@ import { loadSampleData } from '../lib/samples'
 import { callSpeakers, parseTranscript, trackedSpeaker } from '../lib/parse'
 import { Empty, PageHeader } from '../components'
 import type { Phrase, Transcript } from '../types'
-import { improvementsFor } from '../lib/improvements'
+import { aiSwap, improvementsFor } from '../lib/improvements'
 import { VocabTabs } from './Study'
 import { FINAL, dismissBot, leaveBot, sendBot, startPolling, useMeetBots, type MeetBot } from '../meetbot'
 
@@ -310,11 +310,11 @@ function CallImprovements({ t, speaker, view }: { t: Transcript; speaker: string
                 {i.time && <span className="src">{i.time}</span>}
                 <p>
                   <span className="tag">You said</span>
-                  <q>{highlight(i.original, i.fixes.map((f) => ({ weak: f.weak, better: f.phrase.text })), [])}</q>
+                  <q>{diffMarks(i.original, i.improved, 'weak', i.fixes.flatMap((f) => [f.weak, f.phrase.ai?.originalExpression ?? '', aiSwap(f.phrase)?.from ?? '']))}</q>
                 </p>
                 <p>
                   <span className="tag">Better</span>
-                  <q>{highlight(i.improved, [], i.fixes.map((f) => f.phrase.text))}</q>
+                  <q>{diffMarks(i.improved, i.original, 'good', i.fixes.flatMap((f) => [f.phrase.text, aiSwap(f.phrase)?.to ?? '']))}</q>
                 </p>
               </li>
             )
@@ -324,6 +324,72 @@ function CallImprovements({ t, speaker, view }: { t: Transcript; speaker: string
       )}
     </div>
   )
+}
+
+/**
+ * Marks the words of `text` that are not in `other` (a word-by-word longest common subsequence):
+ * in "You said" the replaced wording is struck out, in "Better" the new wording is green.
+ */
+function diffMarks(text: string, other: string, tone: 'weak' | 'good', whole: string[] = []) {
+  const parts = text.split(/(\s+)/)
+  const key = (w: string) => w.toLowerCase().replace(/[^\w']/g, '')
+  const a = parts.filter((_, k) => k % 2 === 0).map(key)
+  const b = other.split(/\s+/).map(key)
+  // LCS table over words.
+  const L = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0))
+  for (let x = a.length - 1; x >= 0; x--) for (let y = b.length - 1; y >= 0; y--) L[x][y] = a[x] === b[y] ? L[x + 1][y + 1] + 1 : Math.max(L[x + 1][y], L[x][y + 1])
+  const changed = new Array<boolean>(a.length).fill(true)
+  for (let x = 0, y = 0; x < a.length && y < b.length; ) {
+    if (a[x] === b[y]) {
+      changed[x] = false
+      x++
+      y++
+    } else if (L[x + 1][y] >= L[x][y + 1]) x++
+    else y++
+  }
+  // The whole expression is marked, not just the words that differ ("explain to me", not "to").
+  // A pure insertion or deletion leaves one side with nothing changed: then mark the expression wherever it is.
+  const none = !changed.some(Boolean)
+  for (const w of whole.filter(Boolean)) {
+    const ws = w.split(/\s+/).map(key).filter(Boolean)
+    for (let x = 0; ws.length && x + ws.length <= a.length; x++)
+      if (ws.every((v, k) => a[x + k] === v) && (none || ws.some((_, k) => changed[x + k]))) for (let k = 0; k < ws.length; k++) changed[x + k] = true
+  }
+  // Bridge short gaps ("takes so long to respond" stays one mark).
+  for (let x = 1; x < a.length - 1; x++) {
+    if (changed[x]) continue
+    const prev = changed.lastIndexOf(true, x - 1)
+    const next = changed.indexOf(true, x + 1)
+    if (prev >= 0 && next >= 0 && next - prev <= 3) changed[x] = true
+  }
+  // Group neighbouring changed words (with the spaces between them) into one mark.
+  const out: ReactNode[] = []
+  let run: string[] = []
+  const flush = () => {
+    if (!run.length) return
+    // Keep trailing punctuation outside the mark: "long." → mark "long", then "."
+    const textRun = run.join('')
+    const m = textRun.match(/^(.*?)([.,!?;:…"”]*)$/s)!
+    out.push(<mark key={out.length} className={tone}>{m[1]}</mark>, m[2])
+    run = []
+  }
+  parts.forEach((part, k) => {
+    if (k % 2 === 1) {
+      if (run.length && changed[(k + 1) / 2]) run.push(part)
+      else {
+        flush()
+        out.push(part)
+      }
+      return
+    }
+    if (changed[k / 2] && key(part)) run.push(part)
+    else {
+      flush()
+      out.push(part)
+    }
+  })
+  flush()
+  return out
 }
 
 function highlight(text: string, weak: { weak: string; better: string }[], good: string[]) {

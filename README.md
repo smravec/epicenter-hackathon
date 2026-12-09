@@ -117,3 +117,5 @@ A meeting's **Improvements** tab lists each of your sentences once, with every c
 
 Vocabulary rows no longer show practice statistics (correct count, weakest word, recall, half-life): under each expression is what it means, its mother-tongue meaning and the wording it replaces.
 
+In each improvement the wording you used is struck out and the correct expression in the better sentence is highlighted green. The marks come from a word-by-word comparison of the two sentences (`diffMarks` in `src/pages/Calls.tsx`), widened to the whole expression.
+
