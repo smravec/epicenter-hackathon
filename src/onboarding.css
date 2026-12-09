@@ -179,3 +179,27 @@
   .onb-next { padding: 11px 18px; }
   .onb-back, .onb-skip-step { padding: 6px 4px; }
 }
+
+/* ---------- Question 4: schedule ---------- */
+.onb-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.onb-days button {
+  padding: 9px 0; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; color: var(--navy);
+  font-weight: 700; font-size: 14px; box-shadow: none;
+}
+.onb-days button:hover { border-color: var(--lavender); background: #fff; }
+.onb-days button.on { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+.onb-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.onb-row .onb-field { min-width: 0; }
+.onb-pair { display: grid; grid-template-columns: 1fr 1.3fr; gap: 6px; }
+.onb-fields input.onb-select { width: 100%; min-width: 0; }
+@media (max-width: 560px) {
+  .onb-days { gap: 4px; }
+  .onb-days button { padding: 8px 0; font-size: 12.5px; border-radius: 10px; }
+  .onb-row { gap: 8px; }
+  .onb-row .onb-field > span { font-size: 14px; }
+  .onb-row .onb-select { padding: 9px 10px; font-size: 15px; }
+}
+@media (max-width: 560px) {
+  .onb-pair { grid-template-columns: 52px 1fr; gap: 4px; }
+  .onb-pair .onb-select { padding-left: 8px; padding-right: 4px; }
+}
