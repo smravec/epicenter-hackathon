@@ -291,7 +291,9 @@ function UseItCard({ className = '' }: { className?: string }) {
   const used = learnt.filter((p) => p.learntVia === 'call' || p.usedIn.length > 0)
   // Multi-word expressions not yet heard in a real meeting come first; single words last.
   const rank = (p: (typeof learnt)[number]) => (p.text.trim().toLowerCase() === CHALLENGE_PHRASE ? -1 : 0) + (p.usedIn.length ? 2 : 0) + (p.text.trim().includes(' ') ? 0 : 1)
-  const pool = [...learnt].sort((a, b) => rank(a) - rank(b))
+  // The featured challenge phrase leads even while it is still in study: the challenge is to use it, not to learn it.
+  const featured = state.phrases.find((p) => p.text.trim().toLowerCase() === CHALLENGE_PHRASE && p.status !== 'rejected' && p.status !== 'learnt')
+  const pool = [...(featured ? [featured] : []), ...[...learnt].sort((a, b) => rank(a) - rank(b))]
   const [i, setI] = useState(0)
   // Before anything is learnt, the challenge still shows a sample phrase.
   const p = pool.length ? pool[i % pool.length] : null
