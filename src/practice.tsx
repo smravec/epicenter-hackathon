@@ -88,17 +88,21 @@ function useSpeech(lang: string, onFinal: (text: string) => void) {
     r.interimResults = true
     r.continuous = false
     let finalText = ''
+    let lastText = ''
     r.onresult = (e) => {
       let text = ''
       for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript
       setInterim(text)
+      lastText = text
       if (e.results[e.results.length - 1].isFinal) finalText = text
     }
     r.onerror = (e) =>
       setError(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Microphone access is blocked. Allow it in the browser, or type your answer.' : e.error === 'no-speech' ? 'No speech heard. Try again.' : `Speech recognition error: ${e.error}`)
     r.onend = () => {
       setListening(false)
-      if (finalText.trim()) onFinal(finalText.trim())
+      // Some browsers (Safari) end without marking the text final: grade what was shown instead.
+      const text = (finalText || lastText).trim()
+      if (text) onFinal(text)
     }
     rec.current = r
     r.start()
