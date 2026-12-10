@@ -75,7 +75,7 @@ const SR: RecognitionCtor | undefined =
 
 // The browser ends recognition at the first short pause. Listen continuously instead and stop
 // only after this much silence once the learner has started speaking (or after NO_SPEECH_MS of nothing).
-const SILENCE_MS = 2500
+const SILENCE_MS = 1500
 const NO_SPEECH_MS = 8000
 
 function useSpeech(lang: string, onFinal: (text: string) => void) {
