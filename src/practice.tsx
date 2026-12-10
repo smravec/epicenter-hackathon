@@ -73,6 +73,11 @@ const SR: RecognitionCtor | undefined =
   (window as unknown as { webkitSpeechRecognition?: RecognitionCtor }).webkitSpeechRecognition
 
 
+// The browser ends recognition at the first short pause. Listen continuously instead and stop
+// only after this much silence once the learner has started speaking (or after NO_SPEECH_MS of nothing).
+const SILENCE_MS = 2500
+const NO_SPEECH_MS = 8000
+
 function useSpeech(lang: string, onFinal: (text: string) => void) {
   const [listening, setListening] = useState(false)
   const [interim, setInterim] = useState('')
@@ -86,12 +91,19 @@ function useSpeech(lang: string, onFinal: (text: string) => void) {
     const r = new SR()
     r.lang = lang
     r.interimResults = true
-    r.continuous = false
+    r.continuous = true
     let finalText = ''
     let lastText = ''
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const waitFor = (ms: number) => {
+      clearTimeout(timer)
+      timer = setTimeout(() => r.stop(), ms)
+    }
+    waitFor(NO_SPEECH_MS)
     r.onresult = (e) => {
+      waitFor(SILENCE_MS)
       let text = ''
-      for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript
+      for (let i = 0; i < e.results.length; i++) text += (i && !/\s$/.test(text) ? ' ' : '') + e.results[i][0].transcript.trim()
       setInterim(text)
       lastText = text
       if (e.results[e.results.length - 1].isFinal) finalText = text
@@ -99,9 +111,10 @@ function useSpeech(lang: string, onFinal: (text: string) => void) {
     r.onerror = (e) =>
       setError(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Microphone access is blocked. Allow it in the browser, or type your answer.' : e.error === 'no-speech' ? 'No speech heard. Try again.' : `Speech recognition error: ${e.error}`)
     r.onend = () => {
+      clearTimeout(timer)
       setListening(false)
       // Some browsers (Safari) end without marking the text final: grade what was shown instead.
-      const text = (finalText || lastText).trim()
+      const text = (lastText || finalText).trim()
       if (text) onFinal(text)
     }
     rec.current = r

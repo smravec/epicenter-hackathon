@@ -132,3 +132,5 @@ docker run -d --name bettersaid --env-file .env -p 3000:3000 bettersaid
 
 A spoken answer counts as correct when it contains the expression either as stored or as it stands in the practice sentence ("takes so long to respond" for "take so long to respond"), with word endings ignored ("takes", "responded") and placeholder words left out ("discuss something" passes for "discuss the retries"). See `gradeAnswer` in `src/lib/model.ts`. Only answers that fail this go to Claude for a second opinion.
 
+Speech recognition listens continuously and stops after 2.5 seconds of silence (8 seconds if nothing is said at all), so a short pause mid-sentence doesn't end the answer. Tapping the mic stops it at once. `SILENCE_MS` and `NO_SPEECH_MS` in `src/practice.tsx`.
+
