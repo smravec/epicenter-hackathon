@@ -1,6 +1,6 @@
-// Demo data: the sample call and its five expressions, with a simulated practice history run
-// through the real learning model, so the study list opens with one phrase learnt, some due
-// and one new. Every simulated answer is tagged DEMO_SAID.
+// Demo data: the sample call and its nine expressions, all in active study with a short
+// simulated practice history run through the real learning model, five of them due now.
+// Every simulated answer is tagged DEMO_SAID.
 
 import { exerciseFor, gradeAnswer, isLearnt, nextDue, record, setClock } from './model'
 import { UNIT_MS, fitToSchedule } from './schedule'
@@ -30,9 +30,9 @@ function replay(model: State['model'], picked: Phrase[], start: number[], dayMs:
 }
 
 /**
- * A new dashboard: the one sample call and its five expressions (src/lib/demoVocabulary.ts),
- * with practice sentences already written, so nothing has to be generated. One expression is
- * learnt, three are in study (all due now), one is a new discovery.
+ * A new dashboard: the one sample call and its nine expressions (src/lib/demoVocabulary.ts),
+ * with practice sentences already written, so nothing has to be generated. All are in active
+ * study: the first five are due now, the other four come up later.
  */
 export function seedDemo(s: State, t: Transcript, now: number): State {
   const transcript: Transcript = { ...t, sample: true, consent: true }
@@ -44,9 +44,18 @@ export function seedDemo(s: State, t: Transcript, now: number): State {
     phrases: [...s.phrases.filter((p) => !isDemoPhrase(p)), ...demo],
     demoActivity: s.demoActivity ?? sampleActivity(now, s.settings.days),
   }
-  const pick = (text: string) => demo.find((p) => p.text === text)!
-  const picked = ['get back to you', 'explain to me', CHALLENGE_PHRASE, 'take so long to respond'].map(pick)
-  return simulate(base, now, picked, ['✓✓✓✓✓✓✓', '✓✗✓', '✓✓', '✗✓'], [0.4, 1.3, 1.1, 1.6])
+  // Short histories, so the progress bars differ but nothing is learnt yet.
+  const patterns = ['✓✓', '✓✗✓', '✗✓', '✓', '✓✗', '✓✓', '✗✓', '✓', '✓✗']
+  const state = simulate(base, now, demo, patterns, demo.map(() => 1.2))
+  // All in active study and all due now, in list order, so a first-time visitor can practise
+  // straight away: the first session takes as many as Settings allow, the next one the rest.
+  const order = new Map(demo.map((p, i) => [p.id, i]))
+  const phrases = state.phrases.map((p) => {
+    const i = order.get(p.id)
+    if (i === undefined) return p
+    return { ...p, status: 'active' as const, learntAt: undefined, learntVia: undefined, nextDue: now - (demo.length - i) * 1000 }
+  })
+  return { ...state, phrases }
 }
 
 /** Gives `picked` a practice history from `patterns`, each ending `lags` half-lives before now. */

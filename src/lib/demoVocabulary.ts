@@ -1,13 +1,15 @@
-// The sample vocabulary a new dashboard starts with: five expressions from the one sample
+// The sample vocabulary a new dashboard starts with: nine expressions from the one sample
 // meeting (public/samples/call-1-weekly-sync.txt), written out ahead of time so a new user
 // needs no AI call at all. Practice sentences come ready in every mother tongue of
-// src/lib/languages.ts: two each in the languages below, one each in src/lib/demoVocabularyMore.ts.
+// src/lib/languages.ts: for the first five, two each in the languages below and one each in
+// src/lib/demoVocabularyMore.ts; for the last four, one each in src/lib/demoVocabularyExtra.ts.
 //
 // In every sentence the expression is wrapped in {braces}: in English it is what the spoken
 // answer must contain, in the mother tongue it is underlined for the learner.
 
 import type { AiDetails, NativeLanguage, Phrase, Transcript } from '../types'
 import { MORE_LANGUAGES } from './demoVocabularyMore'
+import { EXTRA_LANGUAGES } from './demoVocabularyExtra'
 
 export const DEMO_FILE = 'call-1-weekly-sync.txt'
 
@@ -159,18 +161,71 @@ export const DEMO_PHRASES: DemoPhrase[] = [
       ja: ['〜について話し合う', '木曜日にプロバイダーと{リトライについて話し合いたい}です。', '来週、{料金ページについて話し合いましょう}。'],
     },
   },
+  {
+    id: 'demo-by-the-end-of-the-week',
+    text: 'by the end of the week',
+    said: 'Also, I think we must do a decision about the fallback provider in the end of the week.',
+    weak: 'in the end of the week',
+    improved: 'Also, I think we must make a decision about the fallback provider by the end of the week.',
+    sense: 'a deadline: no later than the last working day of the week',
+    type: 'preposition',
+    explanation: 'For a deadline English says "by the end of"; "in the end" means "finally".',
+    priority: 72,
+    en: ['We need the provider contract signed {by the end of the week}.', 'Can you send me the numbers {by the end of the week}?'],
+    native: {},
+  },
+  {
+    id: 'demo-set-up-a-meeting',
+    text: 'set up a meeting',
+    said: "Okay, then let's make the meeting with legal on Wednesday.",
+    weak: 'make the meeting',
+    improved: "Okay, then let's set up a meeting with legal on Wednesday.",
+    sense: 'arranging a meeting with someone',
+    type: 'collocation',
+    explanation: 'You set up (or arrange, schedule) a meeting; "make the meeting" sounds like a direct translation.',
+    priority: 70,
+    en: ["Let's {set up a meeting} with legal on Wednesday.", "I'll {set up a meeting} with the provider for Thursday."],
+    native: {},
+  },
+  {
+    id: 'demo-a-top-priority',
+    text: 'a top priority',
+    said: 'So, I think the release is very important for us this quarter.',
+    weak: 'very important for us',
+    improved: 'So, I think the release is a top priority for us this quarter.',
+    sense: 'the most important thing to work on now',
+    type: 'business phrase',
+    explanation: '"A top priority" says what matters most in a plan; "very important" is vaguer.',
+    priority: 68,
+    en: ['The card payments release is {a top priority} this quarter.', 'Fixing the KYC check is {a top priority} for the team.'],
+    native: {},
+  },
+  {
+    id: 'demo-a-blocker',
+    text: 'a blocker',
+    said: 'If KYC stays this slow, it is a very big problem for the launch.',
+    weak: 'a very big problem',
+    improved: "If KYC stays this slow, it's a blocker for the launch.",
+    sense: 'something that stops work or a launch from going ahead',
+    type: 'business word',
+    explanation: 'In product teams "a blocker" is the precise word for a problem that stops a release.',
+    priority: 66,
+    en: ["If KYC stays this slow, it's {a blocker} for the launch.", 'The missing contract is {a blocker} for the release.'],
+    native: {},
+  },
 ]
 
 // Fill in the other mother tongues, and English (for an English speaker the sentence is its own prompt).
 DEMO_PHRASES.forEach((d, i) => {
-  for (const [lang, five] of Object.entries(MORE_LANGUAGES)) d.native[lang] ??= five[i]
+  for (const [lang, five] of Object.entries(MORE_LANGUAGES)) if (i < 5) d.native[lang] ??= five[i]
+  for (const [lang, four] of Object.entries(EXTRA_LANGUAGES)) if (i >= 5) d.native[lang] ??= four[i - 5]
   d.native.en ??= [d.text, d.en[0], d.en[1]]
 })
 
 const isDemoId = new Set(DEMO_PHRASES.map((d) => d.id))
 export const isDemoPhrase = (p: Phrase) => isDemoId.has(p.id)
 
-/** The five sample expressions as study-list entries, all still new, tied to the sample call. */
+/** The sample expressions as study-list entries, all still new, tied to the sample call. */
 export function demoPhrases(t: Transcript, native: NativeLanguage, now: number): Phrase[] {
   return DEMO_PHRASES.map((d, i) => {
     const line = t.lines.find((l) => l.text.includes(d.weak))

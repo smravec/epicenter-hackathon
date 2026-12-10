@@ -1,0 +1,292 @@
+// Four more sample expressions from the sample meeting, in every mother tongue of
+// src/lib/languages.ts except English, one practice sentence each.
+// Per language, in the order of the last four DEMO_PHRASES (by the end of the week, set up a
+// meeting, a top priority, a blocker): [the expression, the sentence with it in {braces}].
+
+type Pair = [string, string]
+type Four = [Pair, Pair, Pair, Pair]
+
+export const EXTRA_LANGUAGES: Record<string, Four> = {
+  fi: [
+    ['viikon loppuun mennessä', 'Palveluntarjoajan sopimus pitää allekirjoittaa {viikon loppuun mennessä}.'],
+    ['sopia palaveri', '{Sovitaan palaveri} lakitiimin kanssa keskiviikolle.'],
+    ['tärkein prioriteetti', 'Korttimaksujen julkaisu on {tärkein prioriteetti} tällä neljänneksellä.'],
+    ['este', 'Jos KYC pysyy näin hitaana, se on {este julkaisulle}.'],
+  ],
+  ru: [
+    ['к концу недели', 'Нам нужно подписать договор с провайдером {к концу недели}.'],
+    ['назначить встречу', 'Давайте {назначим встречу} с юристами на среду.'],
+    ['главный приоритет', 'Релиз карточных платежей — {главный приоритет} в этом квартале.'],
+    ['блокер', 'Если KYC останется таким медленным, это {блокер} для запуска.'],
+  ],
+  uk: [
+    ['до кінця тижня', 'Нам треба підписати договір із провайдером {до кінця тижня}.'],
+    ['призначити зустріч', 'Давайте {призначимо зустріч} з юристами на середу.'],
+    ['головний пріоритет', 'Реліз карткових платежів — {головний пріоритет} цього кварталу.'],
+    ['блокер', 'Якщо KYC залишиться таким повільним, це {блокер} для запуску.'],
+  ],
+  de: [
+    ['bis Ende der Woche', 'Der Anbietervertrag muss {bis Ende der Woche} unterschrieben sein.'],
+    ['einen Termin vereinbaren', 'Lass uns mit der Rechtsabteilung {einen Termin vereinbaren}, am besten Mittwoch.'],
+    ['oberste Priorität', 'Der Release der Kartenzahlungen hat in diesem Quartal {oberste Priorität}.'],
+    ['ein Blocker', 'Wenn KYC so langsam bleibt, ist das {ein Blocker} für den Launch.'],
+  ],
+  fr: [
+    ['d’ici la fin de la semaine', 'Il nous faut le contrat du prestataire signé {d’ici la fin de la semaine}.'],
+    ['organiser une réunion', '{Organisons une réunion} avec le juridique mercredi.'],
+    ['une priorité absolue', 'Le lancement des paiements par carte est {une priorité absolue} ce trimestre.'],
+    ['un point bloquant', 'Si le KYC reste aussi lent, c’est {un point bloquant} pour le lancement.'],
+  ],
+  es: [
+    ['para el final de la semana', 'Necesitamos el contrato del proveedor firmado {para el final de la semana}.'],
+    ['organizar una reunión', '{Organicemos una reunión} con legal el miércoles.'],
+    ['una prioridad máxima', 'El lanzamiento de pagos con tarjeta es {una prioridad máxima} este trimestre.'],
+    ['un bloqueo', 'Si el KYC sigue tan lento, es {un bloqueo} para el lanzamiento.'],
+  ],
+  it: [
+    ['entro la fine della settimana', 'Ci serve il contratto del fornitore firmato {entro la fine della settimana}.'],
+    ['fissare una riunione', '{Fissiamo una riunione} con l’ufficio legale mercoledì.'],
+    ['una priorità assoluta', 'Il rilascio dei pagamenti con carta è {una priorità assoluta} in questo trimestre.'],
+    ['un ostacolo bloccante', 'Se il KYC resta così lento, è {un ostacolo bloccante} per il lancio.'],
+  ],
+  pt: [
+    ['até o fim da semana', 'Precisamos do contrato do fornecedor assinado {até o fim da semana}.'],
+    ['marcar uma reunião', 'Vamos {marcar uma reunião} com o jurídico na quarta.'],
+    ['uma prioridade máxima', 'O lançamento dos pagamentos com cartão é {uma prioridade máxima} neste trimestre.'],
+    ['um impedimento', 'Se o KYC continuar tão lento, é {um impedimento} para o lançamento.'],
+  ],
+  pl: [
+    ['do końca tygodnia', 'Umowę z dostawcą musimy podpisać {do końca tygodnia}.'],
+    ['umówić spotkanie', '{Umówmy spotkanie} z działem prawnym na środę.'],
+    ['najwyższy priorytet', 'Wdrożenie płatności kartą to {najwyższy priorytet} w tym kwartale.'],
+    ['bloker', 'Jeśli KYC pozostanie tak wolne, to {bloker} dla startu.'],
+  ],
+  et: [
+    ['nädala lõpuks', 'Teenusepakkuja leping peab olema allkirjastatud {nädala lõpuks}.'],
+    ['kohtumine kokku leppima', '{Lepime kokku kohtumise} juristidega kolmapäevaks.'],
+    ['esmatähtis', 'Kaardimaksete väljalase on sel kvartalil {esmatähtis}.'],
+    ['takistus', 'Kui KYC jääb nii aeglaseks, on see {takistus} käivitamisele.'],
+  ],
+  zh: [
+    ['在本周末之前', '我们需要{在本周末之前}签好服务商合同。'],
+    ['安排一个会议', '我们周三和法务{安排一个会议}吧。'],
+    ['头等大事', '卡支付上线是本季度的{头等大事}。'],
+    ['阻碍', '如果KYC一直这么慢，这就是上线的{阻碍}。'],
+  ],
+  ja: [
+    ['週末までに', '{週末までに}プロバイダーとの契約に署名する必要があります。'],
+    ['会議を設定する', '水曜日に法務と{会議を設定しましょう}。'],
+    ['最優先事項', 'カード決済のリリースは今四半期の{最優先事項}です。'],
+    ['ブロッカー', 'KYCがこのまま遅いと、ローンチの{ブロッカー}になります。'],
+  ],
+  ar: [
+    ['بحلول نهاية الأسبوع', 'نحتاج إلى توقيع عقد المزوّد {بحلول نهاية الأسبوع}.'],
+    ['ترتيب اجتماع', '{لنرتّب اجتماعًا} مع الفريق القانوني يوم الأربعاء.'],
+    ['أولوية قصوى', 'إطلاق الدفع بالبطاقات {أولوية قصوى} هذا الربع.'],
+    ['عائق', 'إذا بقي KYC بهذا البطء، فهو {عائق} أمام الإطلاق.'],
+  ],
+  hy: [
+    ['մինչև շաբաթվա վերջ', 'Մատակարարի պայմանագիրը պետք է ստորագրվի {մինչև շաբաթվա վերջ}։'],
+    ['հանդիպում նշանակել', 'Եկեք չորեքշաբթի իրավաբանների հետ {հանդիպում նշանակենք}։'],
+    ['գլխավոր առաջնահերթություն', 'Քարտային վճարումների թողարկումը այս եռամսյակի {գլխավոր առաջնահերթությունն} է։'],
+    ['խոչընդոտ', 'Եթե KYC-ն այսքան դանդաղ մնա, դա {խոչընդոտ} կլինի թողարկման համար։'],
+  ],
+  az: [
+    ['həftənin sonuna qədər', 'Provayder müqaviləsi {həftənin sonuna qədər} imzalanmalıdır.'],
+    ['görüş təyin etmək', 'Çərşənbə günü hüquq komandası ilə {görüş təyin edək}.'],
+    ['əsas prioritet', 'Kart ödənişlərinin buraxılışı bu rübün {əsas prioritetidir}.'],
+    ['maneə', 'KYC bu qədər yavaş qalsa, bu, buraxılış üçün {maneədir}.'],
+  ],
+  bn: [
+    ['সপ্তাহের শেষের মধ্যে', '{সপ্তাহের শেষের মধ্যে} প্রোভাইডারের চুক্তি সই করাতে হবে।'],
+    ['মিটিং ঠিক করা', 'বুধবার লিগ্যালের সঙ্গে {একটা মিটিং ঠিক করি}।'],
+    ['সর্বোচ্চ অগ্রাধিকার', 'এই কোয়ার্টারে কার্ড পেমেন্ট রিলিজ আমাদের {সর্বোচ্চ অগ্রাধিকার}।'],
+    ['বাধা', 'KYC এত ধীর থাকলে এটা লঞ্চের জন্য {বড় বাধা}।'],
+  ],
+  bg: [
+    ['до края на седмицата', 'Договорът с доставчика трябва да е подписан {до края на седмицата}.'],
+    ['насрочвам среща', 'Да {насрочим среща} с юристите в сряда.'],
+    ['основен приоритет', 'Пускането на картовите плащания е {основен приоритет} това тримесечие.'],
+    ['спънка', 'Ако KYC остане толкова бавен, това е {спънка} за пускането.'],
+  ],
+  hr: [
+    ['do kraja tjedna', 'Ugovor s pružateljem mora biti potpisan {do kraja tjedna}.'],
+    ['dogovoriti sastanak', '{Dogovorimo sastanak} s pravnicima u srijedu.'],
+    ['glavni prioritet', 'Izlazak plaćanja karticama {glavni je prioritet} ovog kvartala.'],
+    ['prepreka', 'Ako KYC ostane ovako spor, to je {prepreka} za lansiranje.'],
+  ],
+  cs: [
+    ['do konce týdne', 'Smlouvu s poskytovatelem musíme podepsat {do konce týdne}.'],
+    ['domluvit schůzku', '{Domluvme schůzku} s právníky na středu.'],
+    ['hlavní priorita', 'Spuštění plateb kartou je tento kvartál {hlavní priorita}.'],
+    ['překážka', 'Pokud KYC zůstane tak pomalé, je to {překážka} pro spuštění.'],
+  ],
+  da: [
+    ['inden udgangen af ugen', 'Kontrakten med udbyderen skal være underskrevet {inden udgangen af ugen}.'],
+    ['sætte et møde op', 'Lad os {sætte et møde op} med jura på onsdag.'],
+    ['en topprioritet', 'Lanceringen af kortbetalinger er {en topprioritet} i dette kvartal.'],
+    ['en blokering', 'Hvis KYC forbliver så langsom, er det {en blokering} for lanceringen.'],
+  ],
+  nl: [
+    ['voor het einde van de week', 'Het contract met de provider moet {voor het einde van de week} getekend zijn.'],
+    ['een meeting inplannen', 'Laten we woensdag {een meeting inplannen} met legal.'],
+    ['topprioriteit', 'De release van kaartbetalingen is dit kwartaal {topprioriteit}.'],
+    ['een blokkade', 'Als KYC zo traag blijft, is dat {een blokkade} voor de lancering.'],
+  ],
+  tl: [
+    ['bago matapos ang linggo', 'Kailangang mapirmahan ang kontrata ng provider {bago matapos ang linggo}.'],
+    ['mag-set ng meeting', '{Mag-set tayo ng meeting} kasama ang legal sa Miyerkules.'],
+    ['pangunahing prayoridad', 'Ang release ng card payments ang {pangunahing prayoridad} ngayong quarter.'],
+    ['hadlang', 'Kung mananatiling ganito kabagal ang KYC, {hadlang} ito sa launch.'],
+  ],
+  el: [
+    ['μέχρι το τέλος της εβδομάδας', 'Το συμβόλαιο με τον πάροχο πρέπει να υπογραφεί {μέχρι το τέλος της εβδομάδας}.'],
+    ['κανονίζω συνάντηση', 'Ας {κανονίσουμε συνάντηση} με το νομικό την Τετάρτη.'],
+    ['κορυφαία προτεραιότητα', 'Η κυκλοφορία των πληρωμών με κάρτα είναι {κορυφαία προτεραιότητα} αυτό το τρίμηνο.'],
+    ['εμπόδιο', 'Αν το KYC μείνει τόσο αργό, είναι {εμπόδιο} για το λανσάρισμα.'],
+  ],
+  he: [
+    ['עד סוף השבוע', 'אנחנו צריכים את החוזה עם הספק חתום {עד סוף השבוע}.'],
+    ['לקבוע פגישה', 'בואו {נקבע פגישה} עם המחלקה המשפטית ביום רביעי.'],
+    ['עדיפות עליונה', 'השקת התשלומים בכרטיס היא {עדיפות עליונה} ברבעון הזה.'],
+    ['חסם', 'אם ה-KYC יישאר איטי כל כך, זה {חסם} להשקה.'],
+  ],
+  hi: [
+    ['हफ़्ते के आख़िर तक', 'प्रोवाइडर का कॉन्ट्रैक्ट {हफ़्ते के आख़िर तक} साइन होना चाहिए।'],
+    ['मीटिंग रखना', 'बुधवार को लीगल के साथ {एक मीटिंग रखते हैं}।'],
+    ['सबसे बड़ी प्राथमिकता', 'इस तिमाही कार्ड पेमेंट का रिलीज़ {सबसे बड़ी प्राथमिकता} है।'],
+    ['रुकावट', 'अगर KYC इतना धीमा रहा, तो यह लॉन्च के लिए {रुकावट} है।'],
+  ],
+  hu: [
+    ['a hét végéig', 'A szolgáltatói szerződést {a hét végéig} alá kell írni.'],
+    ['megbeszélést szervezni', '{Szervezzünk egy megbeszélést} a jogászokkal szerdára.'],
+    ['kiemelt prioritás', 'A kártyás fizetés bevezetése {kiemelt prioritás} ebben a negyedévben.'],
+    ['akadály', 'Ha a KYC ilyen lassú marad, az {akadály} az indulás előtt.'],
+  ],
+  is: [
+    ['fyrir lok vikunnar', 'Samningurinn við þjónustuaðilann þarf að vera undirritaður {fyrir lok vikunnar}.'],
+    ['boða fund', '{Boðum fund} með lögfræðingunum á miðvikudaginn.'],
+    ['helsta forgangsatriðið', 'Útgáfa kortagreiðslna er {helsta forgangsatriðið} á þessum ársfjórðungi.'],
+    ['hindrun', 'Ef KYC verður áfram svona hægt er það {hindrun} fyrir útgáfuna.'],
+  ],
+  id: [
+    ['paling lambat akhir minggu', 'Kontrak dengan provider harus ditandatangani {paling lambat akhir minggu}.'],
+    ['menjadwalkan rapat', 'Ayo {jadwalkan rapat} dengan tim legal hari Rabu.'],
+    ['prioritas utama', 'Rilis pembayaran kartu adalah {prioritas utama} kuartal ini.'],
+    ['penghambat', 'Kalau KYC tetap selambat ini, itu {penghambat} untuk peluncuran.'],
+  ],
+  ka: [
+    ['კვირის ბოლომდე', 'პროვაიდერთან ხელშეკრულება {კვირის ბოლომდე} უნდა მოვაწეროთ.'],
+    ['შეხვედრის დანიშვნა', 'ოთხშაბათს იურისტებთან {შეხვედრა დავნიშნოთ}.'],
+    ['მთავარი პრიორიტეტი', 'ბარათით გადახდების გაშვება ამ კვარტალში {მთავარი პრიორიტეტია}.'],
+    ['დაბრკოლება', 'თუ KYC ასე ნელი დარჩება, ეს გაშვებისთვის {დაბრკოლებაა}.'],
+  ],
+  kk: [
+    ['апта соңына дейін', 'Провайдермен келісімшартқа {апта соңына дейін} қол қою керек.'],
+    ['кездесу белгілеу', 'Сәрсенбіге заңгерлермен {кездесу белгілейік}.'],
+    ['басты басымдық', 'Карта арқылы төлемдерді іске қосу — осы тоқсанның {басты басымдығы}.'],
+    ['кедергі', 'Егер KYC осылай баяу қалса, бұл іске қосуға {кедергі} болады.'],
+  ],
+  ko: [
+    ['이번 주말까지', '{이번 주말까지} 업체 계약서에 서명해야 합니다.'],
+    ['회의를 잡다', '수요일에 법무팀과 {회의를 잡읍시다}.'],
+    ['최우선 과제', '카드 결제 출시는 이번 분기의 {최우선 과제}입니다.'],
+    ['걸림돌', 'KYC가 계속 이렇게 느리면 출시에 {걸림돌}이 됩니다.'],
+  ],
+  lv: [
+    ['līdz nedēļas beigām', 'Līgums ar pakalpojumu sniedzēju jāparaksta {līdz nedēļas beigām}.'],
+    ['sarunāt tikšanos', '{Sarunāsim tikšanos} ar juristiem trešdien.'],
+    ['galvenā prioritāte', 'Karšu maksājumu palaišana ir šī ceturkšņa {galvenā prioritāte}.'],
+    ['šķērslis', 'Ja KYC paliks tik lēns, tas būs {šķērslis} palaišanai.'],
+  ],
+  lt: [
+    ['iki savaitės pabaigos', 'Sutartį su tiekėju reikia pasirašyti {iki savaitės pabaigos}.'],
+    ['suplanuoti susitikimą', '{Suplanuokime susitikimą} su teisininkais trečiadienį.'],
+    ['svarbiausias prioritetas', 'Mokėjimų kortelėmis paleidimas yra šio ketvirčio {svarbiausias prioritetas}.'],
+    ['kliūtis', 'Jei KYC liks toks lėtas, tai bus {kliūtis} paleidimui.'],
+  ],
+  ms: [
+    ['sebelum hujung minggu', 'Kontrak pembekal perlu ditandatangani {sebelum hujung minggu}.'],
+    ['mengatur mesyuarat', 'Mari kita {aturkan mesyuarat} dengan pasukan undang-undang pada hari Rabu.'],
+    ['keutamaan utama', 'Pelancaran pembayaran kad ialah {keutamaan utama} suku tahun ini.'],
+    ['penghalang', 'Jika KYC kekal selambat ini, ia {penghalang} kepada pelancaran.'],
+  ],
+  no: [
+    ['innen utgangen av uken', 'Kontrakten med leverandøren må være signert {innen utgangen av uken}.'],
+    ['sette opp et møte', 'La oss {sette opp et møte} med juridisk på onsdag.'],
+    ['høyeste prioritet', 'Lanseringen av kortbetalinger har {høyeste prioritet} dette kvartalet.'],
+    ['en blokkering', 'Hvis KYC forblir så treg, er det {en blokkering} for lanseringen.'],
+  ],
+  fa: [
+    ['تا آخر هفته', 'قرارداد ارائه‌دهنده باید {تا آخر هفته} امضا شود.'],
+    ['جلسه گذاشتن', 'بیایید چهارشنبه با تیم حقوقی {یک جلسه بگذاریم}.'],
+    ['اولویت اصلی', 'عرضه‌ی پرداخت کارتی {اولویت اصلی} این فصل است.'],
+    ['مانع', 'اگر KYC همین‌قدر کند بماند، این {مانع} عرضه است.'],
+  ],
+  ro: [
+    ['până la sfârșitul săptămânii', 'Avem nevoie de contractul cu furnizorul semnat {până la sfârșitul săptămânii}.'],
+    ['a programa o ședință', 'Hai să {programăm o ședință} cu juriștii miercuri.'],
+    ['o prioritate maximă', 'Lansarea plăților cu cardul este {o prioritate maximă} trimestrul acesta.'],
+    ['un blocaj', 'Dacă KYC rămâne atât de lent, e {un blocaj} pentru lansare.'],
+  ],
+  sr: [
+    ['до краја недеље', 'Уговор са добављачем мора бити потписан {до краја недеље}.'],
+    ['заказати састанак', 'Хајде да {закажемо састанак} са правницима у среду.'],
+    ['главни приоритет', 'Пуштање плаћања картицама је {главни приоритет} овог квартала.'],
+    ['препрека', 'Ако KYC остане овако спор, то је {препрека} за лансирање.'],
+  ],
+  sk: [
+    ['do konca týždňa', 'Zmluvu s poskytovateľom musíme podpísať {do konca týždňa}.'],
+    ['dohodnúť stretnutie', '{Dohodnime stretnutie} s právnikmi na stredu.'],
+    ['hlavná priorita', 'Spustenie platieb kartou je tento kvartál {hlavná priorita}.'],
+    ['prekážka', 'Ak KYC zostane také pomalé, je to {prekážka} pre spustenie.'],
+  ],
+  sl: [
+    ['do konca tedna', 'Pogodbo s ponudnikom moramo podpisati {do konca tedna}.'],
+    ['dogovoriti se za sestanek', '{Dogovorimo se za sestanek} s pravniki v sredo.'],
+    ['glavna prioriteta', 'Uvedba kartičnih plačil je ta kvartal {glavna prioriteta}.'],
+    ['ovira', 'Če bo KYC ostal tako počasen, je to {ovira} za zagon.'],
+  ],
+  sw: [
+    ['kufikia mwisho wa wiki', 'Tunahitaji mkataba wa mtoa huduma usainiwe {kufikia mwisho wa wiki}.'],
+    ['kupanga mkutano', 'Hebu {tupange mkutano} na timu ya sheria Jumatano.'],
+    ['kipaumbele cha juu', 'Uzinduzi wa malipo ya kadi ni {kipaumbele cha juu} robo hii.'],
+    ['kikwazo', 'KYC ikibaki polepole hivi, ni {kikwazo} kwa uzinduzi.'],
+  ],
+  sv: [
+    ['före veckans slut', 'Avtalet med leverantören måste vara påskrivet {före veckans slut}.'],
+    ['boka ett möte', 'Vi {bokar ett möte} med juristerna på onsdag.'],
+    ['högsta prioritet', 'Lanseringen av kortbetalningar har {högsta prioritet} det här kvartalet.'],
+    ['ett hinder', 'Om KYC förblir så långsamt är det {ett hinder} för lanseringen.'],
+  ],
+  th: [
+    ['ภายในสิ้นสัปดาห์', 'เราต้องเซ็นสัญญากับผู้ให้บริการ{ภายในสิ้นสัปดาห์}'],
+    ['นัดประชุม', 'วันพุธเรา{นัดประชุม}กับฝ่ายกฎหมายกันเถอะ'],
+    ['ความสำคัญอันดับหนึ่ง', 'การเปิดตัวระบบชำระเงินด้วยบัตรคือ{ความสำคัญอันดับหนึ่ง}ของไตรมาสนี้'],
+    ['อุปสรรค', 'ถ้า KYC ยังช้าแบบนี้ จะเป็น{อุปสรรค}ต่อการเปิดตัว'],
+  ],
+  tr: [
+    ['hafta sonuna kadar', 'Sağlayıcı sözleşmesinin {hafta sonuna kadar} imzalanması gerekiyor.'],
+    ['toplantı ayarlamak', 'Çarşamba günü hukuk ekibiyle {bir toplantı ayarlayalım}.'],
+    ['bir numaralı öncelik', 'Kartla ödeme lansmanı bu çeyreğin {bir numaralı önceliği}.'],
+    ['engel', 'KYC bu kadar yavaş kalırsa, lansman için {engel} olur.'],
+  ],
+  ur: [
+    ['ہفتے کے آخر تک', 'پرووائیڈر کا معاہدہ {ہفتے کے آخر تک} سائن ہونا چاہیے۔'],
+    ['میٹنگ رکھنا', 'بدھ کو لیگل کے ساتھ {ایک میٹنگ رکھتے ہیں}۔'],
+    ['سب سے بڑی ترجیح', 'اس سہ ماہی کارڈ پیمنٹ کا اجرا {سب سے بڑی ترجیح} ہے۔'],
+    ['رکاوٹ', 'اگر KYC اتنا سست رہا تو یہ لانچ کے لیے {رکاوٹ} ہے۔'],
+  ],
+  uz: [
+    ['hafta oxirigacha', 'Provayder bilan shartnoma {hafta oxirigacha} imzolanishi kerak.'],
+    ['uchrashuv belgilash', 'Chorshanba kuni yuristlar bilan {uchrashuv belgilaylik}.'],
+    ['asosiy ustuvorlik', 'Karta to‘lovlarini ishga tushirish bu chorakning {asosiy ustuvorligi}.'],
+    ['to‘siq', 'Agar KYC shunday sekin qolsa, bu ishga tushirish uchun {to‘siq} bo‘ladi.'],
+  ],
+  vi: [
+    ['trước cuối tuần', 'Chúng ta cần ký hợp đồng với nhà cung cấp {trước cuối tuần}.'],
+    ['sắp xếp một cuộc họp', 'Hãy {sắp xếp một cuộc họp} với bộ phận pháp lý vào thứ Tư.'],
+    ['ưu tiên hàng đầu', 'Ra mắt thanh toán bằng thẻ là {ưu tiên hàng đầu} trong quý này.'],
+    ['trở ngại', 'Nếu KYC vẫn chậm như vậy, đó là {trở ngại} cho việc ra mắt.'],
+  ],
+}
