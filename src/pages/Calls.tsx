@@ -40,8 +40,7 @@ export default function Calls() {
     for (const f of Array.from(files ?? [])) add(await f.text(), f.name)
   }
 
-  const loadSample = async (name: string) => add(await (await fetch(`samples/${name}`)).text(), name)
-  // All demo calls, then a simulated practice history for the top phrases so the Study list isn't empty.
+  // The sample call with its five expressions and a short practice history: no AI call needed.
   const loadDemo = () => {
     setAdding(false)
     return loadSampleData(state, dispatch)
@@ -111,15 +110,10 @@ export default function Calls() {
               </span>
             </label>
             <div className="samples">
-              <span className="muted">Demo meetings (AI-written):</span>
-              <button onClick={loadDemo} title="Loads all demo calls and gives the top phrases a simulated practice history">
-                Load demo data
+              <span className="muted">Demo meeting (AI-written):</span>
+              <button onClick={loadDemo} disabled={loaded.has(SAMPLES[0])} title="Loads the sample meeting with five expressions to practise">
+                {loaded.has(SAMPLES[0]) ? '✓ Demo data loaded' : 'Load demo data'}
               </button>
-              {SAMPLES.map((s, i) => (
-                <button key={s} className="ghost" disabled={loaded.has(s)} onClick={() => loadSample(s)}>
-                  {loaded.has(s) ? '✓ ' : '+ '}Call {i + 1}
-                </button>
-              ))}
             </div>
             {error && <p className="error">{error}</p>}
           </section>

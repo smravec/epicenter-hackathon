@@ -15,11 +15,7 @@ export default function Home() {
   useEffect(() => {
     if (state.transcripts.length === 0) loadSampleData(state, dispatch)
     // Dashboards made before the practice calendar existed get its sample history too.
-    else {
-      if (!state.demoActivity) dispatch({ type: 'seedActivity' })
-      if (!state.extrasSeeded) dispatch({ type: 'seedExtras' })
-      if (!state.usageSeeded) dispatch({ type: 'seedUsage' })
-    }
+    else if (!state.demoActivity) dispatch({ type: 'seedActivity' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.transcripts.length])
   const { open, openWith } = usePractice()

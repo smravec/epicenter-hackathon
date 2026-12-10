@@ -17,6 +17,7 @@ export function buildInput(state: State): BuiltInput {
   const skipped: BuiltInput['skipped'] = []
   const meetings: AnalysisInput['meetings'] = []
   for (const t of state.transcripts) {
+    if (t.sample) continue // the sample call is never sent to the AI: its expressions are built in
     if (!t.consent) {
       skipped.push({ title: t.title, reason: 'no consent confirmed' })
       continue

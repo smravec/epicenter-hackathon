@@ -14,6 +14,7 @@ export interface Transcript {
   uploadedAt: number
   consent?: boolean // the speaker agreed to their call being analyzed; only consented calls go to the AI
   speaker?: string // whose speech to analyze in this call; unset = the speaker from Settings
+  sample?: boolean // the built-in sample call: never sent to the AI, never mined by the rule-based finder
   lines: Line[]
 }
 
@@ -130,12 +131,6 @@ export interface State {
   onboardedAt?: number
   /** Sample answers per past day (YYYY-MM-DD), set with the sample data so the activity calendar isn't empty. */
   demoActivity?: Record<string, number>
-  /** The extra sample expressions (src/lib/extraSamples.ts) were added. */
-  extrasSeeded?: boolean
-  /** Sample uses in meetings were added to some phrases (seedUsage in src/lib/demo.ts). */
-  usageSeeded?: boolean
-  /** The vocabulary is being rebuilt from Claude's meeting analysis: the next analysis gives its phrases a sample history. */
-  aiSeedPending?: boolean
   /** Where meetings come from: Google Calendar, note-takers, an API key. Demo only: no real sign-in happens yet. */
   connections?: Connection[]
 }

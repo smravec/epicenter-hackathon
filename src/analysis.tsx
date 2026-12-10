@@ -69,15 +69,13 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
   )
 
   useEffect(() => {
-    if (!configured || !state.transcripts.length) return
+    // Only the learner's own calls are analysed; the sample call comes with its expressions built in.
+    if (!configured || !state.transcripts.some((t) => !t.sample)) return
     if (state.analysis.status === 'running') return
-    if (state.aiSeedPending) {
-      // Rebuilding the vocabulary: run even if these calls were analysed before, but don't loop on a failure.
-      if (state.analysis.status === 'error' && signature === attempted.current) return
-    } else if (signature === state.analysis.signature || signature === attempted.current) return
+    if (signature === state.analysis.signature || signature === attempted.current) return
     const t = setTimeout(run, 1200) // let several uploads land first
     return () => clearTimeout(t)
-  }, [configured, signature, state.analysis.status, state.analysis.signature, state.aiSeedPending, state.transcripts.length, run])
+  }, [configured, signature, state.analysis.status, state.analysis.signature, state.transcripts, run])
 
   return <AnalysisCtx.Provider value={{ configured, run }}>{children}</AnalysisCtx.Provider>
 }

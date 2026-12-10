@@ -103,7 +103,7 @@ export function Row({ p }: { p: Phrase }) {
           <div className="muted small">
             {p.ai ? (
               <>
-                {p.ai.sense} · <span lang={state.settings.native}>{p.ai.nativeMeaning}</span> · instead of “{p.ai.originalExpression}”
+                {p.ai.sense} · <span lang={state.settings.native}>{phraseInNative(p, state.settings.native) ?? p.ai.nativeMeaning}</span> · instead of “{p.ai.originalExpression}”
               </>
             ) : p.source === 'manual' ? (
               p.why ?? ''

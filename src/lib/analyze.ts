@@ -40,6 +40,7 @@ export function reanalyze(phrases: Phrase[], transcripts: Transcript[], learner:
   const corpus = corpusText(transcripts)
   const found = new Map<string, Occurrence[]>()
   for (const t of transcripts) {
+    if (t.sample) continue // the sample call comes with its own expressions (src/lib/demoVocabulary.ts)
     const speaker = trackedSpeaker(t, learner)
     for (const l of t.lines) {
       if (!speaker || l.speaker !== speaker) continue

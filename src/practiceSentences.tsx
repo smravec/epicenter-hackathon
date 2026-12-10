@@ -9,14 +9,17 @@ import { trackedSpeaker } from './lib/parse'
 import { NATIVE_LANGUAGES } from './lib/sentences'
 import type { PracticeInput, PracticeOutput } from '../shared/practice-contract'
 import type { Phrase, State } from './types'
+import { isDemoPhrase } from './lib/demoVocabulary'
 
 const BATCH = 8
 const TRIES = 3
 
-function speakerLines(s: State): string[] {
+// The sample expressions are asked about with the sample call's lines only, so every learner
+// with the same mother tongue sends the same request and the server answers it from its cache.
+function speakerLines(s: State, demo = false): string[] {
   const lines: string[] = []
   for (const t of s.transcripts) {
-    if (!t.consent) continue
+    if (!t.consent || Boolean(t.sample) !== demo) continue
     const who = trackedSpeaker(t, s.learner)
     if (!who) continue
     for (const l of t.lines) if (l.speaker === who && l.text.trim().split(/\s+/).length >= 4) lines.push(l.text.trim())
@@ -31,7 +34,7 @@ export async function fetchPractice(s: State, phrases: Phrase[]): Promise<Practi
   const native = s.settings.native
   const body: PracticeInput = {
     native_language: NATIVE_LANGUAGES[native] ?? native,
-    speaker_lines: speakerLines(s),
+    speaker_lines: speakerLines(s, phrases.every(isDemoPhrase)),
     phrases: phrases.slice(0, BATCH).map((p) => ({ id: p.id, phrase: p.text, meaning: p.ai?.sense ?? p.why })),
   }
   try {
@@ -69,7 +72,9 @@ export function PracticeSentences() {
       configured.current ??= await isAnalysisConfigured()
       if (!configured.current || cancelled || busy.current) return
       busy.current = true
-      const batch = missing.slice(0, BATCH)
+      // Sample expressions go in a batch of their own (see speakerLines).
+      const demo = missing.filter(isDemoPhrase)
+      const batch = (demo.length ? demo : missing).slice(0, BATCH)
       batch.forEach((p) => tries.current.set(`${native}|${p.id}`, (tries.current.get(`${native}|${p.id}`) ?? 0) + 1))
       const entries = await fetchPractice(stateRef.current, batch)
       busy.current = false

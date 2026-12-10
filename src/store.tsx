@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useReducer, useState, type ReactN
 import { sampleActivity } from './lib/activity'
 import type { AnalysisState, Phrase, Settings, State, Transcript, Translation, Connection, ConnectionSource } from './types'
 import { mergeAi, type AnalysisResult } from './lib/ai'
-import { seedAi, seedExtras, seedPractice, seedUsage } from './lib/demo'
+import { seedDemo } from './lib/demo'
 import { detectUsage, manualPriority, reanalyze } from './lib/analyze'
 import { speakersOf } from './lib/parse'
 import { DEFAULT_SETTINGS, fitToSchedule } from './lib/schedule'
@@ -20,11 +20,8 @@ type Action =
   | { type: 'addManual'; text: string; note?: string; translation?: string; examples?: { english: string; native: string }[] }
   | { type: 'review'; id: string; graded: Graded; exercise: ExerciseType; firstTry: boolean; said?: string; sentence?: number }
   | { type: 'practiceClosed' }
-  | { type: 'seedPractice' }
   | { type: 'seedActivity' }
-  | { type: 'seedExtras' }
-  | { type: 'seedUsage' }
-  | { type: 'useAiVocabulary' }
+  | { type: 'seedDemo'; transcript: Transcript }
   | { type: 'addPractice'; native: string; entries: Record<string, { en: string; text: string }[]> }
   | { type: 'addTranslations'; entries: Record<string, Translation> }
   | { type: 'deletePhrase'; id: string }
@@ -138,16 +135,6 @@ function reducer(s: State, a: Action): State {
       return { ...s, transcripts: s.transcripts.map((t) => (t.id === a.id ? { ...t, consent: a.consent } : t)) }
     case 'analysisStarted':
       return { ...s, analysis: { ...s.analysis, status: 'running', error: undefined } }
-    case 'useAiVocabulary':
-      // Drop the rule-based and sample phrases (hand-added ones stay) and let Claude's analysis fill the vocabulary.
-      return {
-        ...s,
-        phrases: s.phrases.filter((p) => p.source === 'manual'),
-        aiSeedPending: true,
-        extrasSeeded: true,
-        usageSeeded: false,
-        analysis: { ...s.analysis, status: 'idle', signature: undefined, error: undefined },
-      }
     case 'analysisDone': {
       const next: State = {
         ...s,
@@ -165,8 +152,7 @@ function reducer(s: State, a: Action): State {
           error: undefined,
         },
       }
-      // First analysis after the vocabulary was rebuilt: give Claude's phrases a sample practice history.
-      return s.aiSeedPending ? seedUsage({ ...seedAi(next, now), aiSeedPending: false }) : next
+      return next
     }
     case 'analysisFailed':
       return { ...s, analysis: { ...s.analysis, status: a.unavailable ? 'unavailable' : 'error', error: a.error, skipped: a.skipped ?? s.analysis.skipped } }
@@ -174,14 +160,10 @@ function reducer(s: State, a: Action): State {
       return { ...s, practiceClosedAt: now }
     case 'addTranslations':
       return { ...s, translations: { ...s.translations, ...a.entries } }
-    case 'seedPractice':
-      return seedPractice(s, now)
     case 'addPractice':
       return { ...s, phrases: s.phrases.map((p) => (a.entries[p.id]?.length ? { ...p, practice: { ...p.practice, [a.native]: a.entries[p.id] } } : p)) }
-    case 'seedUsage':
-      return s.usageSeeded ? s : seedUsage(s)
-    case 'seedExtras':
-      return s.extrasSeeded ? s : seedExtras(s, now)
+    case 'seedDemo':
+      return seedDemo(s, a.transcript, now)
     case 'seedActivity':
       return s.demoActivity ? s : { ...s, demoActivity: sampleActivity(now, s.settings.days) }
     case 'reset':
