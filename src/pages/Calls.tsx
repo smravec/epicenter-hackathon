@@ -4,7 +4,7 @@ import { Icon } from '../icons'
 import { useLocation } from 'react-router-dom'
 import { SAMPLE_FILES, useStore } from '../store'
 import { loadSampleData } from '../lib/samples'
-import { callSpeakers, parseTranscript, trackedSpeaker } from '../lib/parse'
+import { parseTranscript, trackedSpeaker } from '../lib/parse'
 import { Empty, PageHeader } from '../components'
 import type { Phrase, Transcript } from '../types'
 import { aiSwap, improvementsFor } from '../lib/improvements'
@@ -129,7 +129,6 @@ export default function Calls() {
               <tr>
                 <th className="expand-col" aria-label="Details" />
                 <th>Call</th>
-                <th>Speaker to track</th>
                 <th className="num">Your turns</th>
                 <th className="num">Weak spots</th>
                 <th className="num" title="Expressions from your study plan that you used in this meeting">
@@ -177,7 +176,6 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
 
 function CallRow({ t, open, onToggle }: { t: Transcript; open: boolean; onToggle: () => void }) {
   const { state, dispatch } = useStore()
-  const speakers = callSpeakers(t)
   const speaker = trackedSpeaker(t, state.learner)
   const mine = speaker ? t.lines.filter((l) => l.speaker === speaker) : []
   const [tab, setTab] = useState<'improve' | 'plan' | 'transcript'>('improve')
@@ -203,23 +201,6 @@ function CallRow({ t, open, onToggle }: { t: Transcript; open: boolean; onToggle
         <td>
           <strong>{t.title}</strong>
           <div className="muted small">{t.date || t.fileName}</div>
-        </td>
-        <td className="small speaker-cell" onClick={(e) => e.stopPropagation()}>
-          <select
-            className={speaker ? 'call-speaker' : 'call-speaker missing'}
-            aria-label={`Speaker to analyze in ${t.title}`}
-            title="Whose speech to analyze in this call. Only this person's turns feed the study list."
-            value={speaker}
-            onChange={(e) => dispatch({ type: 'setCallSpeaker', id: t.id, speaker: e.target.value })}
-          >
-            {!speaker && <option value="">Choose a speaker…</option>}
-            {speakers.map((name) => (
-              <option key={name} value={name}>
-                {name}
-                {name === state.learner ? ' (from Settings)' : ''}
-              </option>
-            ))}
-          </select>
         </td>
         <td className="num" data-label="Your turns">{mine.length}</td>
         <td className="num" data-label="Weak spots">{weak.length || '—'}</td>

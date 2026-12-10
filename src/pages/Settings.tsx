@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { PageHeader } from '../components'
 import { DAY_NAMES, DEFAULT_SETTINGS, UNIT_LABEL } from '../lib/schedule'
@@ -13,24 +12,10 @@ const WEEK = [1, 2, 3, 4, 5, 6, 0]
 const clamp = (v: number, lo: number, hi: number) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo)
 
 export default function Settings() {
-  const { state, dispatch, speakers } = useStore()
+  const { state, dispatch } = useStore()
   const s = state.settings
   const set = (settings: Partial<S>) => dispatch({ type: 'updateSettings', settings })
-  // Typed freely; saved on Enter or when the field loses focus, so the analysis doesn't re-run on every keystroke.
-  const [speakerDraft, setSpeakerDraft] = useState(state.learner)
-  useEffect(() => setSpeakerDraft(state.learner), [state.learner])
-  const commitSpeaker = () => {
-    const name = speakerDraft.trim()
-    if (name !== state.learner) dispatch({ type: 'setLearner', learner: name })
-    else setSpeakerDraft(name)
-  }
   const overnight = s.endTime <= s.time
-  // How much each speaker talks across the uploaded calls, to tell similar names apart.
-  const stats = (name: string) => {
-    const calls = state.transcripts.filter((t) => t.lines.some((l) => l.speaker === name)).length
-    const turns = state.transcripts.reduce((n, t) => n + t.lines.filter((l) => l.speaker === name).length, 0)
-    return `${calls} call${calls === 1 ? '' : 's'}, ${turns} turn${turns === 1 ? '' : 's'}`
-  }
 
   return (
     <>
@@ -59,36 +44,6 @@ export default function Settings() {
             <Link to="/integrations">Manage integrations</Link>
           </div>
         </div>
-        <div className="field">
-          <div className="label">
-            <strong>Default speaker to track</strong>
-            <span className="muted small">The person whose speech the app analyzes for phrases to learn. Each call uses this name unless you pick another speaker for it on Calls.</span>
-          </div>
-          <div className="stack">
-            <input
-              id="learner"
-              className="speaker-input"
-              aria-label="Default speaker to track"
-              placeholder="Name as it appears in the transcripts"
-              value={speakerDraft}
-              onChange={(e) => setSpeakerDraft(e.target.value)}
-              onBlur={commitSpeaker}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') commitSpeaker()
-                if (e.key === 'Escape') setSpeakerDraft(state.learner)
-              }}
-            />
-            <span className="muted small">
-              {!state.learner
-                ? 'No speaker set yet.'
-                : speakers.includes(state.learner)
-                  ? `Found in ${stats(state.learner)}.`
-                  : `“${state.learner}” doesn't speak in any uploaded call, so calls need a speaker picked on Calls.`}
-              {speakers.length > 0 && ` Speakers in your calls: ${speakers.join(', ')}.`}
-            </span>
-          </div>
-        </div>
-
         <div className="field">
           <div className="label">
             <strong>Status</strong>

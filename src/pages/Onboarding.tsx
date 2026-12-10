@@ -14,7 +14,7 @@ import '../onboarding.css'
 // To add a question, add a step to STEPS: what Memo says, the question, and a component
 // that renders the answer fields and the buttons (see StepProps).
 
-type Draft = Pick<Settings, 'target' | 'native' | 'days' | 'time' | 'endTime' | 'popupEvery' | 'popupUnit' | 'perSession'> & { connection?: Connection; learner: string }
+type Draft = Pick<Settings, 'target' | 'native' | 'days' | 'time' | 'endTime' | 'popupEvery' | 'popupUnit' | 'perSession'> & { connection?: Connection }
 
 interface StepProps {
   draft: Draft
@@ -36,11 +36,6 @@ const STEPS: { memo: string; title: string; Body: (p: StepProps) => ReactNode }[
     Body: ConnectStep,
   },
   {
-    memo: 'In a meeting transcript everyone is listed by name. Tell me yours so I study only what you say.',
-    title: 'What’s your name on Google Meet?',
-    Body: SpeakerStep,
-  },
-  {
     memo: 'Last one! When should I pop up for a quick practice? A few phrases at a time works best.',
     title: 'Set your study schedule',
     Body: ScheduleStep,
@@ -52,14 +47,13 @@ export default function Onboarding() {
   const navigate = useNavigate()
   const [i, setI] = useState(0)
   const { target, native, days, time, endTime, popupEvery, popupUnit, perSession } = state.settings
-  const [draft, setDraft] = useState<Draft>({ target, native, days, time, endTime, popupEvery, popupUnit, perSession, connection: state.connections?.find((c) => c.source !== 'api'), learner: state.learner })
+  const [draft, setDraft] = useState<Draft>({ target, native, days, time, endTime, popupEvery, popupUnit, perSession, connection: state.connections?.find((c) => c.source !== 'api') })
   const step = STEPS[i]
   const last = i === STEPS.length - 1
 
   const next = () => {
     if (!last) return setI(i + 1)
-    const { connection, learner, ...settings } = draft
-    if (learner.trim() !== state.learner) dispatch({ type: 'setLearner', learner: learner.trim() })
+    const { connection, ...settings } = draft
     dispatch({ type: 'completeOnboarding', settings, connection })
     navigate('/home')
   }
@@ -256,56 +250,7 @@ function ConnectStep({ draft, set, next, back, last }: StepProps) {
   )
 }
 
-/* ---------- Question 3: the speaker to track ---------- */
-
-function SpeakerStep({ draft, set, next, back, last }: StepProps) {
-  const { speakers } = useStore()
-  const name = draft.learner
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    if (name.trim()) next()
-  }
-  return (
-    <form className="onb-fields" onSubmit={submit}>
-      <label className="onb-field">
-        <span>Your name as it shows in Google Meet</span>
-        <input
-          className="onb-select"
-          value={name}
-          onChange={(e) => set({ learner: e.target.value })}
-          placeholder="e.g. Anna Virtanen"
-          autoComplete="name"
-          list={speakers.length ? 'onb-speakers' : undefined}
-          autoFocus
-        />
-        {speakers.length > 0 && (
-          <datalist id="onb-speakers">
-            {speakers.map((s) => (
-              <option key={s} value={s} />
-            ))}
-          </datalist>
-        )}
-      </label>
-      <p className="onb-hint">
-        <Icon name="bulb" size={15} />
-        <span>Use the exact display name of your Google account. You can change it later in Settings, or per meeting.</span>
-      </p>
-      <div className="onb-actions">
-        {back}
-        <div className="onb-actions-right">
-          <button type="button" className="onb-skip-step" onClick={next}>
-            Skip this step
-          </button>
-          <button type="submit" className="onb-next" disabled={!name.trim()}>
-            {last ? 'Start learning' : 'Continue'} <Icon name="arrow" size={18} />
-          </button>
-        </div>
-      </div>
-    </form>
-  )
-}
-
-/* ---------- Question 4: study days, schedule, phrases per repetition ---------- */
+/* ---------- Question 3: study days, schedule, phrases per repetition ---------- */
 
 const WEEK = [1, 2, 3, 4, 5, 6, 0] // Monday first; values are JS getDay() numbers
 const clamp = (v: number, lo: number, hi: number) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo)

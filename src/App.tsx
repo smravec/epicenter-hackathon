@@ -61,11 +61,6 @@ function Sidebar() {
         </NavLink>
       </nav>
       <div className="learner">
-        {state.learner && (
-          <NavLink to="/settings" className="tracking" title="Change in Settings">
-            Tracking <strong>{state.learner}</strong>
-          </NavLink>
-        )}
         <button
           className="link"
           onClick={() => {
@@ -113,7 +108,7 @@ function TopBar() {
             </span>
           )}
         </button>
-        <Link to="/settings" className="avatar" title={state.learner ? `Tracking ${state.learner} · Settings` : 'Settings'} aria-label="Settings">
+        <Link to="/settings" className="avatar" title="Settings" aria-label="Settings">
           {initials || <Icon name="settings" size={18} />}
         </Link>
       </div>

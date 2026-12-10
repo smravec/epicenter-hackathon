@@ -4,7 +4,7 @@ import type { AnalysisState, Phrase, Settings, State, Transcript, Translation, C
 import { mergeAi, type AnalysisResult } from './lib/ai'
 import { seedDemo } from './lib/demo'
 import { detectUsage, manualPriority, reanalyze } from './lib/analyze'
-import { speakersOf } from './lib/parse'
+import { callSpeakers, speakersOf, trackedSpeaker } from './lib/parse'
 import { DEFAULT_SETTINGS, fitToSchedule } from './lib/schedule'
 import { isLearnt, newModel, nextDue, record, setClock, type ExerciseType, type Graded } from './lib/model'
 
@@ -14,8 +14,6 @@ import { isLearnt, newModel, nextDue, record, setClock, type ExerciseType, type 
 type Action =
   | { type: 'addTranscript'; transcript: Transcript }
   | { type: 'removeTranscript'; id: string }
-  | { type: 'setLearner'; learner: string }
-  | { type: 'setCallSpeaker'; id: string; speaker: string }
   | { type: 'setStatus'; id: string; status: Phrase['status'] }
   | { type: 'addManual'; text: string; note?: string; translation?: string; examples?: { english: string; native: string }[] }
   | { type: 'review'; id: string; graded: Graded; exercise: ExerciseType; firstTry: boolean; said?: string; sentence?: number }
@@ -46,22 +44,16 @@ function reducer(s: State, a: Action): State {
   const now = Date.now()
   switch (a.type) {
     case 'addTranscript': {
-      const transcripts = [...s.transcripts, a.transcript]
-      const learner = s.learner || guessLearner(transcripts)
-      const phrases = detectUsage(s.phrases, a.transcript, learner, now)
+      const learner = s.learner || guessLearner([...s.transcripts, a.transcript])
+      const t = withSpeaker(a.transcript, s.transcripts, learner)
+      const transcripts = [...s.transcripts, t]
+      const phrases = detectUsage(s.phrases, t, learner, now)
       return { ...s, learner, transcripts, phrases: reanalyze(phrases, transcripts, learner, now, s.analysis.engine !== 'ai') }
     }
     case 'removeTranscript': {
       const transcripts = s.transcripts.filter((t) => t.id !== a.id)
       return { ...s, transcripts, phrases: reanalyze(s.phrases, transcripts, s.learner, now, s.analysis.engine !== 'ai') }
     }
-    case 'setCallSpeaker': {
-      // Picking the Settings speaker clears the override, so the call follows Settings again.
-      const transcripts = s.transcripts.map((t) => (t.id === a.id ? { ...t, speaker: a.speaker === s.learner ? undefined : a.speaker } : t))
-      return { ...s, transcripts, phrases: reanalyze(s.phrases, transcripts, s.learner, now, s.analysis.engine !== 'ai') }
-    }
-    case 'setLearner':
-      return { ...s, learner: a.learner, phrases: reanalyze(s.phrases, s.transcripts, a.learner, now, s.analysis.engine !== 'ai') }
     case 'setStatus':
       return {
         ...s,
@@ -179,6 +171,20 @@ function reducer(s: State, a: Action): State {
 
 /** Add a connection, replacing an older one from the same source. */
 const upsert = (list: Connection[] | undefined, c: Connection) => [...(list ?? []).filter((x) => x.source !== c.source), c]
+
+/**
+ * Nobody picks a speaker by hand, so every new call gets one automatically: the learner if they
+ * speak in it, otherwise someone already tracked in another of your calls, otherwise whoever
+ * speaks most. The sample call keeps the speaker it came with.
+ */
+function withSpeaker(t: Transcript, others: Transcript[], learner: string): Transcript {
+  const speakers = callSpeakers(t)
+  if (t.sample || trackedSpeaker(t, learner)) return t
+  const known = new Set(others.filter((o) => !o.sample).map((o) => trackedSpeaker(o, learner)))
+  const turns = (sp: string) => t.lines.filter((l) => l.speaker === sp).length
+  const speaker = speakers.find((sp) => known.has(sp)) ?? [...speakers].sort((a, b) => turns(b) - turns(a))[0]
+  return speaker ? { ...t, speaker } : t
+}
 
 function guessLearner(transcripts: Transcript[]) {
   // The learner is the person present in every call; ties go to whoever speaks most.

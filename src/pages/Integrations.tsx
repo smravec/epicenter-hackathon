@@ -136,7 +136,7 @@ export default function Integrations() {
           <dd className="api-fields">
             <span><code>title</code> meeting name</span>
             <span><code>date</code> ISO 8601 start time</span>
-            <span><code>speaker</code> optional, your name in this meeting (defaults to Settings)</span>
+            <span><code>speaker</code> optional, your name in this meeting (if left out, BetterSaid finds you automatically)</span>
             <span><code>lines[]</code> each with <code>speaker</code>, <code>time</code> (hh:mm:ss) and <code>text</code></span>
           </dd>
           <dt>Response</dt>

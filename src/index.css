@@ -88,8 +88,6 @@ nav { display: flex; flex-direction: column; gap: 6px; }
 .count { font-size: 12px; font-variant-numeric: tabular-nums; opacity: 0.75; }
 .count.hot { background: var(--gold); color: var(--navy); padding: 1px 9px; border-radius: 99px; font-weight: 700; opacity: 1; }
 .learner { margin-top: auto; display: flex; flex-direction: column; gap: 4px; padding: 0 16px; font-size: 13px; position: relative; z-index: 1; }
-.learner .tracking { color: rgba(255, 255, 255, 0.65); text-decoration: none; }
-.learner .tracking strong { color: #fff; font-weight: 600; }
 .learner .link { align-self: flex-start; padding: 0; color: rgba(255, 255, 255, 0.55); font-size: 13px; }
 .learner .link:hover { color: #fff; }
 .hills { position: absolute; left: 0; right: 0; bottom: 0; height: 190px; pointer-events: none; }
@@ -322,8 +320,6 @@ table.calls { width: 100%; border-collapse: collapse; }
 .meetbot .bots li { display: flex; gap: 10px; align-items: center; }
 .meetbot .bots .error { margin: 0; font-size: 13px; }
 
-select.call-speaker { width: auto; max-width: 220px; padding: 5px 8px; font-size: 13px; }
-select.call-speaker.missing { border-color: var(--weak); color: var(--weak); }
 .consent { grid-column: 1 / -1; display: flex; gap: 8px; align-items: flex-start; font-size: 14px; cursor: pointer; }
 .consent input, .consent-toggle input { width: auto; margin-top: 3px; accent-color: var(--indigo); }
 .consent-toggle { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
@@ -596,7 +592,6 @@ button.mic.on .ring.r2 { animation-delay: 0.8s; }
 }
 
 /* Settings: speaker to track */
-.speaker-input { max-width: 320px; }
 
 /* Dashboard: a learnt phrase to use in the next meeting */
 .use-it { display: flex; flex-direction: column; gap: 8px; overflow: hidden; background: linear-gradient(160deg, #f3f1ff 0%, #fff 70%); }
@@ -975,8 +970,6 @@ button.next-timed::before { content: ''; position: absolute; inset: 0; z-index: 
   .calls tr.row td { display: block; padding: 0; border: none; }
   .calls tr.row td.expand-col { grid-row: 1; grid-column: 1; }
   .calls tr.row td:nth-child(2) { grid-row: 1; grid-column: 2 / -1; }
-  .calls tr.row td.speaker-cell { grid-row: 2; grid-column: 2 / -1; }
-  .calls tr.row td.speaker-cell select { width: 100%; max-width: 100%; }
   .calls tr.row td.num[data-label] { grid-row: 3; text-align: left; display: flex; flex-direction: column-reverse; gap: 1px; font-weight: 700; }
   .calls tr.row td.num[data-label]::after { content: attr(data-label); font-size: 11px; font-weight: 500; color: var(--muted); }
   .calls tr.row td.num[data-label="Your turns"] { grid-column: 2; }

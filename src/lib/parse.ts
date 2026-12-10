@@ -45,8 +45,8 @@ export function parseTranscript(raw: string, fileName: string): Omit<Transcript,
 export const callSpeakers = (t: Transcript) => [...new Set(t.lines.map((l) => l.speaker))]
 
 /**
- * Whose speech is analyzed in this call: the call's own choice, otherwise the
- * speaker from Settings. Empty when that person doesn't speak in the call.
+ * Whose speech is analyzed in this call: the speaker picked for it when it was added,
+ * otherwise the learner. Empty when that person doesn't speak in the call.
  */
 export function trackedSpeaker(t: Transcript, learner: string): string {
   const speakers = callSpeakers(t)
