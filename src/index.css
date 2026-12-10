@@ -927,3 +927,144 @@ button.next-timed::before { content: ''; position: absolute; inset: 0; z-index: 
 .study-row .row-main { grid-template-columns: 30px minmax(0, 1fr) 86px 86px 150px auto; }
 @media (max-width: 700px) { .study-row .row-main { grid-template-columns: 30px minmax(0, 1fr) 60px 60px 110px auto; } }
 .study-row .expand-btn.open { transform: rotate(90deg); }
+
+/* ============================================================
+   Phones and narrow tablets
+   The sidebar becomes a tab bar at the bottom, tables become cards,
+   and every row stacks so nothing is wider than the screen.
+   ============================================================ */
+@media (max-width: 820px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  main { min-width: 0; padding: 6px 16px calc(92px + env(safe-area-inset-bottom)); }
+
+  /* Bottom tab bar */
+  .sidebar {
+    position: fixed; top: auto; bottom: 0; left: 0; right: 0; z-index: 40; height: auto;
+    flex-direction: row; gap: 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); overflow: visible;
+    box-shadow: 0 -8px 24px rgba(16, 24, 48, 0.18);
+  }
+  .sidebar .brand { display: none; }
+  .sidebar nav { flex: 1; flex-direction: row; gap: 2px; justify-content: space-between; }
+  .sidebar nav a {
+    flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 3px;
+    padding: 7px 2px; border-radius: 12px; font-size: 11px; font-weight: 600; text-align: center; white-space: nowrap; position: relative;
+  }
+  .sidebar nav a .grow { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .sidebar nav a.active { box-shadow: none; }
+  .sidebar nav .count { display: none; }
+
+  /* Top bar: the page title and a compact Start session */
+  .topbar { padding: 8px 0 14px; gap: 10px; }
+  .topbar-title { font-size: 28px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topbar-actions { gap: 8px; flex-shrink: 0; }
+  .topbar-start { padding: 9px 14px; font-size: 14px; gap: 6px; }
+  .avatar { width: 40px; height: 40px; font-size: 14px; }
+  .page-header h1 { font-size: 28px; }
+
+  /* Long text never pushes the page sideways */
+  main p, main strong, main .muted { overflow-wrap: anywhere; }
+  .demo-banner { white-space: normal; }
+
+  /* Meetings: each call is a card */
+  table.calls, .calls tbody { display: block; }
+  .calls thead { display: none; }
+  .calls tr.row {
+    display: grid; grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px 10px; padding: 14px 14px 12px; border-bottom: 1px solid var(--line);
+  }
+  .calls tr.row td { display: block; padding: 0; border: none; }
+  .calls tr.row td.expand-col { grid-row: 1; grid-column: 1; }
+  .calls tr.row td:nth-child(2) { grid-row: 1; grid-column: 2 / -1; }
+  .calls tr.row td.speaker-cell { grid-row: 2; grid-column: 2 / -1; }
+  .calls tr.row td.speaker-cell select { width: 100%; max-width: 100%; }
+  .calls tr.row td.num[data-label] { grid-row: 3; text-align: left; display: flex; flex-direction: column-reverse; gap: 1px; font-weight: 700; }
+  .calls tr.row td.num[data-label]::after { content: attr(data-label); font-size: 11px; font-weight: 500; color: var(--muted); }
+  .calls tr.row td.num[data-label="Your turns"] { grid-column: 2; }
+  .calls tr.row td.num[data-label="Weak spots"] { grid-column: 3; }
+  .calls tr.row td.num[data-label="Study phrases used"] { grid-column: 4; }
+  .calls tr.row td.remove-cell { grid-row: 4; grid-column: 2 / -1; text-align: left; }
+  .calls tr.detail { display: block; }
+  .calls tr.detail td { display: block; padding: 8px 12px 18px; }
+  .add-bar { gap: 12px; }
+  .add-bar-text { min-width: 0; }
+
+  /* Vocabulary: the expression on top, its numbers in a row below */
+  .vocab-tabs { width: 100%; }
+  .vocab-tab { flex: 1 1 auto; justify-content: center; }
+  .add-expression form { grid-template-columns: minmax(0, 1fr) auto; }
+  .add-expression form input { min-width: 0; }
+  .study-row .row-main {
+    grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr);
+    grid-template-areas: 'btn text text text' '. seen used pct' '. del del del';
+    gap: 10px 12px; align-items: center;
+  }
+  .study-row .row-main > :first-child { grid-area: btn; align-self: start; }
+  .study-row .row-main > .grow { grid-area: text; min-width: 0; }
+  .study-row .row-main > .noticed:not(.used-count) { grid-area: seen; }
+  .study-row .row-main > .used-count { grid-area: used; }
+  .study-row .row-main > .phrase-progress { grid-area: pct; width: auto; justify-self: stretch; }
+  .study-row .row-main > .phrase-progress .track { width: auto; flex: 1; }
+  .study-row .row-main > .remove-btn { grid-area: del; justify-self: start; padding: 0; }
+  .study-row .noticed { align-items: flex-start; text-align: left; }
+  .title-row { flex-wrap: wrap; }
+
+  /* Progress */
+  .progress-toolbar { flex-wrap: wrap; gap: 10px; }
+  .period-switch { max-width: 100%; overflow-x: auto; }
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .kpi { min-width: 0; padding: 14px; }
+  .kpi-value { font-size: 26px; }
+  .hbars li { grid-template-columns: minmax(0, 110px) minmax(0, 1fr) 32px; }
+
+  /* Settings and integrations */
+  .field { padding: 16px 0; }
+  .field > * { min-width: 0; }
+  .integ li, .integ-row { flex-wrap: wrap; }
+}
+
+.topbar-start-short { display: none; }
+@media (max-width: 820px) {
+  .sidebar nav a { font-size: 10.5px; letter-spacing: -0.01em; padding: 7px 0; }
+  .progress-toolbar > .memo { display: none; }
+}
+@media (max-width: 520px) {
+  .topbar-start-label { display: none; }
+  .topbar-start-short { display: inline; }
+}
+@media (max-width: 420px) {
+  .topbar-start { padding: 9px 12px; }
+  .topbar-title { font-size: 24px; }
+  .study-row .row-main { grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px 10px; }
+}
+
+
+/* Practice on a phone: the whole screen, the sentence first, the actions in one footer row */
+@media (max-width: 820px) {
+  .modal.practice { width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .modal.practice .modal-head { padding: calc(10px + env(safe-area-inset-top)) 16px 4px; }
+  .modal.practice .modal-body { padding: 8px 20px 12px; }
+  .modal.practice .native { font-size: 24px; }
+  .modal.practice .modal-foot {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px;
+    padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+  .modal.practice .modal-foot .secondary-actions { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .modal.practice .modal-foot .secondary-actions .link { font-size: 13px; padding: 2px 0; }
+  .modal.practice .modal-foot button:not(.link) { padding: 12px 22px; }
+  .session-results { grid-template-columns: 1fr; }
+}
+.nav-short { display: none; }
+@media (max-width: 820px) {
+  .sidebar nav .nav-long { display: none; }
+  .sidebar nav .nav-short { display: inline; }
+  /* Integrations: the name and blurb get the full width, the button goes below */
+  .integ .integ-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: start; }
+  .integ .integ-list li > :nth-child(n + 3) { grid-column: 2; justify-self: start; }
+  .integ .api-facts { grid-template-columns: 1fr; }
+  .api-facts dd { min-width: 0; overflow-wrap: anywhere; }
+  .api-code pre { overflow-x: auto; max-width: 100%; }
+}
+@media (max-width: 820px) {
+  .segmented.call-tabs { display: flex; flex-wrap: wrap; width: 100%; max-width: 100%; }
+  .segmented.call-tabs > * { flex: 1 1 auto; white-space: nowrap; }
+}

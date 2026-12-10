@@ -50,7 +50,8 @@ function Sidebar() {
         {nav.map(link)}
         <NavLink to="/integrations">
           <Icon name="plug" size={22} />
-          <span className="grow">Integrations</span>
+          <span className="grow nav-long">Integrations</span>
+          <span className="grow nav-short">Apps</span>
           {(state.connections?.length ?? 0) > 0 && <span className="count">{state.connections!.length}</span>}
         </NavLink>
         <NavLink to="/settings">
@@ -105,7 +106,7 @@ function TopBar() {
       {title ? <h1 className="topbar-title">{title}</h1> : <span aria-hidden="true" />}
       <div className="topbar-actions">
         <button className="topbar-start" onClick={open} disabled={!canPractise} title={canPractise ? 'Practise the expressions that are due, then a few new ones' : 'Nothing to practise yet: add a meeting first'}>
-          <Icon name="mic" size={18} /> Start session
+          <Icon name="mic" size={18} /> <span className="topbar-start-label">Start session</span><span className="topbar-start-short">Practise</span>
           {due > 0 && (
             <span className="topbar-due" aria-label={`${due} due`}>
               {due}

@@ -210,7 +210,7 @@ function CallRow({ t, open, onToggle }: { t: Transcript; open: boolean; onToggle
           <strong>{t.title}</strong>
           <div className="muted small">{t.date || t.fileName}</div>
         </td>
-        <td className="small" onClick={(e) => e.stopPropagation()}>
+        <td className="small speaker-cell" onClick={(e) => e.stopPropagation()}>
           <select
             className={speaker ? 'call-speaker' : 'call-speaker missing'}
             aria-label={`Speaker to analyze in ${t.title}`}
@@ -227,12 +227,12 @@ function CallRow({ t, open, onToggle }: { t: Transcript; open: boolean; onToggle
             ))}
           </select>
         </td>
-        <td className="num">{mine.length}</td>
-        <td className="num">{weak.length || '—'}</td>
-        <td className="num" title={used.length ? `Used in this meeting: ${used.join(', ')}` : 'None of your study phrases yet'}>
+        <td className="num" data-label="Your turns">{mine.length}</td>
+        <td className="num" data-label="Weak spots">{weak.length || '—'}</td>
+        <td className="num" data-label="Study phrases used" title={used.length ? `Used in this meeting: ${used.join(', ')}` : 'None of your study phrases yet'}>
           {used.length ? <span className="pill good">{used.length}</span> : '—'}
         </td>
-        <td className="num">
+        <td className="num remove-cell">
           <button
             className="link danger remove-btn"
             onClick={(e) => {

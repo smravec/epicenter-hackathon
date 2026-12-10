@@ -134,3 +134,7 @@ A spoken answer counts as correct when it contains the expression either as stor
 
 Speech recognition listens continuously and stops after 2.5 seconds of silence (8 seconds if nothing is said at all), so a short pause mid-sentence doesn't end the answer. Tapping the mic stops it at once. `SILENCE_MS` and `NO_SPEECH_MS` in `src/practice.tsx`.
 
+## Phones
+
+Below 820 px wide the sidebar becomes a tab bar at the bottom (Integrations is labelled "Apps" there), Start session becomes "Practise", meetings show as cards, vocabulary rows stack the numbers under the expression, and practice fills the whole screen. The rules are the "Phones and narrow tablets" blocks at the end of `src/index.css`.
+
