@@ -219,17 +219,26 @@ function PracticeModal({ queue: initial, onClose }: { queue: string[]; onClose: 
   )
 }
 
+/** Longest wait for a sentence to be written before the card shows without one. */
+const WRITING_MAX_MS = 6000
+
 function Writing({ phrase, onDone }: { phrase: Phrase; onDone: () => void }) {
   const { state, dispatch } = useStore()
   useEffect(() => {
     let alive = true
+    // A slow answer must not hold up the session: after WRITING_MAX_MS the card shows anyway,
+    // and a sentence that arrives later is still kept for next time.
+    const timer = setTimeout(() => alive && ((alive = false), onDone()), WRITING_MAX_MS)
     fetchPractice(state, [phrase]).then((entries) => {
-      if (!alive) return
       if (entries) dispatch({ type: 'addPractice', native: state.settings.native, entries })
+      if (!alive) return
+      alive = false
+      clearTimeout(timer)
       onDone()
     })
     return () => {
       alive = false
+      clearTimeout(timer)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phrase.id])

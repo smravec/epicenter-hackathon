@@ -1,13 +1,13 @@
 // The sample vocabulary a new dashboard starts with: five expressions from the one sample
 // meeting (public/samples/call-1-weekly-sync.txt), written out ahead of time so a new user
-// needs no AI call at all. Practice sentences come ready in the mother tongues below; for any
-// other mother tongue the app asks Claude once (marked as demo), and the server keeps that
-// answer for everyone with the same language (see server/prod.ts).
+// needs no AI call at all. Practice sentences come ready in every mother tongue of
+// src/lib/languages.ts: two each in the languages below, one each in src/lib/demoVocabularyMore.ts.
 //
 // In every sentence the expression is wrapped in {braces}: in English it is what the spoken
 // answer must contain, in the mother tongue it is underlined for the learner.
 
 import type { AiDetails, NativeLanguage, Phrase, Transcript } from '../types'
+import { MORE_LANGUAGES } from './demoVocabularyMore'
 
 export const DEMO_FILE = 'call-1-weekly-sync.txt'
 
@@ -24,8 +24,8 @@ interface DemoPhrase {
   priority: number
   /** Two practice sentences in English. */
   en: [string, string]
-  /** Per mother tongue: the expression, then the two sentences above. */
-  native: Partial<Record<NativeLanguage, [string, string, string]>>
+  /** Per mother tongue: the expression, then the two sentences above (the second may be missing). */
+  native: Partial<Record<NativeLanguage, [string, string, string?]>>
 }
 
 export const DEMO_PHRASES: DemoPhrase[] = [
@@ -161,6 +161,12 @@ export const DEMO_PHRASES: DemoPhrase[] = [
   },
 ]
 
+// Fill in the other mother tongues, and English (for an English speaker the sentence is its own prompt).
+DEMO_PHRASES.forEach((d, i) => {
+  for (const [lang, five] of Object.entries(MORE_LANGUAGES)) d.native[lang] ??= five[i]
+  d.native.en ??= [d.text, d.en[0], d.en[1]]
+})
+
 const isDemoId = new Set(DEMO_PHRASES.map((d) => d.id))
 export const isDemoPhrase = (p: Phrase) => isDemoId.has(p.id)
 
@@ -170,7 +176,7 @@ export function demoPhrases(t: Transcript, native: NativeLanguage, now: number):
     const line = t.lines.find((l) => l.text.includes(d.weak))
     const own = d.native[native]
     const practice: Phrase['practice'] = {}
-    for (const [lang, v] of Object.entries(d.native)) if (v) practice[lang] = [{ en: d.en[0], text: v[1] }, { en: d.en[1], text: v[2] }]
+    for (const [lang, v] of Object.entries(d.native)) if (v) practice[lang] = [{ en: d.en[0], text: v[1] }, ...(v[2] ? [{ en: d.en[1], text: v[2] }] : [])]
     const ai: AiDetails = {
       sense: d.sense,
       originalExpression: d.weak,
