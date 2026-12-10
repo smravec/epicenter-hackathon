@@ -5,10 +5,10 @@
   height: 100vh; height: 100dvh; overflow: hidden;
   display: grid; grid-template-rows: auto minmax(0, 1fr);
   padding: clamp(16px, 3vh, 32px) clamp(20px, 5vw, 72px);
+  /* the same pale lavender as the edges of the hero picture, so the picture melts into the page */
   background:
-    radial-gradient(900px 600px at 78% 45%, #e2defb 0%, transparent 65%),
-    radial-gradient(700px 500px at 0% 110%, #dff4f0 0%, transparent 60%),
-    var(--cloud);
+    radial-gradient(900px 600px at 0% 0%, #f8f7ff 0%, transparent 60%),
+    #f1f0fe;
 }
 .landing-top { display: flex; align-items: center; }
 .landing-brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--navy); font-family: var(--font-head); font-weight: 800; font-size: 24px; letter-spacing: -0.02em; }
@@ -36,54 +36,12 @@
 
 .landing-art { display: grid; place-items: center; min-height: 0; }
 
-/* ---------- the hero picture: a still from a video call ---------- */
-.hero-call { position: relative; margin: 0; width: min(100%, 740px); padding: 0 216px 0 0; }
-.call {
-  position: relative; display: flex; flex-direction: column; gap: 10px; aspect-ratio: 4 / 4.3;
-  padding: 12px 12px 10px; border-radius: 24px; background: #1f2230; color: #e8eaf2; box-shadow: var(--shadow-lg);
+/* ---------- the hero picture: a still from a video call, with its edges faded into the page ---------- */
+.hero-call {
+  display: block; width: min(100%, 760px); height: auto; max-height: 100%; object-fit: contain;
+  -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 78%, transparent 100%);
+  mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 78%, transparent 100%);
 }
-.call-top { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 2px 6px; }
-.call-rec { width: 8px; height: 8px; border-radius: 50%; background: #ef5b5b; }
-.call-title { font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.call-time { color: #9aa0b8; font-variant-numeric: tabular-nums; }
-.call-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(0, 2.6fr) minmax(0, 1fr); gap: 8px; }
-.call-tile { position: relative; overflow: hidden; display: grid; place-items: center; padding-bottom: 18px; border-radius: 14px; background: #2d3246; }
-.call-tile.main { grid-column: 1 / -1; padding: 0; background: #ddd0c0; }
-.call-tile.is-speaking { box-shadow: inset 0 0 0 3px #8ab4f8; }
-.call-photo { position: absolute; inset: 0; width: 100%; height: 100%; }
-.call-tile.memo-tile { background: linear-gradient(160deg, #3c3872, #2d3246); box-shadow: inset 0 0 0 3px var(--lavender); }
-.call-avatar { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 18px; }
-.call-avatar.a1 { background: #c0632b; }
-.call-avatar.a2 { background: #1f8a70; }
-.call-name {
-  position: absolute; white-space: nowrap; left: 8px; bottom: 6px; display: inline-flex; align-items: center; gap: 4px;
-  font-size: 11px; font-weight: 600; color: #fff; background: rgba(0, 0, 0, 0.45); padding: 2px 7px; border-radius: 6px;
-}
-.call-caption { padding: 9px 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.5); font-size: 15px; line-height: 1.45; color: #fff; }
-.call-caption b { color: #8ab4f8; font-weight: 700; }
-mark.bad { background: rgba(229, 72, 77, 0.22); color: #ff8f8f; font-weight: 700; padding: 0 4px; border-radius: 5px; text-decoration: underline wavy #ff6b6b; text-underline-offset: 4px; }
-.call-bar { display: flex; justify-content: center; gap: 10px; }
-.call-btn { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #3a3f55; color: #e8eaf2; }
-.call-btn.hang { width: 46px; border-radius: 99px; background: #e5484d; color: #fff; }
-
-/* Memo's speech bubble: points at Memo's tile and spills out past the window's right edge */
-.memo-say {
-  position: absolute; right: 0; bottom: 6%; width: 232px;
-  padding: 16px 18px 14px; border-radius: 20px; background: #fff; color: var(--navy);
-  box-shadow: 0 22px 50px rgba(29, 32, 48, 0.28); border: 1px solid var(--line);
-}
-.memo-say::before {
-  content: ''; position: absolute; left: -9px; top: 40px; width: 18px; height: 18px; background: #fff;
-  border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg); border-radius: 0 0 0 4px;
-}
-.memo-say-head { font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--indigo-deep); margin-bottom: 6px; }
-.memo-say-text { font-size: 16px; line-height: 1.45; }
-mark.good { background: var(--good-soft); color: var(--good); font-weight: 700; padding: 0 4px; border-radius: 5px; }
-.memo-say-note {
-  display: flex; align-items: flex-start; gap: 6px; margin-top: 12px; padding: 8px 10px; border-radius: 12px;
-  font-size: 13px; line-height: 1.35; background: var(--lavender-bg); color: var(--indigo-deep);
-}
-.memo-say-note .icon { flex: none; margin-top: 1px; }
 
 /* ---------- narrower screens: text on top, the picture below ---------- */
 @media (max-width: 1180px) {
@@ -93,19 +51,10 @@ mark.good { background: var(--good-soft); color: var(--good); font-weight: 700; 
   .landing-copy h1 { font-size: clamp(30px, 6vw, 52px); }
   .landing-sub { max-width: 560px; }
 }
-/* ---------- phones: the bubble drops below the call and overlaps its bottom edge ---------- */
+/* ---------- phones ---------- */
 @media (max-width: 640px) {
   .landing-sub { font-size: 15px; }
   .landing-eyebrow { display: none; }
   .landing-cta { padding: 13px 28px; font-size: 17px; margin-top: 0; }
-  .hero-call { width: min(100%, 480px); padding: 0 0 150px; }
-  .memo-say { top: auto; bottom: 0; right: 4%; left: 14%; width: auto; transform: none; }
-  .memo-say::before { left: auto; right: 14%; top: -9px; bottom: auto; transform: rotate(135deg); }
-  .call-caption { font-size: 13.5px; }
-  .memo-say-text { font-size: 15px; }
-  .call { aspect-ratio: auto; }
-  .call-grid { grid-template-rows: 190px 92px; }
-  .call-avatar { width: 38px; height: 38px; font-size: 16px; }
-  .call-tile .call-name { font-size: 10px; left: 6px; bottom: 5px; }
-  .call-tile.memo-tile .memo { width: 42px; height: 42px; }
+  .hero-call { width: min(100%, 520px); }
 }

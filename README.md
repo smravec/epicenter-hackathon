@@ -14,7 +14,7 @@ Demo flow: load Call 1 and 2 â†’ the phrases found land on the **Study list** â†
 
 ## Landing page
 
-The main address (`#/`) opens a hero with no sidebar: the pitch and a **Try it** button on the left, which opens the questionnaire (see Onboarding) and then the dashboard at `#/home`, and a still picture on the right, with no animation. It shows a video call: the learner (an illustrated woman) on camera, the others as letter avatars, and Memo the elephant listening. Her caption reads "I think we must **do a decision** about the provider this week" with the wrong part in red. Memo's speech bubble breaks out of the call window: "Better to say" with the corrected sentence, **make a decision** in green, and "Added to your study list" below. Below 1180 px the text sits above the picture, and on phones the bubble drops below the call. Code: `src/pages/Landing.tsx`, styles in `src/landing.css`.
+The main address (`#/`) opens a hero with no sidebar: the pitch and a **Try it** button on the left, which opens the questionnaire (see Onboarding) and then the dashboard at `#/home`, and a still picture on the right, with no animation (`public/hero-call.webp`). It shows a video call: the learner on camera, the others as letter avatars, and Memo the elephant listening. Her caption reads "I think we must **do a decision** about the provider this week" with the wrong part in red. Memo's speech bubble: "Better to say" with the corrected sentence, **make a decision** in green, and "Added to your study plan" below. The page background is the same pale lavender as the picture's edges, and the edges fade out, so the picture blends into the page. Below 1180 px the text sits above the picture. Code: `src/pages/Landing.tsx`, styles in `src/landing.css`.
 
 ## Onboarding
 
