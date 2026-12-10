@@ -1,453 +1,142 @@
-import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import Memo, { type MemoMood } from '../Memo'
+import Memo from '../Memo'
 import { Icon } from '../icons'
 import '../landing.css'
 
-// The landing hero. One screen, no scrolling: the pitch on the left and, on the right,
-// a looping story in three scenes:
-//   1. In a video call you say something clumsily; Memo, the elephant, suggests a better way
-//      and adds the expression to your study plan.
-//   2. Practice: the expression comes back at growing intervals, each time in a new sentence
-//      and a different construction. "Show the hint" reveals it; you need it less every time.
-//      A right answer shows the same success state as the app: five stars, Correct!, the sentence
-//      with the expression highlighted and a Next button that fills up.
-//   3. In a later call you use the expression on your own; Memo says "Well said!" and marks it learnt.
+// The landing hero: the pitch on the left and, on the right, one still picture of what
+// BetterSaid does. In a video call the learner says something clumsily (in red in the live
+// caption); Memo, the elephant listening in, offers a better way to say it (in green) in a
+// speech bubble that breaks out of the call window, and adds the expression to the study list.
 
-type Card = { fi: string; en: string }
-type Expression = {
-  hint: string
-  intro: { title: string; said: string; better: string }
-  cards: Card[]
-  outro: { title: string; said: string }
-}
-const EXPRESSIONS: Expression[] = [
-  {
-    hint: 'take on (something)',
-    intro: {
-      title: 'Weekly product sync',
-      said: '{In my opinion we must to} move the release for one week.',
-      better: '{My take is that} we should push the release back by a week.',
-    },
-    cards: [
-      { fi: 'Mikä on {sinun näkemyksesi} uudesta hinnoittelusta?', en: 'What’s {your take} on the new pricing?' },
-      { fi: 'Anna kertoi {oman näkemyksensä} julkaisuaikataulusta.', en: 'Anna shared {her take} on the release schedule.' },
-    ],
-    outro: { title: 'Hiring plan · 3 weeks later', said: '{My take is that} we should hire another developer.' },
-  },
-  {
-    hint: 'a top priority',
-    intro: {
-      title: 'Payments roadmap',
-      said: 'Card payments are {the most important thing} for now.',
-      better: 'Card payments are {a top priority} this quarter.',
-    },
-    cards: [
-      { fi: 'Korttimaksut ovat {ensisijainen prioriteetti} tällä kvartaalilla.', en: 'Card payments are {a top priority} this quarter.' },
-      { fi: 'Mikä on {tärkein prioriteettimme} tällä kvartaalilla?', en: 'What’s {our top priority} this quarter?' },
-    ],
-    outro: { title: 'Q3 planning · 3 weeks later', said: 'Let’s make the KYC fix {a top priority}.' },
-  },
-]
+const SAID = { before: 'I think we must ', weak: 'do a decision', after: ' about the provider this week.' }
+const BETTER = { before: 'I think we must ', good: 'make a decision', after: ' about the provider this week.' }
 
-const REPS = 4
-// The demo shows two of the four repetitions: today (with a hint) and day 21 (no hint needed).
-// Day 3 and day 8 still fill in on the path below.
-const SHOWN = [0, 3]
-const cardFor = (expression: Expression, rep: number) => expression.cards[SHOWN.indexOf(rep)]
-// When the expression comes back. The gaps grow because each repetition makes it fade more slowly.
-const STOPS = [
-  { at: 0, label: 'Today' },
-  { at: 14, label: 'Day 3' },
-  { at: 36, label: 'Day 8' },
-  { at: 68, label: 'Day 21' },
-  { at: 100, label: 'Learnt' },
-]
-
-type Scene = 'intro' | 'practice' | 'outro'
-type Phase =
-  | 'talk' | 'flag' | 'suggest' | 'added' // intro
-  | 'prompt' | 'hint' | 'listen' | 'praise' | 'advance' // practice
-  | 'cheer' | 'learnt' // outro
-type Step = { loop: number; scene: Scene; rep: number; phase: Phase }
-
-// How long each phase stays on screen. Talking and listening go word by word instead.
-const DURATION: Partial<Record<Phase, number>> = {
-  flag: 1300, suggest: 2400, added: 2200,
-  prompt: 1600, hint: 1800, praise: 3200, advance: 550,
-  cheer: 2000, learnt: 3000,
-}
-const WORD_MS = 230
-
-function next(s: Step): Step {
-  switch (s.phase) {
-    case 'talk': return s.scene === 'intro' ? { ...s, phase: 'flag' } : { ...s, phase: 'cheer' }
-    case 'flag': return { ...s, phase: 'suggest' }
-    case 'suggest': return { ...s, phase: 'added' }
-    case 'added': return { ...s, scene: 'practice', rep: 0, phase: 'prompt' }
-    case 'prompt': return { ...s, phase: s.rep === SHOWN[0] ? 'hint' : 'listen' }
-    case 'hint': return { ...s, phase: 'listen' }
-    case 'listen': return { ...s, phase: 'praise' }
-    case 'praise': return { ...s, phase: 'advance' }
-    case 'advance': return s.rep === SHOWN[0] ? { ...s, rep: SHOWN[1], phase: 'prompt' } : { ...s, scene: 'outro', phase: 'talk' }
-    case 'cheer': return { ...s, phase: 'learnt' }
-    case 'learnt': return { loop: s.loop + 1, scene: 'intro', rep: 0, phase: 'talk' }
-  }
-}
-
-const split = (text: string) => {
-  const m = text.match(/^(.*)\{([^}]+)\}(.*)$/)
-  return m ? [m[1], m[2], m[3]] : [text, '', '']
-}
-const plain = (text: string) => text.replace(/[{}]/g, '')
-const firstWords = (text: string, n: number) => plain(text).split(' ').slice(0, n).join(' ')
-
-function useStory() {
-  const [step, setStep] = useState<Step>({ loop: 0, scene: 'intro', rep: 0, phase: 'talk' })
-  const [words, setWords] = useState(0)
-  const expression = EXPRESSIONS[step.loop % EXPRESSIONS.length]
-  const spoken =
-    step.scene === 'intro' ? expression.intro.said : step.scene === 'outro' ? expression.outro.said : cardFor(expression, step.rep).en
-  const total = plain(spoken).split(' ').length
-  const wordByWord = step.phase === 'talk' || step.phase === 'listen'
-
-  useEffect(() => {
-    if (wordByWord) {
-      // The voice comes in a word at a time, the way live captions show it.
-      const t =
-        words < total
-          ? setTimeout(() => setWords((n) => n + 1), WORD_MS)
-          : setTimeout(() => {
-              setWords(0)
-              setStep(next)
-            }, 500)
-      return () => clearTimeout(t)
-    }
-    const t = setTimeout(() => {
-      setWords(0)
-      setStep(next)
-    }, DURATION[step.phase])
-    return () => clearTimeout(t)
-  }, [step, words, total, wordByWord])
-
-  return { ...step, expression, words }
-}
-
-function Phrase({ text, tone }: { text: string; tone: 'weak' | 'said' | 'none' }) {
-  const [b, p, a] = split(text)
+/** The learner on camera: a flat illustration of a woman at her desk, talking. */
+function Speaker() {
   return (
-    <>
-      {b}
-      {tone === 'none' ? p : <mark className={tone}>{p}</mark>}
-      {a}
-    </>
+    <svg className="call-photo" viewBox="-68 36 537 264" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="hc-wall" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#efe6da" />
+          <stop offset="1" stopColor="#ddd0c0" />
+        </linearGradient>
+        <linearGradient id="hc-top" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#3f8f84" />
+          <stop offset="1" stopColor="#2e6f66" />
+        </linearGradient>
+      </defs>
+      <rect x="-120" width="640" height="300" fill="url(#hc-wall)" />
+      {/* window light and a shelf with a plant */}
+      <rect x="286" y="34" width="86" height="118" rx="6" fill="#f8f3ea" />
+      <rect x="286" y="34" width="86" height="118" rx="6" fill="none" stroke="#cbbca8" strokeWidth="5" />
+      <line x1="329" y1="34" x2="329" y2="152" stroke="#cbbca8" strokeWidth="4" />
+      <rect x="22" y="112" width="98" height="7" rx="3" fill="#b89d80" />
+      <rect x="34" y="84" width="22" height="28" rx="3" fill="#7a8fc4" />
+      <rect x="58" y="90" width="16" height="22" rx="3" fill="#d98a5f" />
+      <path d="M96 112c-2-14 2-26 8-30 1 10-1 20-3 30zM100 112c4-12 12-20 20-20-4 9-10 16-16 20z" fill="#5c9a6c" />
+      <rect x="90" y="100" width="20" height="12" rx="2" fill="#e6d3b8" />
+      {/* hair, back */}
+      <path d="M150 128c-6-52 22-86 54-86s58 30 54 82c-2 30 6 52 16 70-28 14-112 14-140 0 12-20 18-40 16-66z" fill="#3a2621" />
+      {/* shoulders and top */}
+      <path d="M96 300c4-52 42-80 104-80s100 28 104 80z" fill="url(#hc-top)" />
+      <path d="M176 222c8 18 40 18 48 0l-6-6h-36z" fill="#e9b796" />
+      {/* neck */}
+      <path d="M184 176h32v44c-8 8-24 8-32 0z" fill="#e2a885" />
+      {/* face */}
+      <ellipse cx="200" cy="134" rx="40" ry="48" fill="#f0c3a2" />
+      <ellipse cx="160" cy="138" rx="7" ry="11" fill="#e8b493" />
+      <ellipse cx="240" cy="138" rx="7" ry="11" fill="#e8b493" />
+      <circle cx="160" cy="152" r="3" fill="#f2c94c" />
+      <circle cx="240" cy="152" r="3" fill="#f2c94c" />
+      {/* fringe */}
+      <path d="M160 120c2-34 24-50 48-48 22 2 36 20 34 44-14-2-30-12-38-26-6 16-24 26-44 30z" fill="#3a2621" />
+      {/* brows, eyes, cheeks */}
+      <path d="M174 122q9-5 17 0M209 122q9-5 17 0" stroke="#3a2621" strokeWidth="3" strokeLinecap="round" fill="none" />
+      <ellipse cx="183" cy="135" rx="4" ry="5" fill="#2a1d1a" />
+      <ellipse cx="217" cy="135" rx="4" ry="5" fill="#2a1d1a" />
+      <ellipse cx="174" cy="152" rx="8" ry="5" fill="#ec9f8c" opacity="0.5" />
+      <ellipse cx="226" cy="152" rx="8" ry="5" fill="#ec9f8c" opacity="0.5" />
+      <path d="M197 140q3 8 6 0" stroke="#d48f72" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+      {/* mouth, open mid-sentence */}
+      <path d="M187 160q13 14 26 0q-13 4-26 0z" fill="#a8424a" />
+      <path d="M190 161q10 3 20 0" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+    </svg>
   )
 }
 
-function Meeting({
-  title,
-  time,
-  said,
-  words,
-  speaking,
-  tone,
-  memoMood,
-  memoActive,
-  card,
-}: {
-  title: string
-  time: string
-  said: string
-  words: number
-  speaking: boolean
-  tone: 'weak' | 'said' | 'none'
-  memoMood: MemoMood
-  memoActive: boolean
-  card: ReactNode
-}) {
+function HeroCall() {
   return (
-    <div className="meet">
-      <div className="meet-top">
-        <span className="meet-rec" aria-hidden="true" />
-        <span className="meet-title">{title}</span>
-        <span className="meet-time">{time}</span>
-      </div>
-
-      <div className="meet-grid">
-        <div className={`meet-tile you ${speaking ? 'is-speaking' : ''}`}>
-          <span className="meet-avatar">You</span>
-          <span className="meet-name">You</span>
-        </div>
-        <div className="meet-tile">
-          <span className="meet-avatar a2">A</span>
-          <span className="meet-name">Anna</span>
-        </div>
-        <div className="meet-tile">
-          <span className="meet-avatar a3">M</span>
-          <span className="meet-name">Mikko</span>
-        </div>
-        <div className={`meet-tile memo-tile ${memoActive ? 'is-active' : ''}`}>
-          <Memo mood={memoMood} size={62} title="" />
-          <span className="meet-name">Memo · listening</span>
-        </div>
-      </div>
-
-      <p className="meet-caption">
-        {words > 0 || tone !== 'none' ? (
-          <>
-            <b>You: </b>
-            {words > 0 ? firstWords(said, words) : <Phrase text={said} tone={tone} />}
-          </>
-        ) : (
-          <span className="meet-quiet">Live captions</span>
-        )}
-      </p>
-
-      <div className="meet-bar" aria-hidden="true">
-        <span className="meet-btn">
-          <Icon name="mic" size={16} />
-        </span>
-        <span className="meet-btn">
-          <Icon name="video" size={16} />
-        </span>
-        <span className="meet-btn hang">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-            <path d="M3 14.5c5-4.7 13-4.7 18 0l-2.4 2.4-3.1-1.6v-2.6a12 12 0 0 0-7 0v2.6l-3.1 1.6z" fill="currentColor" stroke="none" />
-          </svg>
-        </span>
-      </div>
-
-      {card}
-    </div>
-  )
-}
-
-function Practice({ step, expression, words }: { step: Step; expression: Expression; words: number }) {
-  const { loop, rep, phase } = step
-  const card = cardFor(expression, rep)
-  const answered = phase === 'praise' || phase === 'advance'
-  const done = rep + (answered ? 1 : 0)
-  const hinted = rep === SHOWN[0]
-  const hintShown = hinted && phase !== 'prompt'
-  const [nb, np, na] = split(card.fi)
-  const [eb, ep, ea] = split(card.en)
-
-  const [mood, line]: [MemoMood, string] =
-    phase === 'hint'
-      ? ['thinking', 'Hmm… let me peek at the hint.']
-      : phase === 'listen'
-        ? ['listening', 'I’m listening…']
-        : answered
-          ? ['celebrating', !hinted ? 'Correct! No hint needed.' : 'Correct! Five stars.']
-          : ['practising', 'Say it in English. Take your time.']
-
-  return (
-    <div className="demo-pop">
-      <div className="pop-head">
-        <div className="pop-progress">
-          <span style={{ width: `${(done / REPS) * 100}%` }} />
-        </div>
-        <span className="pop-count">{STOPS[rep].label}</span>
-      </div>
-
-      <div className="pop-coach">
-        <Memo mood={mood} size={58} title="" />
-        <p className="coach-line" key={line}>
-          {line}
-        </p>
-      </div>
-
-      <div className={`pop-card ${phase === 'advance' ? 'is-leaving' : ''}`} key={`${loop}-${rep}`}>
-        <p className="pop-eyebrow">Finnish → English</p>
-        <p className="pop-native" lang="fi">
-          {nb}
-          <u>{np}</u>
-          {na}
-        </p>
-
-        <div className="pop-hint-row">
-          {hintShown ? (
-            <p className="pop-hint-chip">
-              <Icon name="bulb" size={15} />
-              <strong>{expression.hint}</strong>
-            </p>
-          ) : (
-            !answered && (
-              <span className="pop-hint-btn">
-                <Icon name="bulb" size={15} /> Show the hint
-              </span>
-            )
-          )}
-          {phase === 'hint' && <span className="pop-tap" aria-hidden="true" />}
-        </div>
-
-        {answered ? (
-          // The same success state as the practice card in the app: five stars, Correct!,
-          // the English sentence with the expression highlighted, and a Next button that fills up.
-          <div className="pop-result">
-            <div className="pop-stars" aria-label="Five stars">
-              {Array.from({ length: 5 }, (_, k) => (
-                <span key={k} style={{ animationDelay: `${k * 0.07}s` }}>
-                  ★
-                </span>
-              ))}
-            </div>
-            <p className="pop-verdict">Correct!</p>
-            <p className="pop-said">
-              {eb}
-              <mark className="pop-target">{ep}</mark>
-              {ea}
-            </p>
-            <span className="pop-next" style={{ animationDuration: `${DURATION.praise}ms` }}>
-              Next <Icon name="arrow" size={15} />
-            </span>
-          </div>
-        ) : (
-          <div className="pop-answer">
-            <span className={`pop-mic ${phase === 'listen' ? 'on' : ''}`}>
-              <span className="ring" />
-              <span className="ring r2" />
-              <Icon name="mic" size={26} />
-            </span>
-            <div className="pop-voice">
-              <div className={`waves ${phase === 'listen' ? 'on' : ''}`} aria-hidden="true">
-                {Array.from({ length: 9 }, (_, k) => (
-                  <span key={k} style={{ animationDelay: `${(k % 5) * 0.11}s` }} />
-                ))}
-              </div>
-              {phase === 'listen' && words > 0 ? (
-                <p className="pop-interim">“{firstWords(card.en, words)}”</p>
-              ) : (
-                <p className="pop-label">{phase === 'listen' ? 'Listening…' : 'Tap and speak'}</p>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
-function Story() {
-  const { loop, scene, rep, phase, expression, words } = useStory()
-  const step = { loop, scene, rep, phase }
-
-  const done = scene === 'intro' ? 0 : scene === 'outro' ? REPS : rep + (phase === 'praise' || phase === 'advance' ? 1 : 0)
-  const learnt = phase === 'learnt'
-  const dueStop = scene === 'practice' ? rep : scene === 'outro' && !learnt ? REPS : -1
-
-  let stage: ReactNode
-  if (scene === 'intro') {
-    const { title, said, better } = expression.intro
-    stage = (
-      <Meeting
-        key={`intro-${loop}`}
-        title={title}
-        time="10:32"
-        said={said}
-        words={phase === 'talk' ? words : 0}
-        speaking={phase === 'talk'}
-        tone={phase === 'talk' ? 'none' : 'weak'}
-        memoMood={phase === 'talk' ? 'listening' : 'thinking'}
-        memoActive={phase !== 'talk'}
-        card={
-          (phase === 'suggest' || phase === 'added') && (
-            <div className="meet-card">
-              <p className="meet-card-head">
-                <Icon name="bulb" size={15} /> Memo: a better way to say it
-              </p>
-              <p className="meet-card-text">
-                <Phrase text={better} tone="said" />
-              </p>
-              {phase === 'added' && (
-                <p className="meet-card-note">
-                  <Icon name="plus" size={15} />
-                  <span>
-                    Added to your study plan: <strong>{expression.hint}</strong>
-                  </span>
-                </p>
-              )}
-            </div>
-          )
-        }
-      />
-    )
-  } else if (scene === 'outro') {
-    stage = (
-      <Meeting
-        key={`outro-${loop}`}
-        title={expression.outro.title}
-        time="14:05"
-        said={expression.outro.said}
-        words={phase === 'talk' ? words : 0}
-        speaking={phase === 'talk'}
-        tone={phase === 'talk' ? 'none' : 'said'}
-        memoMood={phase === 'talk' ? 'listening' : 'celebrating'}
-        memoActive={phase !== 'talk'}
-        card={
-          phase !== 'talk' && (
-            <div className="meet-card good">
-              <p className="meet-card-head">
-                <Icon name="check" size={16} /> Well said!
-              </p>
-              <p className="meet-card-text">
-                You used <strong>{expression.hint}</strong> on your own, in a real meeting.
-              </p>
-              {learnt && (
-                <p className="meet-card-note learnt">
-                  <Icon name="check" size={15} />
-                  <span>
-                    Marked as learnt: <strong>{expression.hint}</strong>
-                  </span>
-                </p>
-              )}
-            </div>
-          )
-        }
-      />
-    )
-  } else {
-    stage = <Practice key={`practice-${loop}`} step={step} expression={expression} words={words} />
-  }
-
-  const chapters: [Scene, string][] = [
-    ['intro', 'In your meeting'],
-    ['practice', 'Practice'],
-    ['outro', 'Next meeting'],
-  ]
-
-  return (
-    <div
-      className="demo"
+    <figure
+      className="hero-call"
       role="img"
-      aria-label={`How BetterSaid works: in a video call you say something clumsily, and Memo the elephant suggests a better way and adds “${expression.hint}” to your study plan. The expression then comes back for practice today and again on day 21, after day 3 and day 8, each time in a new sentence; a hint helps the first time and isn't needed later. Weeks later you use it on your own in a meeting; Memo says “Well said!” and marks it learnt.`}
+      aria-label={`A video call. You say: “${SAID.before}${SAID.weak}${SAID.after}”, and “${SAID.weak}” is marked in red. Memo the elephant, listening in the call, answers: better to say “${BETTER.before}${BETTER.good}${BETTER.after}”, with “${BETTER.good}” in green, and adds it to your study list.`}
     >
-      <ol className="demo-chapters" aria-hidden="true">
-        {chapters.map(([key, label], i) => (
-          <li key={key} className={key === scene ? 'is-on' : ''}>
-            <span>{i + 1}</span>
-            {label}
-          </li>
-        ))}
-      </ol>
-
-      <div className="demo-stage">{stage}</div>
-
-      <div className="demo-track" aria-hidden="true">
-        <div className="track-line">
-          <span style={{ width: `${STOPS[Math.min(done, REPS)].at}%` }} />
+      <div className="call" aria-hidden="true">
+        <div className="call-top">
+          <span className="call-rec" />
+          <span className="call-title">Weekly product sync</span>
+          <span className="call-time">10:32</span>
         </div>
-        {STOPS.map((stop, i) => {
-          const state = i === REPS && learnt ? 'learnt' : i < done ? 'done' : i === dueStop ? 'due' : 'future'
-          return (
-            <div key={stop.label} className={`track-stop ${state}`} style={{ left: `${stop.at}%` }}>
-              <span className="track-dot">{state === 'learnt' && <Icon name="check" size={11} />}</span>
-              <span className="track-label">{stop.label}</span>
-            </div>
-          )
-        })}
+
+        <div className="call-grid">
+          <div className="call-tile main is-speaking">
+            <Speaker />
+            <span className="call-name">
+              <Icon name="mic" size={11} /> You
+            </span>
+          </div>
+          <div className="call-tile">
+            <span className="call-avatar a1">M</span>
+            <span className="call-name">Mark</span>
+          </div>
+          <div className="call-tile">
+            <span className="call-avatar a2">L</span>
+            <span className="call-name">Lena</span>
+          </div>
+          <div className="call-tile memo-tile">
+            <Memo mood="listening" size={48} title="" />
+            <span className="call-name">Memo · listening</span>
+          </div>
+        </div>
+
+        <p className="call-caption">
+          <b>You: </b>
+          {SAID.before}
+          <mark className="bad">{SAID.weak}</mark>
+          {SAID.after}
+        </p>
+
+        <div className="call-bar">
+          <span className="call-btn">
+            <Icon name="mic" size={16} />
+          </span>
+          <span className="call-btn">
+            <Icon name="video" size={16} />
+          </span>
+          <span className="call-btn hang">
+            <svg width="18" height="18" viewBox="0 0 24 24">
+              <path d="M3 14.5c5-4.7 13-4.7 18 0l-2.4 2.4-3.1-1.6v-2.6a12 12 0 0 0-7 0v2.6l-3.1 1.6z" fill="currentColor" />
+            </svg>
+          </span>
+        </div>
       </div>
-    </div>
+
+      {/* Memo's answer breaks out of the call window */}
+      <div className="memo-say" aria-hidden="true">
+        <p className="memo-say-head">Better to say</p>
+        <p className="memo-say-text">
+          “{BETTER.before}
+          <mark className="good">{BETTER.good}</mark>
+          {BETTER.after}”
+        </p>
+        <p className="memo-say-note">
+          <Icon name="check" size={15} />
+          <span>
+            Added to your study list: <strong>{BETTER.good}</strong>
+          </span>
+        </p>
+      </div>
+    </figure>
   )
 }
 
@@ -479,7 +168,7 @@ export default function Landing() {
         </div>
 
         <div className="landing-art">
-          <Story />
+          <HeroCall />
         </div>
       </section>
     </div>
