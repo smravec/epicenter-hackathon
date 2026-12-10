@@ -130,3 +130,5 @@ docker run -d --name bettersaid --env-file .env -p 3000:3000 bettersaid
 
 `.env` holds `ANTHROPIC_API_KEY` (and `MEETINGBAAS_API_KEY` for the meeting bot). It runs at **https://bettersaid.app** (also https://bettersaid.nomika.digital; www.bettersaid.app redirects to bettersaid.app) on the team's Hetzner server, behind the Caddy that already serves wiki.nomika.digital: the container joins Caddy's `outline_web` network and Caddy proxies both domains to `bettersaid:3000` with automatic certificates. To update it: `git pull` in `/root/bettersaid/app`, rebuild the image and recreate the `bettersaid` container with `--env-file /root/bettersaid/.env --network outline_web`.
 
+A spoken answer counts as correct when it contains the expression either as stored or as it stands in the practice sentence ("takes so long to respond" for "take so long to respond"), with word endings ignored ("takes", "responded") and placeholder words left out ("discuss something" passes for "discuss the retries"). See `gradeAnswer` in `src/lib/model.ts`. Only answers that fail this go to Claude for a second opinion.
+

@@ -314,7 +314,7 @@ function Card({
   const speech = useSpeech(lang, (t) => setSaid(t))
   const exerciseType: ExerciseType = hint === 2 ? 'repeat' : hint === 1 ? 'gap' : 'recall'
 
-  const strict = said === null ? null : gradeAnswer(phrase.text, said)
+  const strict = said === null ? null : gradeAnswer(phrase.text, said, prompt.english?.[1])
   // Strict miss: ask Claude whether the phrase is there in a close-enough form ("go over this" for "go over it").
   const [check, setCheck] = useState<{ said: string; verdict?: Verdict; error?: string } | null>(null)
   const needsCheck = said !== null && strict !== null && !strict.correct

@@ -26,7 +26,32 @@ export function setClock(s: Settings) {
   TIME.dayMs = s.firstInterval * UNIT_MS[s.unit]
 }
 
-export const gradeAnswer = (phrase: string, said: string): Graded => grade(item(phrase).text.split(' '), canon(said))
+// Placeholder words in a phrase written as a pattern ("discuss something") are never said as such.
+const PLACEHOLDER = /^(something|someone|somebody|sth|sb|smth|x|y)$/
+const targetWords = (text: string) => item(text.replace(/[()]/g, ' ')).text.split(' ').filter((w) => w && !PLACEHOLDER.test(w))
+// "takes" for "take", "responded" for "respond": the expression in another form still counts.
+const stem = (w: string) => (w.length > 3 ? w.replace(/(ies|ied)$/, 'y').replace(/(ing|ed|s)$/, '').replace(/e$/, '') : w)
+const stemmed = (words: string[]) => words.map(stem)
+
+/**
+ * Whether the answer contains the expression. Tried in turn, the first that passes wins:
+ * the phrase as stored, the phrase as it stands in the practice sentence (`inSentence`,
+ * "takes so long to respond" for "take so long to respond"), then both with word endings ignored.
+ */
+export function gradeAnswer(phrase: string, said: string, inSentence?: string): Graded {
+  const answer = canon(said)
+  const targets = [targetWords(phrase), inSentence ? targetWords(inSentence) : []].filter((t) => t.length)
+  if (!targets.length) return grade(item(phrase).text.split(' '), answer)
+  const strict = targets.map((t) => grade(t, answer))
+  const pass = strict.find((g) => g.correct)
+  if (pass) return pass
+  const loose = canon(said).split(' ').map(stem).join(' ')
+  for (const t of targets) {
+    const g = grade(stemmed(t), loose)
+    if (g.correct) return { correct: true, marks: g.marks.map((m, i) => ({ ...m, word: t[i] })) }
+  }
+  return strict[0]
+}
 
 /** Birdbrain's pick for how much help to give: show the phrase, show it with a gap, or hide it. */
 export function exerciseFor(model: ModelState, phrase: string, now: number) {
